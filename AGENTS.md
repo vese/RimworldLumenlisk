@@ -1,0 +1,161 @@
+# AGENTS.md — справка для агента
+
+Репозиторий `vese/RimworldLumenlisk`: мод **Lumenlisk** для **RimWorld 1.6** (`namespace Lumenlisk`). Игроку — README.md; здесь — то, что нужно для правок.
+
+```
+About/About.xml                — метаданные; зависимость brrainz.harmony
+1.6/Assemblies/Lumenlisk.dll   — собранная DLL (коммитится)
+Defs/                          — раса + вид, кожа, навыки, способности и хедиффы, кокон, think tree
+Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
+Textures/                      — временные спрайты (генерируются скриптом)
+Source/Lumenlisk/              — проект net472
+  System/         LumenliskMod (Mod), Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки)
+  Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование);
+                  CompProperties_MovingGlower + CompGlower_Moving (свет зверя); JobGiver_FleeLargePawns
+  Abilities/      CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса); Patch_ShotReport
+  Cocoon/         Building_LumenliskCocoon
+  Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
+  Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
+Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода)
+Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
+```
+
+## Окружение
+
+Пути, зависящие от машины, лежат только в `.env` в корне (`KEY=VALUE`; файл в `.gitignore`, образец с описанием —
+`.env.example`): `DEST` — папка мода в игре для `CopyToGame.bat`, `RIMWORLD_DECOMPILED` — локальная декомпиляция
+`Chillu1/RimWorldDecompiled`. Нужен такой путь — прочитать `.env`; файла нет — создать из `.env.example` и спросить
+значения. В документах, коде и коммитах — только имена переменных, без значений.
+
+- Дефы игры — `Data/<Core|DLC>/Defs` в папке RimWorld. Текстуры Core запакованы в `resources.assets` — на диске их нет,
+  готовые спрайты взять оттуда нельзя.
+- **Harmony** в RimWorld 1.6 — отдельный мод `brrainz.harmony` (Workshop 2009463077); в `Managed` игры `0Harmony.dll` нет.
+  В сборке `Lib.Harmony` участвует только на компиляции.
+
+## Сборка
+
+Один SDK-style `.csproj` под `net472` (RimWorld 1.6 = Unity 2022.3 / Mono). API — NuGet **`Krafs.Rimworld.Ref`**
+`1.6.*` (reference-only, игра для сборки не нужна) и **`Lib.Harmony`** `2.*` (только компиляция). Нужен .NET SDK 10.
+
+```bash
+dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
+```
+
+Собранная DLL коммитится. **Перед коммитом — собрать**: сборка идёт без ошибок и без предупреждений (`Nullable`
+включён; у ссылок 1.6 nullable-разметки нет, поэтому переопределения ванильных методов, возвращающих null, дают
+`CS86xx` — правится в коде (`Job?`, `T?`), а не заглушкой).
+
+`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `Defs`, `Languages`, `Textures` в `DEST` из `.env` и запускает игру;
+`BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только когда это
+действительно папка мода в игре, и только если проверка в игре нужна.
+
+## Работа с репозиторием
+
+- Фича — ветка от `main` и PR в `main`; после каждого коммита — `git pull --rebase` и пуш.
+- Коммиттер Ilya, сообщения на русском, без соавторов.
+- Доступ к GitHub — токеном из переменной окружения `GH_TOKEN` и только в командах:
+  `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push`, `GH_TOKEN=... gh pr ...`.
+  **Токен в файлы репозитория, remote-URL, документацию и коммиты не записывать.**
+- Проверка в игре — вручную (сценарий в README). Автоматизация через RimBridge/GABS — только по явной просьбе
+  пользователя.
+
+## Устройство мода
+
+- **Расшивка по дефам, не по патчам.** Два Harmony-патча, оба постфиксы: `ThingWithComps.InitializeComps`
+  (комп света вещам из люмчешуи) и `ShotReport.HitReportFor` («эхолокация» игнорирует погоду и слепящий дым).
+- **`CompLumenlisk`** (на ThingDef расы): раз в `checkIntervalTicks` — авто-импульс «Дезориентации», если навык
+  выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius` есть враг; коконирование — дикий, взрослый,
+  сытость выше `cocoonMinFoodLevel`, клетка без зданий, `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`.
+  `PostPostApplyDamage` — импульс в ответ на урон как инстинкт, без требования навыка; там же запоминается
+  `dinfo.Instigator` (`lastAttacker`, 600 тиков) — `TreatsAsEnemy(thing)` считает врагом его или текущего охотника
+  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`.
+- **`CompAbilityEffect_Pulse`** — один класс на обе способности: `hostileHediff` / `allyHediff`, механоиды
+  пропускаются, уже наложенный хедифф заменяется. Враги и союзники — по `HostileTo`; у кастера без фракции импульс
+  затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Кольцо — `FleckDef Lumenlisk_PulseRing`.
+- **`Building_LumenliskCocoon`** — 180 000 тиков, два новорождённых с `Lumenlisk_Hatchling`, при уничтожении кокона
+  ничего не спавняет. Родитель: `Destroy(Vanish)` → `WorldPawns.RemovePawn` → `Discard(silentlyRemoveReferences: true)`.
+- **`JobGiver_FleeLargePawns`** — `ThinkTreeDef` с `insertTag Animal_PreMain`. Не убегает: от своей фракции, пока
+  следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов.
+- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки.
+- Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
+  `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
+
+## Проверенный RimWorld 1.6 API (сверено по декомпиляции)
+
+- **XML `Class="..."`** для типов с namespace — только полное имя (`Lumenlisk.CompProperties_Lumenlisk`): короткие
+  имена разрешаются лишь для `IgnoredNamespaceNames` (Verse, RimWorld, …).
+- **`[DefOf]`**: поле обязательно должно совпадать с `defName` существующего дефа, иначе ошибка при загрузке.
+  `AbilityDef` и `TrainableDef` с одинаковым `defName` в один DefOf-класс не положить.
+- **Способности животных**: `PawnKindDef.abilities` → `pawn.abilities.GainAbility`. Гизмо животного требуют
+  `displayGizmoWhileUndrafted=true` + `disableGizmoWhileUndrafted=false`, показываются только животному колонии.
+  `CompProperties_AbilityRequiresTrainable` лишь прячет гизмо до обучения (`ShouldHideGizmo`) — `QueueCastingJob`
+  обучённость не проверяет, так что ИИ-каст доступен и без навыка. `Ability.GizmosVisible()` отдаёт «навык выучен».
+- **Враждебность** — `thing.HostileTo(other)` (`GenHostility`): пешка без фракции не враждебна никому, кроме
+  ментальных состояний и хищников, а `map.attackTargetsCache.GetPotentialTargetsFor` для неё почти пуст.
+  «Кто ранил» — `DamageInfo.Instigator` в `PostPostApplyDamage`.
+- **`Ability.QueueCastingJob(target, dest)`**: при `verb.verbProps.nonInterruptingSelfCast=true` →
+  `verb.TryStartCastOn(verb.Caster)` без job; с `warmupTime` 0 каст мгновенный. Предусловия — `CanQueueCast`
+  (компоненты, кулдаун, заряды) и `CanApplyOn`. Площадь: `def.HasAreaOfEffect && def.canUseAoeToGetTargets`.
+- **Обучение без патчей**: `race.trainableTags` (элемент равен `defName` навыка), `race.untrainableTags`
+  (`Combat`, `Help`, `Work` прячут «Атаковать», «Спасать», «Перевозить»), `race.trainability`.
+- **Хедиффы**: только `HediffStage.hungerRateFactor`; `HediffCompProperties_Disappears.ticksToDisappear` — public.
+  Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`.
+- **Тики**: `CompTick` у пешки — каждый тик (`ThingWithComps.Tick`); для проверок без состояния —
+  `parent.IsHashIntervalTick(interval)`. `Rand.MTBEventOccurs(mtb, mtbUnit, checkDuration)` — три аргумента.
+- **Удаление пешки без следов**: `Destroy(DestroyMode.Vanish)` сам уводит пешку в `WorldPawns`; `Discard` на world
+  pawn отказывается работать, поэтому между ними — `Find.WorldPawns.RemovePawn(pawn)`.
+- **Вылупление**: `new PawnGenerationRequest(kind, faction, PawnGenerationContext.NonPlayer, PlanetTile? tile,
+  forceGenerateNewPawn: true, developmentalStages: DevelopmentalStage.Newborn)` + `PawnUtility.TrySpawnHatchedOrBornPawn`;
+  неудача — `Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.Discard)` (`RimWorld.Planet`).
+  `race.AnyPawnKind` отдаёт `PawnKindDef` расы.
+- **`ThingWithComps.InitializeComps`** — public; при `!def.comps.Any()` выходит рано, и `comps` остаётся `null`.
+  `comps` и `compsByType` — private. `GetComp<T>` идёт линейно, пока `comps.Count < 3` или `compsByType == null`.
+  `ThingMaker.MakeThing` вызывает `SetStuffDirect` до `PostMake` — `Stuff` в `InitializeComps` уже известен;
+  при загрузке `InitializeComps` вызывается из `ExposeData` (`LoadingVars`), затем `PostSpawnSetup` по всем компам.
+- **Растущая на карте вещь**: `drawerType RealtimeOnly`, иначе `Print` запечёт спрайт в сетку карты. Масштаб —
+  `Graphic.GetCopy(Vector2, Shader)` (перегрузка с одним аргументом `[Obsolete]`); `Graphic.MeshAt` строит меш по
+  `drawSize`. `ThingWithComps.DrawAt` переопределяется вместе с `Comps_DrawAt` / `Comps_PostDraw`.
+- **Природные объекты** — `ParentName BuildingNaturalBase` (даёт `drawerType MapMeshOnly` и `filthLeaving RubbleRock` —
+  переопределить). `GenSpawn.CanSpawnAt` для зданий требует проходимость грунта — для природных объектов не годится.
+- **Сетка света (Burst)**: `GlowGrid.RegisterGlower` / `DeRegisterGlower` публичны. `GlowLight` фиксирует клетку при
+  создании, пересчёт идёт только по dirty-источникам и их клеткам. `CompGlower.ForceRegister(map)` дополнительно
+  пачкает сетку карты. В ванили нет ни одной пешки с `CompGlower`. `GroundGlowAt` = `max(r, g, b) / 255 * 3.6`
+  с потолком 0,5 для не-overlit.
+- **Дерево мыслей**: `ThinkTreeDef` с `insertTag` вставляет свой `thinkRoot` во все деревья, где есть
+  `ThinkNode_SubtreesByTag` с тем же тегом (порядок — по `insertPriority`). Хук `Animal_PreMain` общий для всех
+  животных — внутри проверять расу. По приоритету он ниже `Downed`, `BurningResponse`, `MentalState*`,
+  `JobGiver_ReactToCloseMeleeThreat`, `QueuedJob`, `LordDuty` и выше кормёжки, блуждания и следования за хозяином.
+- **Бегство**: `FleeUtility.FleeJob(pawn, danger, int fleeDistance)` (может вернуть `null`),
+  `RestUtility.Awake(pawn)`, `ThinkNode_ConditionalShouldFollowMaster.ShouldFollowMaster(pawn)`,
+  `map.mapPawns.AllPawnsSpawned` (`IReadOnlyList<Pawn>`), `GenSight.LineOfSight(a, b, map)`.
+- **`ShotReport.HitReportFor(caster, verb, target)`** возвращает struct; шансы попадания — ленивые свойства, поэтому
+  постфикс с `ref __result` успевает до их чтения. `factorFromWeather`, `factorFromCoveringGas` — private `float`.
+- **Harmony 2.4**: `FieldRef<T, F>` вложен в `AccessTools`. Для поля struct —
+  `AccessTools.StructFieldRefAccess<T, F>(name)` и присваивание `fieldRef(ref __result) = value`.
+- **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `JobDriver_Hunt.Victim`,
+  `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
+  (`RimWorld`), `Messages.Message(text, LookTargets, def, historical)`.
+
+## Типичные правки / грабли
+
+- Новый `CompProperties_*` — не забыть `compClass = typeof(…)` в конструкторе и полное имя класса в XML.
+- Имя класса в XML (`Class="Lumenlisk.X"`) и в C# должно совпадать до последней буквы: компилятор этого не видит,
+  ошибка вылупится только при загрузке дефов.
+- Новый ключ сообщения — константа в `LumenliskKeys` + строка в обоих `Languages/*/Keyed/Lumenlisk.xml`; без строки в
+  файле в интерфейсе появится сырой ключ.
+- Новая строка дефа (`label`, `description`, подписи стадий) — перевод в `Languages/Russian/DefInjected/<Тип дефа>/`;
+  путь — `<Тип>.<defName>.<поле>`, для стадий — `<Тип>.<defName>.lifeStages.<N>.label`.
+- Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
+  с `_east`).
+- Спрайты не рисовать руками: править `Tools/generate_textures.mjs` и перегенерировать (`node Tools/generate_textures.mjs`).
+
+## Проверка перед коммитом
+
+1. `dotnet build Lumenlisk.sln -c Release` — 0 ошибок, 0 предупреждений.
+2. Все XML well-formed (`About`, `Defs`, `Languages`).
+3. Ссылки в дефах разрешаются: `ParentName`, расы, хедиффы, статы, звуки, классы мода — есть в `Data/*/Defs` игры,
+   в `Defs` мода или в собранной DLL; текстуры по `texPath` / `iconPath` существуют.
+4. Переводы полные: у каждой строки дефа есть русский перевод, ключи `LumenliskKeys` совпадают с обоими Keyed-файлами,
+   плейсхолдеры `{0}` в EN и RU совпадают.
+5. В игре мод пока не проверялся — после первого запуска исправлять по `Player.log` и обновить раздел «Чего нет и что
+   не проверено» в README.

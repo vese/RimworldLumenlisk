@@ -10,11 +10,11 @@
 
 THE ANIMAL
 - A solitary herbivore that rarely wanders into boreal and temperate forests, jungles and deserts.
-- Flee from anything the size of a colonist or larger; it senses vibrations instead of seeing.
+- Flees from anything the size of a colonist or larger; it senses vibrations instead of seeing.
 - Calm and easy to tame once you catch it; yields valuable glowing lumen hide.
 
 TRAINABLE ABILITIES
-- Disorientation (requires Obedience): a pulse that hinders nearby hostiles (-accuracy, -speed) and sharpens allies (+accuracy, ignores smoke and weather). Cast manually, or automatically when the animal is hurt or an enemy is close.
+- Disorientation (requires Obedience): a pulse that hinders nearby hostiles (-accuracy, -speed) and sharpens allies (+accuracy, ignores smoke and weather). Cast by hand once trained, released on its own when a trained animal sees an enemy close — or out of pain, which even a wild animal does.
 - Light of Vitality (requires Obedience): allies around the animal get hungry and tired slower for a short time.
 
 REPRODUCTION
@@ -32,7 +32,7 @@ Source: https://github.com/vese/RimworldLumenlisk
 - Спокойное и легко приручается, если удастся догнать; даёт ценную светящуюся люмчешую.
 
 ОБУЧАЕМЫЕ СПОСОБНОСТИ
-- Дезориентация (требует «Следовать»): импульс, который мешает врагам рядом (−точность, −скорость) и помогает союзникам (+точность, игнорирует дым и погоду). Применяется вручную или автоматически при ранении и близости врага.
+- Дезориентация (требует «Следовать»): импульс, который мешает врагам рядом (−точность, −скорость) и помогает союзникам (+точность, игнорирует дым и погоду). После обучения применяется вручную и сам при близости врага; от боли импульс выпускает даже необученный дикий зверь.
 - Свет живучести (требует «Следовать»): союзники рядом с животным медленнее голодают и устают в течение короткого времени.
 
 РАЗМНОЖЕНИЕ
