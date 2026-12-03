@@ -42,14 +42,18 @@ public class CompAbilityEffect_Pulse : CompAbilityEffect_WithDuration
 
     private HediffDef? HediffFor(Pawn? pawn)
     {
-        if (pawn == null || pawn == parent.pawn || pawn.RaceProps.IsMechanoid || parent.pawn.Faction == null)
+        Pawn caster = parent.pawn;
+        if (pawn == null || pawn == caster || pawn.RaceProps.IsMechanoid)
         {
             return null;
         }
-        if (parent.pawn.HostileTo(pawn))
+        if (caster.Faction == null)
         {
-            return Props.hostileHediff;
+            // Дикий зверь формально ни с кем не враждует: ему враг тот, кто напал на него или охотится на него.
+            return caster.HostileTo(pawn) || caster.TryGetComp<CompLumenlisk>()?.TreatsAsEnemy(pawn) == true
+                ? Props.hostileHediff
+                : null;
         }
-        return pawn.Faction != null ? Props.allyHediff : null;
+        return caster.HostileTo(pawn) ? Props.hostileHediff : pawn.Faction != null ? Props.allyHediff : null;
     }
 }

@@ -8,9 +8,23 @@ namespace Lumenlisk;
 
 public class CompLumenlisk : ThingComp
 {
+    // Сколько зверь помнит, кто его ранил.
+    private const int AttackerMemoryTicks = 600;
+
     private Pawn Pawn => (Pawn)parent;
 
     private CompProperties_Lumenlisk Props => (CompProperties_Lumenlisk)props;
+
+    private Thing? lastAttacker;
+
+    private int lastAttackerTick;
+
+    public override void PostExposeData()
+    {
+        base.PostExposeData();
+        Scribe_Values.Look(ref lastAttackerTick, "lastAttackerTick", 0);
+        Scribe_References.Look(ref lastAttacker, "lastAttacker");
+    }
 
     public override void CompTick()
     {
@@ -26,37 +40,39 @@ public class CompLumenlisk : ThingComp
         TryFormCocoon();
     }
 
-    // Импульс в ответ на боль — даже спящего и лежащего зверя.
+    // Импульс в ответ на боль — инстинкт: срабатывает и у дикого зверя, навык для него не нужен.
     public override void PostPostApplyDamage(DamageInfo dinfo, float totalDamageDealt)
     {
         base.PostPostApplyDamage(dinfo, totalDamageDealt);
         if (totalDamageDealt > 0f && Pawn.Spawned && !Pawn.Dead)
         {
-            CastDisorientation();
+            lastAttacker = dinfo.Instigator;
+            lastAttackerTick = Find.TickManager.TicksGame;
+            Pawn.abilities.GetAbility(Lumenlisk_DefOf.Lumenlisk_Disorientation)?.QueueCastingJob(Pawn, LocalTargetInfo.Invalid);
         }
+    }
+
+    // Дикий зверь формально ни с кем не враждует: враг для него тот, кто недавно ранил его или охотится на него.
+    public bool TreatsAsEnemy(Thing thing)
+    {
+        if (thing == Pawn)
+        {
+            return false;
+        }
+        if (thing == lastAttacker && Find.TickManager.TicksGame - lastAttackerTick <= AttackerMemoryTicks)
+        {
+            return true;
+        }
+        return thing is Pawn { CurJob: not null } hunter && hunter.jobs.curDriver is JobDriver_Hunt hunt && hunt.Victim == Pawn;
     }
 
     private void TryAutoCastDisorientation()
     {
-        Ability? ability = Disorientation;
-        if (ability != null && FindNearbyThreat(ability) != null)
+        // Гизмо скрыто, пока навык не выучен, — тем же признаком пользуется автоматика «враг рядом».
+        Ability ability = Pawn.abilities.GetAbility(Lumenlisk_DefOf.Lumenlisk_Disorientation);
+        if (ability != null && ability.GizmosVisible() && FindNearbyThreat(ability) != null)
         {
             ability.QueueCastingJob(Pawn, LocalTargetInfo.Invalid);
-        }
-    }
-
-    private void CastDisorientation()
-    {
-        Disorientation?.QueueCastingJob(Pawn, LocalTargetInfo.Invalid);
-    }
-
-    // Гизмо скрыто, пока навык не выучен, — этим же признаком пользуется автоматика.
-    private Ability? Disorientation
-    {
-        get
-        {
-            Ability ability = Pawn.abilities.GetAbility(Lumenlisk_DefOf.Lumenlisk_Disorientation);
-            return ability != null && ability.GizmosVisible() ? ability : null;
         }
     }
 
