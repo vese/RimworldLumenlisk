@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <ThingDef ParentName="LeatherBase">
+    <defName>Lumenlisk_Leather</defName>
+    <label>lumen hide</label>
+    <description>Tough, supple scales of a lumenlisk. The glowing veins survive tanning: items made from lumen hide give off a faint blue-green light.</description>
+    <graphicData>
+      <color>(72,128,112)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>16</MarketValue>
+      <StuffPower_Armor_Sharp>1.1</StuffPower_Armor_Sharp>
+      <StuffPower_Armor_Blunt>0.3</StuffPower_Armor_Blunt>
+      <StuffPower_Armor_Heat>1.8</StuffPower_Armor_Heat>
+      <StuffPower_Insulation_Cold>14</StuffPower_Insulation_Cold>
+      <StuffPower_Insulation_Heat>24</StuffPower_Insulation_Heat>
+    </statBases>
+    <stuffProps>
+      <color>(72,128,112)</color>
+      <commonality>0.0025</commonality>
+      <statFactors>
+        <MaxHitPoints>1.8</MaxHitPoints>
+        <Beauty>4</Beauty>
+      </statFactors>
+    </stuffProps>
+  </ThingDef>
+
+</Defs>
