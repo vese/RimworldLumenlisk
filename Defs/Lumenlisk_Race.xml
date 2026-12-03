@@ -95,6 +95,10 @@
         <cocoonMtbTicks>7500</cocoonMtbTicks>
         <cocoonMinFoodLevel>0.8</cocoonMinFoodLevel>
       </li>
+      <li Class="Lumenlisk.CompProperties_MovingGlower">
+        <glowRadius>2</glowRadius>
+        <glowColor>(12,26,30,0)</glowColor>
+      </li>
     </comps>
   </ThingDef>
 
