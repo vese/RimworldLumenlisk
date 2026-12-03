@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <AbilityDef Name="LumenliskPulseBase" Abstract="True">
+    <targetRequired>false</targetRequired>
+    <hostile>false</hostile>
+    <casterMustBeCapableOfViolence>false</casterMustBeCapableOfViolence>
+    <displayOrder>300</displayOrder>
+    <displayGizmoWhileUndrafted>true</displayGizmoWhileUndrafted>
+    <disableGizmoWhileUndrafted>false</disableGizmoWhileUndrafted>
+    <verbProperties>
+      <verbClass>Verb_CastAbility</verbClass>
+      <requireLineOfSight>false</requireLineOfSight>
+      <nonInterruptingSelfCast>true</nonInterruptingSelfCast>
+      <targetParams>
+        <canTargetSelf>true</canTargetSelf>
+        <canTargetPawns>true</canTargetPawns>
+        <canTargetAnimals>true</canTargetAnimals>
+        <canTargetHumans>true</canTargetHumans>
+        <canTargetMechs>false</canTargetMechs>
+        <canTargetEntities>false</canTargetEntities>
+        <canTargetBuildings>false</canTargetBuildings>
+      </targetParams>
+    </verbProperties>
+  </AbilityDef>
+
+  <AbilityDef ParentName="LumenliskPulseBase">
+    <defName>Lumenlisk_Disorientation</defName>
+    <label>disorientation pulse</label>
+    <description>Release a pulse in a radius of 8 cells: hostiles lose accuracy and move slower, allies gain accuracy and ignore smoke and weather. Does not affect mechanoids. Also released on its own when the lumenlisk is hurt or an enemy is close.</description>
+    <iconPath>UI/Commands/Lumenlisk_Disorientation</iconPath>
+    <cooldownTicksRange>3600</cooldownTicksRange>
+    <statBases>
+      <Ability_EffectRadius>8</Ability_EffectRadius>
+    </statBases>
+    <verbProperties>
+      <range>8</range>
+    </verbProperties>
+    <comps>
+      <li Class="CompProperties_AbilityRequiresTrainable">
+        <trainableDef>Lumenlisk_Disorientation</trainableDef>
+      </li>
+      <li Class="Lumenlisk.CompProperties_LumenliskPulse">
+        <hostileHediff>Lumenlisk_Disoriented</hostileHediff>
+        <allyHediff>Lumenlisk_Echolocation</allyHediff>
+        <durationSecondsOverride>10</durationSecondsOverride>
+      </li>
+    </comps>
+  </AbilityDef>
+
+  <AbilityDef ParentName="LumenliskPulseBase">
+    <defName>Lumenlisk_VitalityLight</defName>
+    <label>light of vitality</label>
+    <description>Flare with a soft light: allies within 6 cells get hungry 40% slower and tired 50% slower for 40 seconds.</description>
+    <iconPath>UI/Commands/Lumenlisk_VitalityLight</iconPath>
+    <cooldownTicksRange>7200</cooldownTicksRange>
+    <statBases>
+      <Ability_EffectRadius>6</Ability_EffectRadius>
+    </statBases>
+    <verbProperties>
+      <range>6</range>
+    </verbProperties>
+    <comps>
+      <li Class="CompProperties_AbilityRequiresTrainable">
+        <trainableDef>Lumenlisk_VitalityLight</trainableDef>
+      </li>
+      <li Class="Lumenlisk.CompProperties_LumenliskPulse">
+        <allyHediff>Lumenlisk_Vitality</allyHediff>
+        <durationSecondsOverride>40</durationSecondsOverride>
+      </li>
+    </comps>
+  </AbilityDef>
+
+  <HediffDef>
+    <defName>Lumenlisk_Disoriented</defName>
+    <label>disoriented</label>
+    <description>Shaken by a lumenlisk's pulse: accuracy and movement speed are reduced.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <showRemainingTime>true</showRemainingTime>
+      </li>
+    </comps>
+    <stages>
+      <li>
+        <statFactors>
+          <ShootingAccuracyPawn>0.7</ShootingAccuracyPawn>
+          <MeleeHitChance>0.7</MeleeHitChance>
+          <MoveSpeed>0.8</MoveSpeed>
+        </statFactors>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <HediffDef>
+    <defName>Lumenlisk_Echolocation</defName>
+    <label>echolocation</label>
+    <description>Guided by a lumenlisk's pulse: accuracy is improved, smoke and weather do not hinder shooting.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <isBad>false</isBad>
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <showRemainingTime>true</showRemainingTime>
+      </li>
+    </comps>
+    <stages>
+      <li>
+        <statFactors>
+          <ShootingAccuracyPawn>1.15</ShootingAccuracyPawn>
+          <MeleeHitChance>1.15</MeleeHitChance>
+        </statFactors>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <HediffDef>
+    <defName>Lumenlisk_Vitality</defName>
+    <label>light of vitality</label>
+    <description>Bathed in a lumenlisk's light: hunger and tiredness build up slower.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <isBad>false</isBad>
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <showRemainingTime>true</showRemainingTime>
+      </li>
+    </comps>
+    <stages>
+      <li>
+        <hungerRateFactor>0.6</hungerRateFactor>
+        <statFactors>
+          <RestFallRateFactor>0.5</RestFallRateFactor>
+        </statFactors>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <HediffDef>
+    <defName>Lumenlisk_Hatchling</defName>
+    <label>newly hatched</label>
+    <description>Fresh out of the cocoon: moves slowly, tires slowly and is too bewildered to run from anyone.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <isBad>false</isBad>
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <disappearsAfterTicks>120000</disappearsAfterTicks>
+        <showRemainingTime>true</showRemainingTime>
+      </li>
+    </comps>
+    <stages>
+      <li>
+        <statFactors>
+          <MoveSpeed>0.6</MoveSpeed>
+          <RestFallRateFactor>0.4</RestFallRateFactor>
+        </statFactors>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <FleckDef ParentName="FleckBase">
+    <defName>Lumenlisk_PulseRing</defName>
+    <altitudeLayer>MoteOverhead</altitudeLayer>
+    <fadeInTime>0.04</fadeInTime>
+    <solidTime>0.12</solidTime>
+    <fadeOutTime>0.6</fadeOutTime>
+    <growthRate>4</growthRate>
+    <graphicData>
+      <texPath>Things/Fleck/Lumenlisk_PulseRing</texPath>
+      <shaderType>MoteGlow</shaderType>
+      <color>(116,233,255,255)</color>
+    </graphicData>
+  </FleckDef>
+
+</Defs>

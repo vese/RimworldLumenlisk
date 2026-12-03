@@ -97,6 +97,10 @@
     <combatPower>25</combatPower>
     <ecoSystemWeight>0.3</ecoSystemWeight>
     <canArriveManhunter>false</canArriveManhunter>
+    <abilities>
+      <li>Lumenlisk_Disorientation</li>
+      <li>Lumenlisk_VitalityLight</li>
+    </abilities>
     <lifeStages>
       <li>
         <label>lumenlisk hatchling</label>

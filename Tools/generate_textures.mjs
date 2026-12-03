@@ -230,6 +230,86 @@ function write(canvas, relativePath)
     console.log("written", relativePath);
 }
 
+// Заполняет пиксели, для которых тест по центру пикселя (координаты относительно центра) истинен.
+function fillWhere(canvas, cx, cy, test, colorAt)
+{
+    for (let y = 0; y < canvas.height; y++)
+    {
+        for (let x = 0; x < canvas.width; x++)
+        {
+            const px = x + 0.5 - cx;
+            const py = y + 0.5 - cy;
+            const t = test(px, py);
+            if (t !== false)
+            {
+                canvas.set(x, y, colorAt(t, px, py));
+            }
+        }
+    }
+}
+
+const TAU = Math.PI * 2;
+
+// Иконка «Дезориентации»: точка и расходящиеся разорванные кольца импульса.
+function disorientationIcon()
+{
+    const canvas = new Canvas(64, 64);
+    const near = Canvas.color("#d9f7ff").slice(0, 3);
+    const far = Canvas.color("#2f9fd0").slice(0, 3);
+    const radii = [10, 17.5, 25];
+    fillWhere(canvas, 32, 32, (px, py) =>
+    {
+        const dist = Math.hypot(px, py);
+        if (dist <= 4)
+        {
+            return 0;
+        }
+        for (let i = 0; i < radii.length; i++)
+        {
+            const inRing = Math.abs(dist - radii[i]) <= 1.4;
+            // Внешние кольца сильнее разорваны.
+            const segments = 5 + i * 2;
+            const phase = (Math.atan2(py, px) / TAU + 1 + i * 0.13) % (1 / segments) * segments;
+            if (inRing && phase > 0.12 + i * 0.09)
+            {
+                return i / (radii.length - 1);
+            }
+        }
+        return false;
+    }, (t) => [...mix(near, far, t), 255]);
+    canvas.outline(Canvas.color("#06131c"), true);
+    return canvas;
+}
+
+// Иконка «Света живучести»: светящийся диск с лучами.
+function vitalityIcon()
+{
+    const canvas = new Canvas(64, 64);
+    const core = Canvas.color("#eafff1").slice(0, 3);
+    const edge = Canvas.color("#37b98c").slice(0, 3);
+    const rays = Canvas.color("#8fe9ff").slice(0, 3);
+    for (let i = 0; i < 8; i++)
+    {
+        const angle = (i / 8) * TAU;
+        canvas.fillCapsule(32 + Math.cos(angle) * 13, 32 + Math.sin(angle) * 13, 32 + Math.cos(angle) * 27, 32 + Math.sin(angle) * 27, 3.2, [...rays, 255]);
+    }
+    fillWhere(canvas, 32, 32, (px, py) => Math.hypot(px, py) <= 10.5, (t, px, py) => [...mix(core, edge, Math.hypot(px, py) / 10.5), 255]);
+    canvas.outline(Canvas.color("#06131c"), true);
+    return canvas;
+}
+
+// Кольцо импульса для fleck: белое, мягкие края, цвет задаёт FleckDef.
+function pulseRing()
+{
+    const canvas = new Canvas(128, 128);
+    fillWhere(canvas, 64, 64, (px, py) =>
+    {
+        const d = Math.abs(Math.hypot(px, py) - 52) / 9;
+        return d < 1 ? Math.pow(1 - d, 1.6) : false;
+    }, (alpha) => [255, 255, 255, Math.round(alpha * 255)]);
+    return canvas;
+}
+
 // Все текстуры мода: путь относительно корня репозитория → готовый холст.
 export function renderAll()
 {
@@ -259,6 +339,10 @@ export function renderAll()
         drawLumenlisk(dessicated, direction, PALETTES.dessicated, seed);
         textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${direction}.png`, dessicated]);
     }
+
+    textures.push(["Textures/UI/Commands/Lumenlisk_Disorientation.png", disorientationIcon()]);
+    textures.push(["Textures/UI/Commands/Lumenlisk_VitalityLight.png", vitalityIcon()]);
+    textures.push(["Textures/Things/Fleck/Lumenlisk_PulseRing.png", pulseRing()]);
 
     return textures;
 }
