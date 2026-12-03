@@ -29,7 +29,7 @@
     <label>disorientation pulse</label>
     <description>Release a pulse in a radius of 8 cells: hostiles lose accuracy and move slower, allies gain accuracy and ignore smoke and weather. Does not affect mechanoids. Also released on its own when the lumenlisk is hurt or an enemy is close.</description>
     <iconPath>UI/Commands/Lumenlisk_Disorientation</iconPath>
-    <cooldownTicksRange>3600</cooldownTicksRange>
+    <cooldownTicksRange>5400</cooldownTicksRange>
     <statBases>
       <Ability_EffectRadius>8</Ability_EffectRadius>
     </statBases>
@@ -40,7 +40,7 @@
       <li Class="CompProperties_AbilityRequiresTrainable">
         <trainableDef>Lumenlisk_Disorientation</trainableDef>
       </li>
-      <li Class="Lumenlisk.CompProperties_LumenliskPulse">
+      <li Class="Lumenlisk.CompProperties_AbilityPulse">
         <hostileHediff>Lumenlisk_Disoriented</hostileHediff>
         <allyHediff>Lumenlisk_Echolocation</allyHediff>
         <durationSecondsOverride>10</durationSecondsOverride>
@@ -64,7 +64,7 @@
       <li Class="CompProperties_AbilityRequiresTrainable">
         <trainableDef>Lumenlisk_VitalityLight</trainableDef>
       </li>
-      <li Class="Lumenlisk.CompProperties_LumenliskPulse">
+      <li Class="Lumenlisk.CompProperties_AbilityPulse">
         <allyHediff>Lumenlisk_Vitality</allyHediff>
         <durationSecondsOverride>40</durationSecondsOverride>
       </li>

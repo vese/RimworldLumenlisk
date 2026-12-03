@@ -88,6 +88,14 @@
         <li>(-0.23, 0, 0.04)</li>
       </headPosPerRotation>
     </race>
+    <comps>
+      <li Class="Lumenlisk.CompProperties_Lumenlisk">
+        <checkIntervalTicks>250</checkIntervalTicks>
+        <threatRadius>10</threatRadius>
+        <cocoonMtbTicks>7500</cocoonMtbTicks>
+        <cocoonMinFoodLevel>0.8</cocoonMinFoodLevel>
+      </li>
+    </comps>
   </ThingDef>
 
   <PawnKindDef ParentName="AnimalKindBase">

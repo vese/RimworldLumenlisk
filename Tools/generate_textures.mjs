@@ -310,6 +310,39 @@ function pulseRing()
     return canvas;
 }
 
+// Кокон: продолговатый мешок в поперечные складки, внутри угадывается силуэт зверя.
+function cocoon()
+{
+    const canvas = new Canvas(64, 64);
+    const top = Canvas.color("#d6f2e4").slice(0, 3);
+    const mid = Canvas.color("#86c2a0").slice(0, 3);
+    const low = Canvas.color("#3d7256").slice(0, 3);
+    const cx = 32;
+    const cy = 34;
+    const rx = 15;
+    const ry = 22;
+    fillWhere(canvas, cx, cy, (px, py) =>
+    {
+        // Кокон чуть отклонён вправо кверху.
+        const d = Math.hypot((px - (py / ry) * 2.5) / rx, py / ry);
+        return d > 1 ? false : d;
+    }, (d, px, py) =>
+    {
+        const t = Math.max(0, Math.min(1, (py / ry + 1) / 2));
+        let rgb = t < 0.5 ? mix(top, mid, t / 0.5) : mix(mid, low, (t - 0.5) / 0.5);
+        const shine = Math.max(0, 1 - Math.hypot((px + 6) / 9, (py + 10) / 9));
+        rgb = mix(rgb, [244, 255, 250], shine * 0.55);
+        // Поперечные складки и утолщение к краю.
+        const folds = 1 + 0.07 * Math.sin((py + 60) * 0.72) - 0.22 * Math.pow(d, 3);
+        return [rgb[0] * folds, rgb[1] * folds, rgb[2] * folds, 255];
+    });
+    canvas.fillCapsule(30, 23, 35.5, 42, 7, [18, 46, 33, 120]);
+    canvas.fillEllipse(35.5, 42.5, 4.2, 3.2, [18, 46, 33, 120]);
+    drawVeins(canvas, [32.5, 19], [31, 47], PALETTES.normal, 3.2, 0.6);
+    canvas.outline(Canvas.color("#0c1710"), true);
+    return canvas;
+}
+
 // Все текстуры мода: путь относительно корня репозитория → готовый холст.
 export function renderAll()
 {
@@ -343,6 +376,7 @@ export function renderAll()
     textures.push(["Textures/UI/Commands/Lumenlisk_Disorientation.png", disorientationIcon()]);
     textures.push(["Textures/UI/Commands/Lumenlisk_VitalityLight.png", vitalityIcon()]);
     textures.push(["Textures/Things/Fleck/Lumenlisk_PulseRing.png", pulseRing()]);
+    textures.push(["Textures/Things/Building/Lumenlisk/Cocoon.png", cocoon()]);
 
     return textures;
 }
