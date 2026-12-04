@@ -1,14 +1,15 @@
 # AGENTS.md — справка для агента
 
-Репозиторий `vese/RimworldLumenlisk`: мод **Lumenlisk** для **RimWorld 1.6** (`namespace Lumenlisk`). Игроку — README.md; здесь — то, что нужно для правок.
+Репозиторий `vese/RimworldLumenlisk`: мод **Lumenlisk** для **RimWorld 1.6 и 1.7** (`namespace Lumenlisk`). Игроку — README.md; здесь — то, что нужно для правок.
 
 ```
-About/About.xml                — метаданные; зависимость brrainz.harmony
-1.6/Assemblies/Lumenlisk.dll   — собранная DLL (коммитится)
+About/About.xml                — метаданные; версии 1.6 и 1.7, зависимость brrainz.harmony
+1.6/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.6 (коммитится; в ветку 1.7 приходит вливаниями из main и release/1.6)
+1.7/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.7 (коммитится)
 Defs/                          — раса + вид, кожа, навыки, способности и хедиффы, кокон, think tree
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом)
-Source/Lumenlisk/              — проект net472
+Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
   System/         LumenliskMod (Mod), Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование);
                   CompProperties_MovingGlower + CompGlower_Moving (свет зверя); JobGiver_FleeLargePawns
@@ -18,7 +19,14 @@ Source/Lumenlisk/              — проект net472
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
 Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
+Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
+Specs/                        — критерии приёмки по фичам; индекс — Specs/README.md
 ```
+
+Схемы фич (Mermaid; рёбра — ссылки на типы и вызовы, вычисленные по коду) — `Docs/Features.md`:
+проект мода, точки входа и патчи, автоматика зверя, способности, кокон, свет, бегство, зависимости
+фич. При переносе типа между фичами, добавлении патча или точки входа — править и схему.
+Поведение каждой фичи описано спекой в `Specs/` (правила — в разделе «Спеки и доки»).
 
 ## Окружение
 
@@ -27,37 +35,102 @@ Lumenlisk.sln                  — папки решения: Source (проек
 `Chillu1/RimWorldDecompiled`. Нужен такой путь — прочитать `.env`; файла нет — создать из `.env.example` и спросить
 значения. В документах, коде и коммитах — только имена переменных, без значений.
 
-- Дефы игры — `Data/<Core|DLC>/Defs` в папке RimWorld. Текстуры Core запакованы в `resources.assets` — на диске их нет,
-  готовые спрайты взять оттуда нельзя.
-- **Harmony** в RimWorld 1.6 — отдельный мод `brrainz.harmony` (Workshop 2009463077); в `Managed` игры `0Harmony.dll` нет.
+- Дефы игры — `Data/<Core|DLC>/Defs` в папке RimWorld (на этой машине стоит 1.7). Текстуры Core запакованы в
+  `resources.assets` — на диске их нет, готовые спрайты взять оттуда нельзя.
+- **Harmony** — отдельный мод `brrainz.harmony` (Workshop 2009463077): в игру библиотека не входит ни в 1.6, ни в 1.7.
   В сборке `Lib.Harmony` участвует только на компиляции.
+- **Декомпиляция.** `RIMWORLD_DECOMPILED` — исходники 1.6. Для 1.7 полной декомпиляции нет: нужные классы достаются
+  ilspycmd 11.x из `Assembly-CSharp.dll` в корне папки игры (`ilspycmd -t <Тип> <путь к DLL>`; ilspycmd 8.x на ней падает).
+  В 1.7 те же объявления, что перечислены ниже в «Проверенном API»: закрытые поля для патчей, сетка света, хук дерева
+  мыслей, удаление пешки и вылупление сверены по этой декомпиляции, код под 1.7 собирается без правок.
 
 ## Сборка
 
-Один SDK-style `.csproj` под `net472` (RimWorld 1.6 = Unity 2022.3 / Mono). API — NuGet **`Krafs.Rimworld.Ref`**
-`1.6.*` (reference-only, игра для сборки не нужна) и **`Lib.Harmony`** `2.*` (только компиляция). Нужен .NET SDK 10.
+Одна кодовая база, по ветке на версию игры (см. «Ветки версий»). API — NuGet **`Krafs.Rimworld.Ref`**
+(reference-only, игра для сборки не нужна) и **`Lib.Harmony`** (только компиляция). Нужен .NET SDK 10.
+
+| Ветка | Цель | `Krafs.Rimworld.Ref` | `Lib.Harmony` | Результат |
+|---|---|---|---|---|
+| `main`, `release/1.6` | `net472` (RimWorld 1.6 = Unity 2022.3 / Mono) | `1.6.*` | `2.*` | `1.6/Assemblies/Lumenlisk.dll` |
+| `release/1.7` | `net10.0` (RimWorld 1.7 = .NET 10) | `1.7.*` | `3.0.0-*` | `1.7/Assemblies/Lumenlisk.dll` |
 
 ```bash
-dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
+dotnet build Lumenlisk.sln -c Release   # DLL в папку своей версии
 ```
 
 Собранная DLL коммитится. **Перед коммитом — собрать**: сборка идёт без ошибок и без предупреждений (`Nullable`
 включён; у ссылок 1.6 nullable-разметки нет, поэтому переопределения ванильных методов, возвращающих null, дают
-`CS86xx` — правится в коде (`Job?`, `T?`), а не заглушкой).
+`CS86xx` — правится в коде (`Job?`, `T?`), а не заглушкой). Ветка поддерживает только свою версию: `1.6/Assemblies`
+в `release/1.7` не собираются и не меняются — они приходят вливанием.
 
-`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `Defs`, `Languages`, `Textures` в `DEST` из `.env` и запускает игру;
-`BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только когда это
-действительно папка мода в игре, и только если проверка в игре нужна.
+## Ветки версий
+
+`main` — общая кодовая база. `release/1.6` и `release/1.7` — по ветке на версию игры, каждая поддерживает только свою:
+в `release/1.7` проект собирается только под `net10.0`, в остальных — только под `net472`; ветвлений по версиям в коде
+и сборке нет — новые возможности могут выходить только для 1.7. В `release/1.7` лежат DLL обеих версий: своя в
+`1.7/Assemblies`, а в `1.6/Assemblies` — DLL 1.6, приходящие вливаниями из `main` или `release/1.6`; в `release/1.6` —
+только 1.6.
+
+- **Правка для обеих версий** — PR в `main`, затем `main` вливается в обе release-ветки. В `release/1.7` после
+  вливания пересобирается `1.7/Assemblies`, в `release/1.6` — `1.6/Assemblies` (если правка есть в IL).
+- **Правка только для 1.7** — один PR: ветка от `release/1.7` вливается в неё же.
+- **Правка только для 1.6** — один PR: ветка от `release/1.6` вливается в неё же; её DLL попадут в `release/1.7`
+  только вместе со слиянием `release/1.6`.
+
+`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `1.7/Assemblies`, `Defs`, `Languages`, `Textures` в `DEST` из `.env` и
+запускает игру; `BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только
+когда это действительно папка мода в игре, и только если проверка в игре нужна.
 
 ## Работа с репозиторием
 
-- Фича — ветка от `main` и PR в `main`; после каждого коммита — `git pull --rebase` и пуш.
+- Ветки — по модели «Ветки версий»; после каждого коммита — `git pull --rebase` и пуш.
 - Коммиттер Ilya, сообщения на русском, без соавторов.
 - Доступ к GitHub — токеном из переменной окружения `GH_TOKEN` и только в командах:
   `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push`, `GH_TOKEN=... gh pr ...`.
   **Токен в файлы репозитория, remote-URL, документацию и коммиты не записывать.**
-- Проверка в игре — вручную (сценарий в README). Автоматизация через RimBridge/GABS — только по явной просьбе
-  пользователя.
+- **Спеки и доки.** Спека — критерий приёмки: меняется поведение — сначала меняется спека, затем код;
+  новая фича начинается со спеки. После любой правки пройти по докам и актуализировать то, что она
+  задела: спеки (`Specs/`), схемы (`Docs/Features.md`), README (числа, статус, «Чего нет и что не
+  проверено»), этот файл (структура, «Устройство мода», «Проверенный API»). В спеках держать актуальным
+  раздел «Проверка» — чем подтверждено поведение. Правка ничего не задела — ничего не править.
+- Проверка в игре — через RimBridge/GABS по разделу «Проверка через мост» или вручную (сценарий в README).
+
+## Проверка через мост (RimBridgeServer + GABS)
+
+Опыт этой машины в 1.7.5028. Данные игры — `%LocalLow%\Ludeon Studios\RimWorld by Ludeon Studios` (`Config\`, `Logs\Player.log`,
+`Saves\`). Оба конфига править только на выключенной игре, с резервной копией, и восстановить после теста.
+
+1. Скопировать мод в игру так же, как `CopyToGame.bat`, но сам `.bat` не запускать (он удаляет `DEST` и стартует игру).
+2. `ModsConfig.xml`: `brrainz.harmony`, официальные моды, `brrainz.rimbridgeserver`, `vesilya.lumenlisk`. `Prefs.xml`:
+   `runInBackground` и `devMode` — `True` (после обновления игры до 1.7 они сброшены, а без `devMode` мост не выполняет
+   команды разработчика), `autosaveIntervalDays` — `30` (почему — в «Ограничениях»).
+3. `games_start {"gameId":"rimworld"}` → `games_connect`; в `Player.log` ждущая строка — `[RimBridge] GABP server connected`.
+4. `rimworld/start_debug_game_ready {"readiness":"playable","pauseIfNeeded":true}`, затем сразу
+   `set_debug_setting {"path":"Settings\\Enable Storyteller","enabled":false}`.
+5. Инструменты главного потока: `spawn_thing {"defName","x","z"}` (раса или вид; пешка, вещь, стопка с `stackCount`),
+   `get_pawn_details {"pawnId"}` (хедиффы, нужды, job; у человека ответ большой), `list_buildings {"defName"}`,
+   `list_messages`, `execute_debug_action` (`Actions\\T: Tame Animal` с `pawnId`; `Actions\\T: 10 damage` с `x`/`z` —
+   зверя такие 10 урона часто убивают), `save_game` / `load_game_ready`. Действия искать через
+   `search_debug_actions {"query","limit"}`.
+6. Время: `step_game_ticks {"ticks":N}` — тик на кадр (около 30 тиков/с); `play_for {"durationMs":≤15000,"speed":"Ultrafast"}`
+   — около 10 000 тиков/с. После загрузки сейва игра идёт сама — поставить `pause_game`.
+
+**Ограничения этой машины** (RDP без GPU, Vulkan — Mesa lavapipe): движок 1.7 не выводит кадры на экран, поэтому
+`take_screenshot`, `get_ui_layout`, `click_ui_target` и `set_text_field` ждут кадр до таймаута — проверять только состояние
+игры, всё видимое глазами остаётся непроверенным. Любое синхронное «долгое событие» (автосейв каждые сутки, инциденты
+рассказчика) ждёт показа своего окна и вешает игру до перезапуска — отсюда выключенный рассказчик и автосейв раз в 30 суток;
+«Increment time» тики карты не считает. В конфиге GABS `stopProcessName` — `RimWorldWin64.exe`, но запуск и остановка
+1.7 работают и с ним. Ванильные ошибки тестовой колонии (`Faction … contains ideo … which was removed!`) мост превращает
+в attention — `games_get_attention` → `games_ack_attention`.
+
+**Свёрнутое окно.** Движок 1.7 не рендерит, пока окно игры свёрнуто, — в `Player.log` это видно по строке
+`[Vulkan] Rendering resumed after N s minimized`. Не проверено, но возможно, что «нет кадров» в прошлых прогонах был
+именно свёрнутым окном, а не lavapipe: перед инструментами, которым нужен кадр, окно стоит развернуть и дождаться
+`Rendering resumed` в логе.
+
+**Игра общая для всех сессий.** Перед `games_start` смотреть `games_status` и список процессов (в 1.7 процесс называется
+`RimWorld.exe`, а не `RimWorldWin64.exe`): если игра уже запущена другой сессией GABS — не трогать её и не менять
+`ModsConfig.xml` и `Prefs.xml`, они читаются при старте. Конфиги переключать только на выключенной игре.
 
 ## Устройство мода
 
@@ -68,19 +141,25 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   сытость выше `cocoonMinFoodLevel`, клетка без зданий, `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`.
   `PostPostApplyDamage` — импульс в ответ на урон как инстинкт, без требования навыка; там же запоминается
   `dinfo.Instigator` (`lastAttacker`, 600 тиков) — `TreatsAsEnemy(thing)` считает врагом его или текущего охотника
-  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`.
+  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`. Спеки — `Specs/animal.md`,
+  `Specs/disorientation.md`, `Specs/cocoon.md`.
 - **`CompAbilityEffect_Pulse`** — один класс на обе способности: `hostileHediff` / `allyHediff`, механоиды
   пропускаются, уже наложенный хедифф заменяется. Враги и союзники — по `HostileTo`; у кастера без фракции импульс
   затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Кольцо — `FleckDef Lumenlisk_PulseRing`.
+  Спеки — `Specs/disorientation.md`, `Specs/vitality-light.md`.
 - **`Building_LumenliskCocoon`** — 180 000 тиков, два новорождённых с `Lumenlisk_Hatchling`, при уничтожении кокона
   ничего не спавняет. Родитель: `Destroy(Vanish)` → `WorldPawns.RemovePawn` → `Discard(silentlyRemoveReferences: true)`.
+  Спека — `Specs/cocoon.md`.
 - **`JobGiver_FleeLargePawns`** — `ThinkTreeDef` с `insertTag Animal_PreMain`. Не убегает: от своей фракции, пока
-  следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов.
-- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки.
+  следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов. Угроза — пешка размером не меньше
+  `minThreatBodySize` либо хищник, чей `maxPreyBodySize` не меньше `BodySize` зверя: в Core кошка — `predator`, но её
+  добыча не больше 0,25, поэтому от неё зверь не убегает. Спека — `Specs/fleeing.md`.
+- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки. Свет зверя, кокона и вещей
+  (постфикс `Patch_LeatherGlower`) — спека `Specs/glow.md`, с расчётом яркости.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
 
-## Проверенный RimWorld 1.6 API (сверено по декомпиляции)
+## Проверенный RimWorld API (1.6 — по полной декомпиляции; закрытые поля, сетка света, хук дерева мыслей, удаление пешки и вылупление сверены и в 1.7)
 
 - **XML `Class="..."`** для типов с namespace — только полное имя (`Lumenlisk.CompProperties_Lumenlisk`): короткие
   имена разрешаются лишь для `IgnoredNamespaceNames` (Verse, RimWorld, …).
@@ -120,7 +199,10 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **Сетка света (Burst)**: `GlowGrid.RegisterGlower` / `DeRegisterGlower` публичны. `GlowLight` фиксирует клетку при
   создании, пересчёт идёт только по dirty-источникам и их клеткам. `CompGlower.ForceRegister(map)` дополнительно
   пачкает сетку карты. В ванили нет ни одной пешки с `CompGlower`. `GroundGlowAt` = `max(r, g, b) / 255 * 3.6`
-  с потолком 0,5 для не-overlit.
+  с потолком 0,5 для не-overlit клеток. Яркость клетки — `glowColor × Lerp(1 − d / radius, 1 / d², 0,4)` с отбрасыванием
+  дробной части; d = 1 для клетки источника (множитель 0,7 при радиусе 2 и 0,4 при радиусе 1), 2 — для соседней по прямой,
+  а по диагонали при радиусе 2 света нет. Поэтому «30 % в центре» — это канал 30 при радиусе 2, а «20 %» — канал 35
+  при радиусе 1 (расчёт — в `Specs/glow.md`).
 - **Дерево мыслей**: `ThinkTreeDef` с `insertTag` вставляет свой `thinkRoot` во все деревья, где есть
   `ThinkNode_SubtreesByTag` с тем же тегом (порядок — по `insertPriority`). Хук `Animal_PreMain` общий для всех
   животных — внутри проверять расу. По приоритету он ниже `Downed`, `BurningResponse`, `MentalState*`,
@@ -132,7 +214,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   постфикс с `ref __result` успевает до их чтения. `factorFromWeather`, `factorFromCoveringGas` — private `float`.
 - **Harmony 2.4**: `FieldRef<T, F>` вложен в `AccessTools`. Для поля struct —
   `AccessTools.StructFieldRefAccess<T, F>(name)` и присваивание `fieldRef(ref __result) = value`.
-- **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `JobDriver_Hunt.Victim`,
+- **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
+  размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
   (`RimWorld`), `Messages.Message(text, LookTargets, def, historical)`.
 
@@ -157,5 +240,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
    в `Defs` мода или в собранной DLL; текстуры по `texPath` / `iconPath` существуют.
 4. Переводы полные: у каждой строки дефа есть русский перевод, ключи `LumenliskKeys` совпадают с обоими Keyed-файлами,
    плейсхолдеры `{0}` в EN и RU совпадают.
-5. В игре мод пока не проверялся — после первого запуска исправлять по `Player.log` и обновить раздел «Чего нет и что
-   не проверено» в README.
+5. Правки поведения — прогнать в игре по разделу «Проверка через мост», смотреть `Player.log`, обновлять раздел «Чего
+   нет и что не проверено» в README.
+6. Спеки и доки актуальны: изменённое поведение описано в `Specs/`, новые типы и патчи — на схемах
+   `Docs/Features.md`.

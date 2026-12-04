@@ -1,28 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- RimWorld 1.6 mods target .NET Framework 4.7.2 (Unity 2022.3 / Mono). -->
+  <!-- RimWorld 1.7 mods target .NET 10. -->
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Lumenlisk</AssemblyName>
     <RootNamespace>Lumenlisk</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <OutputType>Library</OutputType>
 
-    <OutputPath>..\..\1.6\Assemblies\</OutputPath>
+    <OutputPath>..\..\1.7\Assemblies\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
 
     <DebugType>none</DebugType>
+    <!-- The build would otherwise leave a deps.json beside the DLL. -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- RimWorld 1.6 API (reference-only; nothing is copied into Assemblies/). -->
-    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.*" PrivateAssets="all" />
-    <!-- Harmony comes with the brrainz.harmony mod; we only need it at compile time. -->
-    <PackageReference Include="Lib.Harmony" Version="2.*" PrivateAssets="all" />
+    <!-- RimWorld 1.7 API (reference-only; nothing is copied into Assemblies/). -->
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.*" PrivateAssets="all" />
+    <!-- Harmony 3 ships with the brrainz.harmony mod; we only need it at compile time. -->
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-*" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>
