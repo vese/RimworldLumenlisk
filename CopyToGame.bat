@@ -11,7 +11,7 @@ if not defined DEST (
     exit /b 1
 )
 
-:: DLL не пересобираются и git не трогается: в игру уходят те DLL, что лежат в 1.6\Assemblies.
+:: DLL не пересобираются и git не трогается: в игру уходят те DLL, что лежат в 1.6\Assemblies и 1.7\Assemblies.
 
 :: Сохраняем PublishedFileId.txt (ID Workshop-предмета) из папки игры в репо,
 :: иначе rd ниже полностью стирает папку мода и следующая публикация в Steam
@@ -23,6 +23,8 @@ set "SOURCE=%~dp0About"
 xcopy "%SOURCE%" "%DEST%\About\" /e /i /h /k /y /r
 set "SOURCE=%~dp01.6\Assemblies"
 xcopy "%SOURCE%" "%DEST%\1.6\Assemblies\" /e /i /h /k /y /r
+set "SOURCE=%~dp01.7\Assemblies"
+xcopy "%SOURCE%" "%DEST%\1.7\Assemblies\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Defs"
 xcopy "%SOURCE%" "%DEST%\Defs\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Languages"

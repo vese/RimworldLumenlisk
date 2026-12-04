@@ -1,6 +1,6 @@
 # Lumenlisk
 
-Мод для **RimWorld 1.6** (`namespace Lumenlisk`, два Harmony-патча): добавляет животное **люменлиск** — редкую, бесполую, безглазую ящерицу размером с кошку. Слабо светится, чувствует вибрации вместо зрения, пуглива и размножается коконом. Приручённый зверь умеет выпускать дезориентирующий импульс и свет, укрепляющий союзников.
+Мод для **RimWorld 1.6 и 1.7** (`namespace Lumenlisk`, два Harmony-патча): добавляет животное **люменлиск** — редкую, бесполую, безглазую ящерицу размером с кошку. Слабо светится, чувствует вибрации вместо зрения, пуглива и размножается коконом. Приручённый зверь умеет выпускать дезориентирующий импульс и свет, укрепляющий союзников.
 
 Исходный код: **https://github.com/vese/RimworldLumenlisk**
 
@@ -41,7 +41,7 @@
 
 ## Совместимость
 
-- **Harmony** — отдельный мод `brrainz.harmony`: в RimWorld 1.6 библиотека не входит в игру. Прописана как обязательная зависимость.
+- **Harmony** — отдельный мод `brrainz.harmony`: в игру библиотека не входит ни в 1.6, ни в 1.7 (для 1.7 нужна версия мода с DLL для 1.7). Прописан как обязательная зависимость.
 - DLC не требуются.
 - Патчей два, оба постфиксы: `ThingWithComps.InitializeComps` (свет вещей из люмчешуи) и `ShotReport.HitReportFor` (игнор дыма и погоды). Остальное сделано дефами и штатными точками расширения: компоненты, `ThinkTreeDef` с тегом `Animal_PreMain`, ванильная система способностей и обучения.
 
@@ -49,17 +49,26 @@
 
 ## Сборка
 
-Один SDK-style проект `net472` (RimWorld 1.6 = Unity 2022.3 / Mono). API — через NuGet **`Krafs.Rimworld.Ref`** `1.6.*` (reference-only), **`Lib.Harmony`** `2.*` нужна только на этапе компиляции. Нужен .NET SDK 10.
+Одна и та же кодовая база собирается под обе версии игры, но каждая ветка поддерживает только свою:
+
+| Ветка | Цель | API для сборки | Результат |
+|---|---|---|---|
+| `release/1.6` | `net472` (RimWorld 1.6 = Unity 2022.3 / Mono) | `Krafs.Rimworld.Ref` `1.6.*`, `Lib.Harmony` `2.*` | `1.6/Assemblies/Lumenlisk.dll` |
+| `release/1.7` | `net10.0` (RimWorld 1.7 = .NET 10) | `Krafs.Rimworld.Ref` `1.7.*`, `Lib.Harmony` `3.0.0-*` | `1.7/Assemblies/Lumenlisk.dll` |
+
+Оба пакета нужны только на этапе компиляции. Нужен .NET SDK 10.
 
 ```bash
-dotnet build Lumenlisk.sln -c Release     # 1.6/Assemblies/Lumenlisk.dll
+dotnet build Lumenlisk.sln -c Release     # DLL в папку своей версии
 ```
 
-Собранная DLL коммитится (в `.gitignore` — `bin/`, `obj/`, `*.pdb`, `*.xml`). **Перед коммитом — собрать.** Сама игра для сборки не нужна.
+В ветке `release/1.7` лежат DLL обеих версий: своя в `1.7/Assemblies`, а в `1.6/Assemblies` — DLL 1.6, приходящие вливаниями из `main` и `release/1.6`; в `release/1.6` — только 1.6.
+
+Собранные DLL коммитятся (в `.gitignore` — `bin/`, `obj/`, `*.pdb`, `*.xml`). **Перед коммитом — собрать.** Сама игра для сборки не нужна.
 
 **Текстуры** временные: их рисует `node Tools/generate_textures.mjs` (чистый Node, без зависимостей) и перезаписывает все PNG в `Textures/`. Чтобы поставить художественные спрайты, положите свои файлы с теми же именами и не запускайте генератор.
 
-**Копирование в игру.** Путь к папке мода — `DEST` в `.env` (образец — `.env.example`). `CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `Defs`, `Languages`, `Textures` и запускает игру; `BuildAndCopyToGame.bat` делает то же после сборки. **Оба скрипта сначала удаляют папку `DEST` целиком** — это должна быть папка самого мода, а не корень `Mods`.
+**Копирование в игру.** Путь к папке мода — `DEST` в `.env` (образец — `.env.example`). `CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `1.7/Assemblies`, `Defs`, `Languages`, `Textures` и запускает игру; `BuildAndCopyToGame.bat` делает то же после сборки. **Оба скрипта сначала удаляют папку `DEST` целиком** — это должна быть папка самого мода, а не корень `Mods`.
 
 ---
 
@@ -83,8 +92,9 @@ dotnet build Lumenlisk.sln -c Release     # 1.6/Assemblies/Lumenlisk.dll
 ## Структура
 
 ```
-About/About.xml                — метаданные мода (зависимость brrainz.harmony, описание EN+RU)
-1.6/Assemblies/Lumenlisk.dll   — собранная DLL (коммитится)
+About/About.xml                — метаданные мода (версии 1.6 и 1.7, зависимость brrainz.harmony, описание EN+RU)
+1.6/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.6 (коммитится; в ветку 1.7 приходит вливаниями из main и release/1.6)
+1.7/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.7 (коммитится)
 Defs/
   Lumenlisk_Race.xml           — ThingDef расы (статы, обучение, биомы, компоненты автоматики и света) и PawnKindDef
   Lumenlisk_Leather.xml        — люмчешуя (LeatherDef)
@@ -94,7 +104,7 @@ Defs/
   Lumenlisk_ThinkTree.xml      — бегство от крупных существ (вставляется в дерево Animal по тегу)
 Languages/                     — English (сообщения), Russian (сообщения + переводы дефов)
 Textures/                      — спрайты зверя и кокона, иконки способностей, кольцо, иконка мода
-Source/Lumenlisk/              — проект мода (net472)
+Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
   System/                      — LumenliskMod, Lumenlisk_DefOf, Lumenlisk_HarmonyInit
   Race/                        — CompLumenlisk (авто-импульс, коконирование), CompGlower_Moving (свет),
                                   JobGiver_FleeLargePawns (бегство)
@@ -104,7 +114,7 @@ Source/Lumenlisk/              — проект мода (net472)
   Translations/                — LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed)
 Tools/                         — генератор временных текстур (png.mjs, generate_textures.mjs)
 Lumenlisk.sln                  — solution для IDE (папки Source и Common)
-AGENTS.md                      — справка для агента: проверенный API 1.6, грабли, приёмы
+AGENTS.md                      — справка для агента: проверенный API 1.6 и 1.7, грабли, приёмы
 CopyToGame.bat / BuildAndCopyToGame.bat / .env.example
 ```
 

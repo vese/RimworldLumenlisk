@@ -1,14 +1,15 @@
 # AGENTS.md — справка для агента
 
-Репозиторий `vese/RimworldLumenlisk`: мод **Lumenlisk** для **RimWorld 1.6** (`namespace Lumenlisk`). Игроку — README.md; здесь — то, что нужно для правок.
+Репозиторий `vese/RimworldLumenlisk`: мод **Lumenlisk** для **RimWorld 1.6 и 1.7** (`namespace Lumenlisk`). Игроку — README.md; здесь — то, что нужно для правок.
 
 ```
-About/About.xml                — метаданные; зависимость brrainz.harmony
-1.6/Assemblies/Lumenlisk.dll   — собранная DLL (коммитится)
+About/About.xml                — метаданные; версии 1.6 и 1.7, зависимость brrainz.harmony
+1.6/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.6 (коммитится; в ветку 1.7 приходит вливаниями из main и release/1.6)
+1.7/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.7 (коммитится)
 Defs/                          — раса + вид, кожа, навыки, способности и хедиффы, кокон, think tree
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом)
-Source/Lumenlisk/              — проект net472
+Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
   System/         LumenliskMod (Mod), Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование);
                   CompProperties_MovingGlower + CompGlower_Moving (свет зверя); JobGiver_FleeLargePawns
@@ -27,31 +28,55 @@ Lumenlisk.sln                  — папки решения: Source (проек
 `Chillu1/RimWorldDecompiled`. Нужен такой путь — прочитать `.env`; файла нет — создать из `.env.example` и спросить
 значения. В документах, коде и коммитах — только имена переменных, без значений.
 
-- Дефы игры — `Data/<Core|DLC>/Defs` в папке RimWorld. Текстуры Core запакованы в `resources.assets` — на диске их нет,
-  готовые спрайты взять оттуда нельзя.
-- **Harmony** в RimWorld 1.6 — отдельный мод `brrainz.harmony` (Workshop 2009463077); в `Managed` игры `0Harmony.dll` нет.
+- Дефы игры — `Data/<Core|DLC>/Defs` в папке RimWorld (на этой машине стоит 1.7). Текстуры Core запакованы в
+  `resources.assets` — на диске их нет, готовые спрайты взять оттуда нельзя.
+- **Harmony** — отдельный мод `brrainz.harmony` (Workshop 2009463077): в игру библиотека не входит ни в 1.6, ни в 1.7.
   В сборке `Lib.Harmony` участвует только на компиляции.
+- **Декомпиляция.** `RIMWORLD_DECOMPILED` — исходники 1.6. Для 1.7 полной декомпиляции нет: нужные классы достаются
+  ilspycmd 11.x из `Assembly-CSharp.dll` в корне папки игры (`ilspycmd -t <Тип> <путь к DLL>`; ilspycmd 8.x на ней падает).
+  В 1.7 те же объявления, что перечислены ниже в «Проверенном API»: закрытые поля для патчей, сетка света, хук дерева
+  мыслей, удаление пешки и вылупление сверены по этой декомпиляции, код под 1.7 собирается без правок.
 
 ## Сборка
 
-Один SDK-style `.csproj` под `net472` (RimWorld 1.6 = Unity 2022.3 / Mono). API — NuGet **`Krafs.Rimworld.Ref`**
-`1.6.*` (reference-only, игра для сборки не нужна) и **`Lib.Harmony`** `2.*` (только компиляция). Нужен .NET SDK 10.
+Одна кодовая база, по ветке на версию игры (см. «Ветки версий»). API — NuGet **`Krafs.Rimworld.Ref`**
+(reference-only, игра для сборки не нужна) и **`Lib.Harmony`** (только компиляция). Нужен .NET SDK 10.
+
+| Ветка | Цель | `Krafs.Rimworld.Ref` | `Lib.Harmony` | Результат |
+|---|---|---|---|---|
+| `main`, `release/1.6` | `net472` (RimWorld 1.6 = Unity 2022.3 / Mono) | `1.6.*` | `2.*` | `1.6/Assemblies/Lumenlisk.dll` |
+| `release/1.7` | `net10.0` (RimWorld 1.7 = .NET 10) | `1.7.*` | `3.0.0-*` | `1.7/Assemblies/Lumenlisk.dll` |
 
 ```bash
-dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
+dotnet build Lumenlisk.sln -c Release   # DLL в папку своей версии
 ```
 
 Собранная DLL коммитится. **Перед коммитом — собрать**: сборка идёт без ошибок и без предупреждений (`Nullable`
 включён; у ссылок 1.6 nullable-разметки нет, поэтому переопределения ванильных методов, возвращающих null, дают
-`CS86xx` — правится в коде (`Job?`, `T?`), а не заглушкой).
+`CS86xx` — правится в коде (`Job?`, `T?`), а не заглушкой). Ветка поддерживает только свою версию: `1.6/Assemblies`
+в `release/1.7` не собираются и не меняются — они приходят вливанием.
 
-`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `Defs`, `Languages`, `Textures` в `DEST` из `.env` и запускает игру;
-`BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только когда это
-действительно папка мода в игре, и только если проверка в игре нужна.
+## Ветки версий
+
+`main` — общая кодовая база. `release/1.6` и `release/1.7` — по ветке на версию игры, каждая поддерживает только свою:
+в `release/1.7` проект собирается только под `net10.0`, в остальных — только под `net472`; ветвлений по версиям в коде
+и сборке нет — новые возможности могут выходить только для 1.7. В `release/1.7` лежат DLL обеих версий: своя в
+`1.7/Assemblies`, а в `1.6/Assemblies` — DLL 1.6, приходящие вливаниями из `main` или `release/1.6`; в `release/1.6` —
+только 1.6.
+
+- **Правка для обеих версий** — PR в `main`, затем `main` вливается в обе release-ветки. В `release/1.7` после
+  вливания пересобирается `1.7/Assemblies`, в `release/1.6` — `1.6/Assemblies` (если правка есть в IL).
+- **Правка только для 1.7** — один PR: ветка от `release/1.7` вливается в неё же.
+- **Правка только для 1.6** — один PR: ветка от `release/1.6` вливается в неё же; её DLL попадут в `release/1.7`
+  только вместе со слиянием `release/1.6`.
+
+`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `1.7/Assemblies`, `Defs`, `Languages`, `Textures` в `DEST` из `.env` и
+запускает игру; `BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только
+когда это действительно папка мода в игре, и только если проверка в игре нужна.
 
 ## Работа с репозиторием
 
-- Фича — ветка от `main` и PR в `main`; после каждого коммита — `git pull --rebase` и пуш.
+- Ветки — по модели «Ветки версий»; после каждого коммита — `git pull --rebase` и пуш.
 - Коммиттер Ilya, сообщения на русском, без соавторов.
 - Доступ к GitHub — токеном из переменной окружения `GH_TOKEN` и только в командах:
   `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push`, `GH_TOKEN=... gh pr ...`.
@@ -80,7 +105,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
 
-## Проверенный RimWorld 1.6 API (сверено по декомпиляции)
+## Проверенный RimWorld API (1.6 — по полной декомпиляции; закрытые поля, сетка света, хук дерева мыслей, удаление пешки и вылупление сверены и в 1.7)
 
 - **XML `Class="..."`** для типов с namespace — только полное имя (`Lumenlisk.CompProperties_Lumenlisk`): короткие
   имена разрешаются лишь для `IgnoredNamespaceNames` (Verse, RimWorld, …).
