@@ -102,7 +102,9 @@
         <threatRadius>10</threatRadius>
         <wildCocoonChance>0.3</wildCocoonChance>
         <cocoonMtbTicks>15000</cocoonMtbTicks>
-        <cocoonMinFoodLevel>0.8</cocoonMinFoodLevel>
+        <!-- Порог дикого зверя: после еды сытость чуть выше 80 %, а есть он начинает ниже 45 % (ваниль).
+             С порогом 80 % окно готовности — меньше часа в день, и готовые к кокону звери почти не доходили бы до него. -->
+        <cocoonMinFoodLevel>0.6</cocoonMinFoodLevel>
         <tamedCocoonMinFoodLevel>0.3</tamedCocoonMinFoodLevel>
       </li>
       <li Class="Lumenlisk.CompProperties_MovingGlower">

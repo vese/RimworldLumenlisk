@@ -324,14 +324,18 @@
   </FleckDef>
 
   <!-- Кляксы жидкости при гибели кокона: ванильные кляксы, зелёные, застывают и медленно тают.
-       graphicData пустой и не наследуется: у базы FleckBase нет текстуры, а графика здесь — случайная
-       из randomGraphics. -->
-  <FleckDef ParentName="FleckBase">
-    <defName>Lumenlisk_CocoonSlime</defName>
+       База без graphicData: поле задаётся целиком или не наследуется — пустое («Inherit="False"»)
+       даёт ошибку конфигурации, а унаследованное от FleckBase — исключение без текстуры.
+       Графика здесь — случайная из randomGraphics, как у ванильной пены и пара. -->
+  <FleckDef Name="LumenliskRandomFleckBase" Abstract="True">
+    <fleckSystemClass>FleckSystemStatic</fleckSystemClass>
     <altitudeLayer>MoteLow</altitudeLayer>
+  </FleckDef>
+
+  <FleckDef ParentName="LumenliskRandomFleckBase">
+    <defName>Lumenlisk_CocoonSlime</defName>
     <solidTime>5</solidTime>
     <fadeOutTime>2</fadeOutTime>
-    <graphicData Inherit="False" />
     <randomGraphics>
       <li>
         <graphicClass>Graphic_Fleck</graphicClass>
