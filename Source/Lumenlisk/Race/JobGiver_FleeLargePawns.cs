@@ -7,7 +7,8 @@ namespace Lumenlisk;
 
 /// <summary>
 /// Люменлиск без глаз и чувствует вибрации: убегает от существ размером с колониста и крупнее,
-/// а также от любого хищника. Хук Animal_PreMain общий для всех животных, поэтому чужие расы отсеиваются здесь же.
+/// а также от хищников, способных на него охотиться. Хук Animal_PreMain общий для всех животных,
+/// поэтому чужие расы отсеиваются здесь же.
 /// </summary>
 public class JobGiver_FleeLargePawns : ThinkNode_JobGiver
 {
@@ -47,7 +48,10 @@ public class JobGiver_FleeLargePawns : ThinkNode_JobGiver
             {
                 continue;
             }
-            if (!other.RaceProps.predator && other.BodySize < minThreatBodySize)
+            // Мелкий хищник страшен, только если способен охотиться на добычу размером с этого зверя.
+            bool large = other.BodySize >= minThreatBodySize;
+            bool huntsUs = other.RaceProps.predator && other.RaceProps.maxPreyBodySize >= pawn.BodySize;
+            if (!large && !huntsUs)
             {
                 continue;
             }
