@@ -123,6 +123,15 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 1.7 работают и с ним. Ванильные ошибки тестовой колонии (`Faction … contains ideo … which was removed!`) мост превращает
 в attention — `games_get_attention` → `games_ack_attention`.
 
+**Свёрнутое окно.** Движок 1.7 не рендерит, пока окно игры свёрнуто, — в `Player.log` это видно по строке
+`[Vulkan] Rendering resumed after N s minimized`. Не проверено, но возможно, что «нет кадров» в прошлых прогонах был
+именно свёрнутым окном, а не lavapipe: перед инструментами, которым нужен кадр, окно стоит развернуть и дождаться
+`Rendering resumed` в логе.
+
+**Игра общая для всех сессий.** Перед `games_start` смотреть `games_status` и список процессов (в 1.7 процесс называется
+`RimWorld.exe`, а не `RimWorldWin64.exe`): если игра уже запущена другой сессией GABS — не трогать её и не менять
+`ModsConfig.xml` и `Prefs.xml`, они читаются при старте. Конфиги переключать только на выключенной игре.
+
 ## Устройство мода
 
 - **Расшивка по дефам, не по патчам.** Два Harmony-патча, оба постфиксы: `ThingWithComps.InitializeComps`
