@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <ThingDef.Lumenlisk.label>люменлиск</ThingDef.Lumenlisk.label>
-  <ThingDef.Lumenlisk.description>Небольшая безглазая ящерица в тёмно-зелёной чешуе с голубыми прожилками, слабо светящимися в темноте. Люменлиски воспринимают мир через вибрации: убегают от всего, что крупнее них, и никогда не нападают первыми. Бесполые; редко размножаются, сворачиваясь в кокон. Приручённый люменлиск может научиться выпускать дезориентирующий импульс и свет, укрепляющий союзников.</ThingDef.Lumenlisk.description>
+  <ThingDef.Lumenlisk.label>дикий люменлиск</ThingDef.Lumenlisk.label>
+  <ThingDef.Lumenlisk.description>Небольшая безглазая безногая ящерица в тёмно-зелёной чешуе с голубыми прожилками, светящимися в темноте. Люменлиски воспринимают мир через вибрации: убегают от всего, что крупнее них, и никогда не нападают первыми. Бесполые; размножаются, сворачиваясь в кокон. Дикий вид осторожен: плохо приручается, живёт поодиночке в лесах и пустынях, а в кокон сворачиваются лишь некоторые из этих ящериц.</ThingDef.Lumenlisk.description>
+  <ThingDef.Lumenlisk_Domestic.label>одомашненный люменлиск</ThingDef.Lumenlisk_Domestic.label>
+  <ThingDef.Lumenlisk_Domestic.description>Небольшая безглазая безногая ящерица, выведенная из коконов приручённых люменлисков: бледная бирюзовая чешуя с яркими светящимися прожилками и спокойный нрав. Одомашненные люменлиски не живут в дикой природе и легко приручаются.</ThingDef.Lumenlisk_Domestic.description>
   <ThingDef.Lumenlisk_Leather.label>люмчешуя</ThingDef.Lumenlisk_Leather.label>
-  <ThingDef.Lumenlisk_Leather.description>Прочная и эластичная чешуя люменлиска. Светящиеся прожилки переживают дубление: вещи из люмчешуи излучают слабый сине-зелёный свет.</ThingDef.Lumenlisk_Leather.description>
+  <ThingDef.Lumenlisk_Leather.description>Прочная и эластичная чешуя люменлиска. Светящиеся прожилки переживают дубление: вещи из люмчешуи излучают сине-зелёный свет.</ThingDef.Lumenlisk_Leather.description>
   <ThingDef.Lumenlisk_Cocoon.label>кокон люменлиска</ThingDef.Lumenlisk_Cocoon.label>
   <ThingDef.Lumenlisk_Cocoon.description>Бледный кожистый кокон, сплетённый из шкуры самого люменлиска. Зверь внутри растворяется; через три дня кокон лопается, и наружу выбираются два детёныша.</ThingDef.Lumenlisk_Cocoon.description>
+  <ThingDef.Filth_LumenliskFluid.label>светящаяся жидкость люменлиска</ThingDef.Filth_LumenliskFluid.label>
 </LanguageData>

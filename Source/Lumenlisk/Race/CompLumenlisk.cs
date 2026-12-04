@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RimWorld;
 using RimWorld.Planet;
+using UnityEngine;
 using Verse;
 using Verse.AI;
 
@@ -11,6 +12,8 @@ public class CompLumenlisk : ThingComp
     // Сколько зверь помнит, кто его ранил.
     private const int AttackerMemoryTicks = 600;
 
+    private const string CocoonGizmoIcon = "UI/Commands/Lumenlisk_FormCocoon";
+
     private Pawn Pawn => (Pawn)parent;
 
     private CompProperties_Lumenlisk Props => (CompProperties_Lumenlisk)props;
@@ -19,11 +22,25 @@ public class CompLumenlisk : ThingComp
 
     private int lastAttackerTick;
 
+    // Решение дикого зверя о коконе принимается один раз и хранится в сейве.
+    private bool cocoonRollMade;
+
+    private bool willFormCocoon;
+
+    // Все виды люменлисков. Новый вид в дефах добавляется и сюда — иначе для него не работает
+    // бегство и гизмо кокона.
+    public static bool IsLumenlisk(ThingDef? def)
+    {
+        return def == Lumenlisk_DefOf.Lumenlisk || def == Lumenlisk_DefOf.Lumenlisk_Domestic;
+    }
+
     public override void PostExposeData()
     {
         base.PostExposeData();
         Scribe_Values.Look(ref lastAttackerTick, "lastAttackerTick", 0);
         Scribe_References.Look(ref lastAttacker, "lastAttacker");
+        Scribe_Values.Look(ref cocoonRollMade, "cocoonRollMade", false);
+        Scribe_Values.Look(ref willFormCocoon, "willFormCocoon", false);
     }
 
     public override void CompTick()
@@ -66,6 +83,63 @@ public class CompLumenlisk : ThingComp
         return thing is Pawn { CurJob: not null } hunter && hunter.jobs.curDriver is JobDriver_Hunt hunt && hunt.Victim == Pawn;
     }
 
+    // Гизмо кокона — только у зверя игрока: чужого зверя игрок свернуть не может.
+    public override IEnumerable<Gizmo> CompGetGizmosExtra()
+    {
+        foreach (Gizmo gizmo in base.CompGetGizmosExtra())
+        {
+            yield return gizmo;
+        }
+        Pawn pawn = Pawn;
+        if (pawn.Dead || pawn.Downed || pawn.Faction != Faction.OfPlayer)
+        {
+            yield break;
+        }
+        AcceptanceReport readiness = CocoonReadiness();
+        yield return new Command_Action
+        {
+            defaultLabel = LumenliskKeys.CommandFormCocoon.Translate(),
+            defaultDesc = LumenliskKeys.CommandFormCocoonDesc.Translate(pawn.LabelShort.CapitalizeFirst()),
+            icon = ContentFinder<Texture2D>.Get(CocoonGizmoIcon),
+            action = ConfirmFormCocoon,
+            Disabled = !readiness.Accepted,
+            disabledReason = readiness.Reason,
+            Order = 25f
+        };
+    }
+
+    private AcceptanceReport CocoonReadiness()
+    {
+        Pawn pawn = Pawn;
+        if (!pawn.ageTracker.Adult)
+        {
+            return LumenliskKeys.CommandFormCocoonNotAdult.Translate();
+        }
+        if (pawn.needs.food.CurLevelPercentage <= Props.cocoonMinFoodLevel)
+        {
+            return LumenliskKeys.CommandFormCocoonHungry.Translate();
+        }
+        return CellFreeForCocoon(pawn.Position, pawn.Map)
+            ? AcceptanceReport.WasAccepted
+            : LumenliskKeys.CommandFormCocoonCellBlocked.Translate();
+    }
+
+    // Зверь и его дрессировка теряются — поэтому подтверждение, как у забоя.
+    private void ConfirmFormCocoon()
+    {
+        Pawn pawn = Pawn;
+        Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+            LumenliskKeys.CommandFormCocoonConfirm.Translate(pawn.LabelShort.CapitalizeFirst()),
+            delegate
+            {
+                if (pawn.Spawned && !pawn.Dead)
+                {
+                    FormCocoon();
+                }
+            },
+            destructive: true));
+    }
+
     private void TryAutoCastDisorientation()
     {
         // Гизмо скрыто, пока навык не выучен, — тем же признаком пользуется автоматика «враг рядом».
@@ -99,7 +173,13 @@ public class CompLumenlisk : ThingComp
         {
             return;
         }
-        if (!CellFreeForCocoon(pawn.Position, pawn.Map) || !Rand.MTBEventOccurs(Props.cocoonMtbTicks, 1f, Props.checkIntervalTicks))
+        if (!cocoonRollMade)
+        {
+            // Не всякий дикий зверь сворачивается: решение принимается при первом выполнении условий.
+            cocoonRollMade = true;
+            willFormCocoon = Rand.Chance(Props.wildCocoonChance);
+        }
+        if (!willFormCocoon || !CellFreeForCocoon(pawn.Position, pawn.Map) || !Rand.MTBEventOccurs(Props.cocoonMtbTicks, 1f, Props.checkIntervalTicks))
         {
             return;
         }
@@ -123,14 +203,24 @@ public class CompLumenlisk : ThingComp
         return true;
     }
 
-    private void FormCocoon()
+    // Зверь растворяется в коконе; тот помнит вид и фракцию детёнышей.
+    public void FormCocoon()
     {
         Pawn pawn = Pawn;
+        if (!pawn.Spawned || pawn.Dead)
+        {
+            return;
+        }
         Map map = pawn.Map;
         IntVec3 cell = pawn.Position;
         string label = pawn.LabelShort;
+        bool tamed = pawn.Faction != null;
+        // Из кокона приручённого зверя — любого вида — выходят одомашненные детёныши его фракции.
+        PawnKindDef kind = (tamed ? Lumenlisk_DefOf.Lumenlisk_Domestic : pawn.def).race.AnyPawnKind;
+        Faction? faction = pawn.Faction;
+        List<HediffDef> parentTraits = AnimalTraitsCompat.GetTraitDefs(pawn);
 
-        // Зверь растворяется в коконе: без трупа, мысли и письма о смерти.
+        // Без трупа, мысли и письма о смерти.
         pawn.Destroy(DestroyMode.Vanish);
         if (Find.WorldPawns.Contains(pawn))
         {
@@ -138,7 +228,10 @@ public class CompLumenlisk : ThingComp
         }
         pawn.Discard(silentlyRemoveReferences: true);
 
-        Building_LumenliskCocoon cocoon = (Building_LumenliskCocoon)GenSpawn.Spawn(Lumenlisk_DefOf.Lumenlisk_Cocoon, cell, map, WipeMode.Vanish);
-        Messages.Message(LumenliskKeys.CocoonFormed.Translate(label).CapitalizeFirst(), cocoon, MessageTypeDefOf.NeutralEvent);
+        Building_LumenliskCocoon cocoon = (Building_LumenliskCocoon)ThingMaker.MakeThing(Lumenlisk_DefOf.Lumenlisk_Cocoon);
+        cocoon.SetupHatchlings(kind, faction, parentTraits);
+        GenSpawn.Spawn(cocoon, cell, map, WipeMode.Vanish);
+        string text = (tamed ? LumenliskKeys.CocoonFormedTamed : LumenliskKeys.CocoonFormed).Translate(label).CapitalizeFirst();
+        Messages.Message(text, cocoon, MessageTypeDefOf.NeutralEvent);
     }
 }

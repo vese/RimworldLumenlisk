@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <ThingDef ParentName="AnimalThingBase">
-    <defName>Lumenlisk</defName>
+  <!-- Общая база двух видов. Вид отличается только подписью, описанием, дикостью и биомами;
+       проверки «это люменлиск» — CompLumenlisk.IsLumenlisk. -->
+  <ThingDef Name="BaseLumenlisk" ParentName="AnimalThingBase" Abstract="True">
     <label>lumenlisk</label>
-    <description>A small, eyeless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce rarely by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
+    <description>A small, eyeless, legless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
     <statBases>
       <MoveSpeed>5.2</MoveSpeed>
       <MarketValue>700</MarketValue>
@@ -13,7 +14,6 @@
       <ArmorRating_Sharp>0.40</ArmorRating_Sharp>
       <ArmorRating_Blunt>0.25</ArmorRating_Blunt>
       <ArmorRating_Heat>0.15</ArmorRating_Heat>
-      <Wildness>0.05</Wildness>
       <MeatAmount>83</MeatAmount>
       <LeatherAmount>50</LeatherAmount>
     </statBases>
@@ -24,11 +24,12 @@
         </capacities>
         <power>3</power>
         <cooldownTime>2</cooldownTime>
-        <linkedBodyPartsGroup>Teeth</linkedBodyPartsGroup>
+        <linkedBodyPartsGroup>Mouth</linkedBodyPartsGroup>
       </li>
     </tools>
     <race>
-      <body>QuadrupedAnimalWithClawsTailAndJowl</body>
+      <!-- Тело без ног: спрайты рисуются без конечностей, чтобы не было лап, которые «едут» по земле. -->
+      <body>Snake</body>
       <hasGenders>false</hasGenders>
       <herdMigrationAllowed>false</herdMigrationAllowed>
       <baseBodySize>0.3</baseBodySize>
@@ -36,6 +37,7 @@
       <baseHealthScale>0.3</baseHealthScale>
       <foodType>VegetarianRoughAnimal</foodType>
       <leatherDef>Lumenlisk_Leather</leatherDef>
+      <bloodDef>Filth_LumenliskFluid</bloodDef>
       <trainability>Intermediate</trainability>
       <trainableTags>
         <li>Lumenlisk_Disorientation</li>
@@ -46,19 +48,13 @@
         <li>Help</li>
         <li>Work</li>
       </untrainableTags>
-      <gestationPeriodDays>10</gestationPeriodDays>
+      <!-- Размножение идёт коконом, а не беременностью. Ноль прячет строку «Срок беременности» в карточке;
+           удалить строку нельзя — раса из плоти без срока даёт ошибку конфигурации. -->
+      <gestationPeriodDays>0</gestationPeriodDays>
       <manhunterOnDamageChance>0</manhunterOnDamageChance>
       <petness>0.5</petness>
-      <lifeExpectancy>15</lifeExpectancy>
+      <lifeExpectancy>4</lifeExpectancy>
       <nameOnTameChance>1</nameOnTameChance>
-      <wildBiomes>
-        <BorealForest>0.12</BorealForest>
-        <TemperateForest>0.12</TemperateForest>
-        <TropicalRainforest>0.12</TropicalRainforest>
-        <AridShrubland>0.1</AridShrubland>
-        <Desert>0.1</Desert>
-        <ExtremeDesert>0.08</ExtremeDesert>
-      </wildBiomes>
       <lifeStageAges>
         <li>
           <def>AnimalBaby</def>
@@ -71,10 +67,10 @@
         <li>
           <def>AnimalAdult</def>
           <minAge>2</minAge>
-          <soundCall>Pawn_Iguana_Call</soundCall>
-          <soundAngry>Pawn_Iguana_Angry</soundAngry>
-          <soundWounded>Pawn_Iguana_Wounded</soundWounded>
-          <soundDeath>Pawn_Iguana_Death</soundDeath>
+          <soundCall>Pawn_Rodent_Call</soundCall>
+          <soundAngry>Pawn_Rodent_Angry</soundAngry>
+          <soundWounded>Pawn_Rodent_Wounded</soundWounded>
+          <soundDeath>Pawn_Rodent_Death</soundDeath>
         </li>
       </lifeStageAges>
       <soundMeleeHitPawn>Pawn_Melee_SmallScratch_HitPawn</soundMeleeHitPawn>
@@ -82,29 +78,64 @@
       <soundMeleeMiss>Pawn_Melee_SmallScratch_Miss</soundMeleeMiss>
       <soundEating>Reptile_Eat</soundEating>
       <headPosPerRotation>
-        <li>(0.0, 0, 0.22)</li>
-        <li>(0.23, 0, 0.04)</li>
-        <li>(0.0, 0, 0.11)</li>
-        <li>(-0.23, 0, 0.04)</li>
+        <li>(0.0, 0, 0.16)</li>
+        <li>(0.22, 0, 0.03)</li>
+        <li>(0.0, 0, 0.19)</li>
+        <li>(-0.22, 0, 0.03)</li>
       </headPosPerRotation>
     </race>
     <comps>
       <li Class="Lumenlisk.CompProperties_Lumenlisk">
         <checkIntervalTicks>250</checkIntervalTicks>
         <threatRadius>10</threatRadius>
-        <cocoonMtbTicks>7500</cocoonMtbTicks>
+        <wildCocoonChance>0.3</wildCocoonChance>
+        <cocoonMtbTicks>15000</cocoonMtbTicks>
         <cocoonMinFoodLevel>0.8</cocoonMinFoodLevel>
       </li>
       <li Class="Lumenlisk.CompProperties_MovingGlower">
-        <glowRadius>2</glowRadius>
-        <glowColor>(12,26,30,0)</glowColor>
+        <!-- Цвет в пять раз ярче прежнего (12, 26, 30); в клетке зверя и вокруг получается потолок 50%. Расчёт — Specs/glow.md. -->
+        <glowRadius>3</glowRadius>
+        <glowColor>(60,130,150,0)</glowColor>
       </li>
     </comps>
   </ThingDef>
 
+  <!-- Дикий вид: приходит в дикой природе, плохо приручается, сворачивается в кокон только с шансом. -->
+  <ThingDef ParentName="BaseLumenlisk">
+    <defName>Lumenlisk</defName>
+    <label>wild lumenlisk</label>
+    <description>A small, eyeless, legless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only some of these lizards ever seal themselves into a cocoon.</description>
+    <statBases>
+      <Wildness>0.8</Wildness>
+    </statBases>
+    <race>
+      <wildBiomes>
+        <BorealForest>0.12</BorealForest>
+        <TemperateForest>0.12</TemperateForest>
+        <TropicalRainforest>0.12</TropicalRainforest>
+        <AridShrubland>0.1</AridShrubland>
+        <Desert>0.1</Desert>
+        <ExtremeDesert>0.08</ExtremeDesert>
+      </wildBiomes>
+    </race>
+  </ThingDef>
+
+  <!-- Одомашненный вид: не приходит сам, выводится из коконов приручённых зверей, приручается легко. -->
+  <ThingDef ParentName="BaseLumenlisk">
+    <defName>Lumenlisk_Domestic</defName>
+    <label>domestic lumenlisk</label>
+    <description>A small, eyeless, legless lizard bred from the cocoons of tame lumenlisks: pale teal scales with bright glowing veins and a calm temperament. Domestic lumenlisks do not live in the wild and are easy to tame.</description>
+    <statBases>
+      <Wildness>0.05</Wildness>
+    </statBases>
+    <race>
+      <wildBiomes Inherit="False" />
+    </race>
+  </ThingDef>
+
   <PawnKindDef ParentName="AnimalKindBase">
     <defName>Lumenlisk</defName>
-    <label>lumenlisk</label>
+    <label>wild lumenlisk</label>
     <race>Lumenlisk</race>
     <combatPower>25</combatPower>
     <ecoSystemWeight>0.3</ecoSystemWeight>
@@ -115,7 +146,7 @@
     </abilities>
     <lifeStages>
       <li>
-        <label>lumenlisk hatchling</label>
+        <label>wild lumenlisk hatchling</label>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
           <drawSize>0.6</drawSize>
@@ -126,7 +157,7 @@
         </dessicatedBodyGraphicData>
       </li>
       <li>
-        <label>young lumenlisk</label>
+        <label>young wild lumenlisk</label>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
           <drawSize>0.85</drawSize>
@@ -147,6 +178,56 @@
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk</texPath>
+          <drawSize>1.1</drawSize>
+        </dessicatedBodyGraphicData>
+      </li>
+    </lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="AnimalKindBase">
+    <defName>Lumenlisk_Domestic</defName>
+    <label>domestic lumenlisk</label>
+    <race>Lumenlisk_Domestic</race>
+    <combatPower>25</combatPower>
+    <canArriveManhunter>false</canArriveManhunter>
+    <abilities>
+      <li>Lumenlisk_Disorientation</li>
+      <li>Lumenlisk_VitalityLight</li>
+    </abilities>
+    <lifeStages>
+      <li>
+        <label>domestic lumenlisk hatchling</label>
+        <bodyGraphicData>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
+          <drawSize>0.6</drawSize>
+        </bodyGraphicData>
+        <dessicatedBodyGraphicData>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
+          <drawSize>0.6</drawSize>
+        </dessicatedBodyGraphicData>
+      </li>
+      <li>
+        <label>young domestic lumenlisk</label>
+        <bodyGraphicData>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
+          <drawSize>0.85</drawSize>
+        </bodyGraphicData>
+        <dessicatedBodyGraphicData>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
+          <drawSize>0.85</drawSize>
+        </dessicatedBodyGraphicData>
+      </li>
+      <li>
+        <bodyGraphicData>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
+          <drawSize>1.1</drawSize>
+          <shadowData>
+            <volume>(0.25, 0.3, 0.25)</volume>
+            <offset>(0,0,0)</offset>
+          </shadowData>
+        </bodyGraphicData>
+        <dessicatedBodyGraphicData>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
           <drawSize>1.1</drawSize>
         </dessicatedBodyGraphicData>
       </li>

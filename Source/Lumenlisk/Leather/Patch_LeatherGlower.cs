@@ -13,12 +13,12 @@ namespace Lumenlisk;
 [HarmonyPatch(typeof(ThingWithComps), nameof(ThingWithComps.InitializeComps))]
 public static class Patch_LeatherGlower
 {
-    // Свет вещей слабее света зверя: радиус 1 клетка, около 20% в центре клетки. При радиусе 1 игра берёт
-    // от цвета только 0,4 (клетка источника считается расстоянием 1), поэтому цвет задан с запасом:
-    // 35 × 0,4 / 255 × 3,6 ≈ 0,2. Расчёт — в Specs/glow.md.
-    private const float LeatherGlowRadius = 1f;
+    // Свет вещей слабее света зверя: радиус 2 клетки, около 50% в клетке вещи (потолок игры) и 24%
+    // в соседних по прямой. Цвет в пять раз ярче прежнего (14, 30, 35) при радиусе 1: те 20% в одной
+    // клетке на тёмном полу были почти неразличимы. Расчёт — в Specs/glow.md.
+    private const float LeatherGlowRadius = 2f;
 
-    private static readonly ColorInt LeatherGlowColor = new ColorInt(14, 30, 35, 0);
+    private static readonly ColorInt LeatherGlowColor = new ColorInt(70, 150, 175, 0);
 
     private static readonly AccessTools.FieldRef<ThingWithComps, List<ThingComp>> Comps = AccessTools.FieldRefAccess<ThingWithComps, List<ThingComp>>("comps");
 

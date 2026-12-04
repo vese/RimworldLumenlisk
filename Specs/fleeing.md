@@ -3,7 +3,8 @@
 Контекст: `JobGiver_FleeLargePawns` (`Source/Lumenlisk/Race/JobGiver_FleeLargePawns.cs`) в
 `ThinkTreeDef Lumenlisk_FleeLargePawns` (`Defs/Lumenlisk_ThinkTree.xml`) с `insertTag Animal_PreMain` —
 вставляется во все ванильные деревья животных, где есть узел с этим тегом. Хук общий для всех рас,
-поэтому первым делом проверяется раса зверя. Зверь безглазый и чувствует вибрации: крупное существо
+поэтому первым делом проверяется, что это люменлиск — любой из двух видов
+(`CompLumenlisk.IsLumenlisk`). Зверь безглазый и чувствует вибрации: крупное существо
 опасно, мелкое — нет.
 
 ## Сценарии
