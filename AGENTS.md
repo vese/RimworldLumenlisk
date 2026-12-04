@@ -18,7 +18,14 @@ Source/Lumenlisk/              — проект net472
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
 Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
+Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
+Specs/                        — критерии приёмки по фичам; индекс — Specs/README.md
 ```
+
+Схемы фич (Mermaid; рёбра — ссылки на типы и вызовы, вычисленные по коду) — `Docs/Features.md`:
+проект мода, точки входа и патчи, автоматика зверя, способности, кокон, свет, бегство, зависимости
+фич. При переносе типа между фичами, добавлении патча или точки входа — править и схему.
+Поведение каждой фичи описано спекой в `Specs/` (правила — в разделе «Спеки и доки»).
 
 ## Окружение
 
@@ -56,8 +63,13 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - Доступ к GitHub — токеном из переменной окружения `GH_TOKEN` и только в командах:
   `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push`, `GH_TOKEN=... gh pr ...`.
   **Токен в файлы репозитория, remote-URL, документацию и коммиты не записывать.**
-- Проверка в игре — вручную (сценарий в README). Автоматизация через RimBridge/GABS — только по явной просьбе
-  пользователя.
+- **Спеки и доки.** Спека — критерий приёмки: меняется поведение — сначала меняется спека, затем код;
+  новая фича начинается со спеки. После любой правки пройти по докам и актуализировать то, что она
+  задела: спеки (`Specs/`), схемы (`Docs/Features.md`), README (числа, статус, «Чего нет и что не
+  проверено»), этот файл (структура, «Устройство мода», «Проверенный API»). В спеках держать актуальным
+  раздел «Проверка» — чем подтверждено поведение. Правка ничего не задела — ничего не править.
+- Проверка в игре — вручную (сценарий в README). Через RimBridge/GABS рецепт и ограничения среды —
+  в разделе «Проверка через мост» AGENTS.md ветки `release/1.7`.
 
 ## Устройство мода
 
@@ -68,17 +80,21 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   сытость выше `cocoonMinFoodLevel`, клетка без зданий, `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`.
   `PostPostApplyDamage` — импульс в ответ на урон как инстинкт, без требования навыка; там же запоминается
   `dinfo.Instigator` (`lastAttacker`, 600 тиков) — `TreatsAsEnemy(thing)` считает врагом его или текущего охотника
-  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`.
+  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`. Спеки — `Specs/animal.md`,
+  `Specs/disorientation.md`, `Specs/cocoon.md`.
 - **`CompAbilityEffect_Pulse`** — один класс на обе способности: `hostileHediff` / `allyHediff`, механоиды
   пропускаются, уже наложенный хедифф заменяется. Враги и союзники — по `HostileTo`; у кастера без фракции импульс
   затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Кольцо — `FleckDef Lumenlisk_PulseRing`.
+  Спеки — `Specs/disorientation.md`, `Specs/vitality-light.md`.
 - **`Building_LumenliskCocoon`** — 180 000 тиков, два новорождённых с `Lumenlisk_Hatchling`, при уничтожении кокона
   ничего не спавняет. Родитель: `Destroy(Vanish)` → `WorldPawns.RemovePawn` → `Discard(silentlyRemoveReferences: true)`.
+  Спека — `Specs/cocoon.md`.
 - **`JobGiver_FleeLargePawns`** — `ThinkTreeDef` с `insertTag Animal_PreMain`. Не убегает: от своей фракции, пока
   следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов. Угроза — пешка размером не меньше
   `minThreatBodySize` либо хищник, чей `maxPreyBodySize` не меньше `BodySize` зверя: в Core кошка — `predator`, но её
-  добыча не больше 0,25, поэтому от неё зверь не убегает.
-- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки.
+  добыча не больше 0,25, поэтому от неё зверь не убегает. Спека — `Specs/fleeing.md`.
+- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки. Свет зверя, кокона и вещей
+  (постфикс `Patch_LeatherGlower`) — спека `Specs/glow.md`, с расчётом яркости.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
 
@@ -122,7 +138,10 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **Сетка света (Burst)**: `GlowGrid.RegisterGlower` / `DeRegisterGlower` публичны. `GlowLight` фиксирует клетку при
   создании, пересчёт идёт только по dirty-источникам и их клеткам. `CompGlower.ForceRegister(map)` дополнительно
   пачкает сетку карты. В ванили нет ни одной пешки с `CompGlower`. `GroundGlowAt` = `max(r, g, b) / 255 * 3.6`
-  с потолком 0,5 для не-overlit.
+  с потолком 0,5 для не-overlit клеток. Яркость клетки — `glowColor × Lerp(1 − d / radius, 1 / d², 0,4)` с отбрасыванием
+  дробной части; d = 1 для клетки источника (множитель 0,7 при радиусе 2 и 0,4 при радиусе 1), 2 — для соседней по прямой,
+  а по диагонали при радиусе 2 света нет. Поэтому «30 % в центре» — это канал 30 при радиусе 2, а «20 %» — канал 35
+  при радиусе 1 (расчёт — в `Specs/glow.md`).
 - **Дерево мыслей**: `ThinkTreeDef` с `insertTag` вставляет свой `thinkRoot` во все деревья, где есть
   `ThinkNode_SubtreesByTag` с тем же тегом (порядок — по `insertPriority`). Хук `Animal_PreMain` общий для всех
   животных — внутри проверять расу. По приоритету он ниже `Downed`, `BurningResponse`, `MentalState*`,
@@ -160,5 +179,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
    в `Defs` мода или в собранной DLL; текстуры по `texPath` / `iconPath` существуют.
 4. Переводы полные: у каждой строки дефа есть русский перевод, ключи `LumenliskKeys` совпадают с обоими Keyed-файлами,
    плейсхолдеры `{0}` в EN и RU совпадают.
-5. В игре мод пока не проверялся — после первого запуска исправлять по `Player.log` и обновить раздел «Чего нет и что
-   не проверено» в README.
+5. Правки поведения — прогнать в игре, смотреть `Player.log`, обновлять раздел «Чего нет и что не
+   проверено» в README.
+6. Спеки и доки актуальны: изменённое поведение описано в `Specs/`, новые типы и патчи — на схемах
+   `Docs/Features.md`.
