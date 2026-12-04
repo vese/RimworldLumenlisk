@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using LudeonTK;
 using RimWorld;
 using UnityEngine;
@@ -9,7 +10,8 @@ namespace Lumenlisk;
 
 /// <summary>
 /// Инструменты режима разработчика, категория «Lumenlisk»: ускорить или закончить рост кокона,
-/// свернуть зверя в кокон мимо условий, применить способности без дрессировки и прочитать свет клетки.
+/// свернуть зверя в кокон мимо условий, применить способности без дрессировки и прочитать свет клетки
+/// или доступные зверю атаки.
 /// Версии «all cocoons…» действуют сразу на все коконы карты.
 /// </summary>
 public static class DebugActions_Lumenlisk
@@ -109,6 +111,35 @@ public static class DebugActions_Lumenlisk
             things.Add(thing.Stuff != null ? $"{thing.def.defName}[{thing.Stuff.defName}]" : thing.def.defName);
         }
         Log.Message($"[Lumenlisk] glow at {cell} (north on top, sky ignored):\n{string.Join("\n", rows)}\nThings: {string.Join(", ", things)}\nWith sky: {glow.GroundGlowAt(cell):F2}; color {glow.VisualGlowAt(cell)}");
+    }
+
+    // Почему зверь может или не может драться: части тела с группами и доступность каждого глагола.
+    [DebugAction("Lumenlisk", "Lumenlisk: print melee verbs", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void PrintMeleeVerbs(Pawn pawn)
+    {
+        HediffSet hediffSet = pawn.health.hediffSet;
+        HashSet<BodyPartRecord> present = new HashSet<BodyPartRecord>(hediffSet.GetNotMissingParts());
+        LifeStageDef lifeStage = pawn.ageTracker.CurLifeStage;
+        StringBuilder text = new StringBuilder();
+        text.AppendLine($"[Lumenlisk] {pawn}; life stage {lifeStage.defName}, melee damage x{lifeStage.meleeDamageFactor}, stat x{pawn.GetStatValue(StatDefOf.MeleeDamageFactor)}");
+        List<BodyPartRecord> parts = pawn.RaceProps.body.AllParts;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            BodyPartRecord part = parts[i];
+            List<string> groups = new List<string>();
+            for (int j = 0; j < part.groups.Count; j++)
+            {
+                groups.Add(part.groups[j].defName);
+            }
+            text.AppendLine($"  part {part.def.defName} [{string.Join(", ", groups)}]: health {hediffSet.GetPartHealth(part)}/{part.def.GetMaxHealth(pawn)}, present: {present.Contains(part)}");
+        }
+        List<Verb> verbs = pawn.verbTracker.AllVerbs;
+        for (int i = 0; i < verbs.Count; i++)
+        {
+            Verb verb = verbs[i];
+            text.AppendLine($"  verb {verb.GetType().Name} '{verb.verbProps.label}', tool {verb.tool?.id}, group {verb.verbProps.AdjustedLinkedBodyPartsGroup(verb.tool)?.defName}: melee {verb.IsMeleeAttack}, available {verb.Available()}, usable {verb.IsStillUsableBy(pawn)}, damage factor {verb.verbProps.GetDamageFactorFor(verb, pawn):F2}");
+        }
+        Log.Message(text.ToString());
     }
 
     private static void Cast(Pawn pawn, AbilityDef abilityDef)
