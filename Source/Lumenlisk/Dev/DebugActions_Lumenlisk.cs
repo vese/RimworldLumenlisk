@@ -147,6 +147,31 @@ public static class DebugActions_Lumenlisk
         Log.Message(text.ToString());
     }
 
+    // Для проверки с Animal Traits System: выдаёт зверю случайную черту этого мода, чтобы увидеть
+    // наследование черт через кокон.
+    [DebugAction("Lumenlisk", "Lumenlisk: give random animal trait", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void GiveRandomAnimalTrait(Pawn pawn)
+    {
+        List<HediffDef> traits = new List<HediffDef>();
+        List<HediffDef> defs = DefDatabase<HediffDef>.AllDefsListForReading;
+        for (int i = 0; i < defs.Count; i++)
+        {
+            HediffDef def = defs[i];
+            if (def.defName.StartsWith("AnimalTrait_") && def.defName != "AnimalTrait_Common" && !pawn.health.hediffSet.HasHediff(def))
+            {
+                traits.Add(def);
+            }
+        }
+        if (traits.Count == 0)
+        {
+            Messages.Message("No animal traits found.", MessageTypeDefOf.RejectInput, false);
+            return;
+        }
+        HediffDef trait = traits.RandomElement();
+        pawn.health.AddHediff(trait, null);
+        Log.Message($"[Lumenlisk] {pawn} got {trait.defName} ({trait.LabelCap})");
+    }
+
     private static void Cast(Pawn pawn, AbilityDef abilityDef)
     {
         try
