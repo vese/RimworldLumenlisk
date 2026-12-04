@@ -24,8 +24,8 @@
     <pathCost>42</pathCost>
     <tickerType>Normal</tickerType>
     <passability>PassThroughOnly</passability>
-    <!-- Лопнувший кокон оставляет жидкость, а не каменную крошку природных построек. -->
-    <filthLeaving>Filth_AmnioticFluid</filthLeaving>
+    <!-- Разорванный или убитый кокон оставляет светящуюся жидкость, а не каменную крошку природных построек. -->
+    <filthLeaving>Filth_LumenliskFluid</filthLeaving>
     <building>
       <isEdifice>false</isEdifice>
       <claimable>false</claimable>
@@ -33,8 +33,9 @@
     </building>
     <comps>
       <li Class="CompProperties_Glower">
-        <glowRadius>2</glowRadius>
-        <glowColor>(12,26,30,0)</glowColor>
+        <!-- Свет как у зверя. Расчёт — Specs/glow.md. -->
+        <glowRadius>3</glowRadius>
+        <glowColor>(60,130,150,0)</glowColor>
       </li>
     </comps>
   </ThingDef>

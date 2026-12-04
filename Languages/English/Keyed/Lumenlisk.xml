@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <Lumenlisk.CocoonFormed>A well-fed wild {0} has sealed itself inside a cocoon.</Lumenlisk.CocoonFormed>
+  <Lumenlisk.CocoonFormedTamed>{0} has curled up into a cocoon.</Lumenlisk.CocoonFormedTamed>
   <Lumenlisk.CocoonHatchesIn>Hatches in {0}.</Lumenlisk.CocoonHatchesIn>
   <Lumenlisk.CocoonHatched>The lumenlisk cocoon has split open: two hatchlings crawl out.</Lumenlisk.CocoonHatched>
+  <Lumenlisk.CocoonDestroyed>The lumenlisk cocoon has been destroyed.</Lumenlisk.CocoonDestroyed>
+  <Lumenlisk.CocoonCountdown>The lumenlisk cocoon will split open in {0}.</Lumenlisk.CocoonCountdown>
+  <Lumenlisk.CocoonCountdownMany>The lumenlisk cocoons will split open in {0}.</Lumenlisk.CocoonCountdownMany>
+  <Lumenlisk.CommandFormCocoon>Form cocoon</Lumenlisk.CommandFormCocoon>
+  <Lumenlisk.CommandFormCocoonDesc>{0} will dissolve into a cocoon and its training will be lost. In three days two domestic hatchlings of your faction will crawl out.\n\nRequires an adult animal that is more than 80% fed, on a cell without buildings.</Lumenlisk.CommandFormCocoonDesc>
+  <Lumenlisk.CommandFormCocoonConfirm>Really let {0} dissolve into a cocoon? The animal and its training will be lost.</Lumenlisk.CommandFormCocoonConfirm>
+  <Lumenlisk.CommandFormCocoonNotAdult>Only an adult lumenlisk can form a cocoon.</Lumenlisk.CommandFormCocoonNotAdult>
+  <Lumenlisk.CommandFormCocoonHungry>Too hungry: the animal needs to be more than 80% fed.</Lumenlisk.CommandFormCocoonHungry>
+  <Lumenlisk.CommandFormCocoonCellBlocked>No room here: the cell must be free of buildings.</Lumenlisk.CommandFormCocoonCellBlocked>
 </LanguageData>

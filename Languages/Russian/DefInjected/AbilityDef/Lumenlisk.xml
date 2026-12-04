@@ -3,5 +3,5 @@
   <AbilityDef.Lumenlisk_Disorientation.label>дезориентирующий импульс</AbilityDef.Lumenlisk_Disorientation.label>
   <AbilityDef.Lumenlisk_Disorientation.description>Импульс в радиусе 8 клеток: враги теряют точность и скорость, союзники получают точность и игнорируют дым и погоду. Не действует на механоидов. Выпускается и сам — когда зверь ранен или рядом враг.</AbilityDef.Lumenlisk_Disorientation.description>
   <AbilityDef.Lumenlisk_VitalityLight.label>свет живучести</AbilityDef.Lumenlisk_VitalityLight.label>
-  <AbilityDef.Lumenlisk_VitalityLight.description>Вспышка мягкого света: союзники в радиусе 6 клеток голодают на 40% и устают на 50% медленнее в течение 40 секунд.</AbilityDef.Lumenlisk_VitalityLight.description>
+  <AbilityDef.Lumenlisk_VitalityLight.description>Зверь светится мягким светом 24 часа. Союзники в радиусе 6 клеток голодают на 40% и устают на 50% медленнее, пока остаются в свете.</AbilityDef.Lumenlisk_VitalityLight.description>
 </LanguageData>

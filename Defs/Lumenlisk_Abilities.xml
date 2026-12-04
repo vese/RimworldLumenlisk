@@ -29,7 +29,8 @@
     <label>disorientation pulse</label>
     <description>Release a pulse in a radius of 8 cells: hostiles lose accuracy and move slower, allies gain accuracy and ignore smoke and weather. Does not affect mechanoids. Also released on its own when the lumenlisk is hurt or an enemy is close.</description>
     <iconPath>UI/Commands/Lumenlisk_Disorientation</iconPath>
-    <cooldownTicksRange>5400</cooldownTicksRange>
+    <!-- Откат 225 секунд — в 2,5 раза длиннее прежних 90. -->
+    <cooldownTicksRange>13500</cooldownTicksRange>
     <statBases>
       <Ability_EffectRadius>8</Ability_EffectRadius>
     </statBases>
@@ -44,6 +45,10 @@
         <hostileHediff>Lumenlisk_Disoriented</hostileHediff>
         <allyHediff>Lumenlisk_Echolocation</allyHediff>
         <durationSecondsOverride>10</durationSecondsOverride>
+        <ringFleck>Lumenlisk_PulseRing</ringFleck>
+        <flashFleck>Lumenlisk_FlashCyan</flashFleck>
+        <sparkFleck>Lumenlisk_SparkCyan</sparkFleck>
+        <castSound>PsychicPulseGlobal</castSound>
       </li>
     </comps>
   </AbilityDef>
@@ -51,9 +56,10 @@
   <AbilityDef ParentName="LumenliskPulseBase">
     <defName>Lumenlisk_VitalityLight</defName>
     <label>light of vitality</label>
-    <description>Flare with a soft light: allies within 6 cells get hungry 40% slower and tired 50% slower for 40 seconds.</description>
+    <description>The lumenlisk shines with a soft light for 24 hours. Allies within 6 cells get hungry 40% slower and tired 50% slower for as long as they stay in the light.</description>
     <iconPath>UI/Commands/Lumenlisk_VitalityLight</iconPath>
-    <cooldownTicksRange>7200</cooldownTicksRange>
+    <!-- Откат 300 секунд — в 2,5 раза длиннее прежних 120. -->
+    <cooldownTicksRange>18000</cooldownTicksRange>
     <statBases>
       <Ability_EffectRadius>6</Ability_EffectRadius>
     </statBases>
@@ -65,8 +71,13 @@
         <trainableDef>Lumenlisk_VitalityLight</trainableDef>
       </li>
       <li Class="Lumenlisk.CompProperties_AbilityPulse">
-        <allyHediff>Lumenlisk_Vitality</allyHediff>
-        <durationSecondsOverride>40</durationSecondsOverride>
+        <casterHediff>Lumenlisk_VitalityGlow</casterHediff>
+        <!-- 24 игровых часа — как идеологический приказ. -->
+        <casterHediffTicks>60000</casterHediffTicks>
+        <ringFleck>Lumenlisk_RingWarm</ringFleck>
+        <flashFleck>Lumenlisk_FlashWarm</flashFleck>
+        <moteFleck>Lumenlisk_MoteWarm</moteFleck>
+        <castSound>PsychicSootheGlobal</castSound>
       </li>
     </comps>
   </AbilityDef>
@@ -113,6 +124,7 @@
     </stages>
   </HediffDef>
 
+  <!-- Эффект союзника в свете ауры: срок короткий и постоянно продлевается, поэтому без отсчёта в карточке. -->
   <HediffDef>
     <defName>Lumenlisk_Vitality</defName>
     <label>light of vitality</label>
@@ -120,9 +132,7 @@
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>
-      <li Class="HediffCompProperties_Disappears">
-        <showRemainingTime>true</showRemainingTime>
-      </li>
+      <li Class="HediffCompProperties_Disappears" />
     </comps>
     <stages>
       <li>
@@ -134,10 +144,37 @@
     </stages>
   </HediffDef>
 
+  <!-- Сам зверь под «Светом живучести»: 24 часа раздаёт эффект союзникам в радиусе и светит ярче. -->
+  <HediffDef>
+    <defName>Lumenlisk_VitalityGlow</defName>
+    <label>radiating vitality</label>
+    <description>The lumenlisk is shining with a soft light: allies nearby get hungry and tired slower, and the beast itself glows brighter.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <isBad>false</isBad>
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <disappearsAfterTicks>60000</disappearsAfterTicks>
+        <showRemainingTime>true</showRemainingTime>
+      </li>
+      <li Class="Lumenlisk.HediffCompProperties_VitalityAura">
+        <radius>6</radius>
+        <allyHediff>Lumenlisk_Vitality</allyHediff>
+        <refreshTicks>120</refreshTicks>
+        <!-- Союзник вне света теряет эффект не позже чем через 4 секунды. -->
+        <allyHediffTicks>240</allyHediffTicks>
+        <moteTicks>90</moteTicks>
+        <moteFleck>Lumenlisk_MoteWarm</moteFleck>
+      </li>
+    </comps>
+    <stages>
+      <li />
+    </stages>
+  </HediffDef>
+
   <HediffDef>
     <defName>Lumenlisk_Hatchling</defName>
     <label>newly hatched</label>
-    <description>Fresh out of the cocoon: moves slowly, tires slowly and is too bewildered to run from anyone.</description>
+    <description>Fresh out of the cocoon: crawls slowly, barely ever sleeps and is too bewildered to run from anyone.</description>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>
@@ -149,25 +186,172 @@
     <stages>
       <li>
         <statFactors>
-          <MoveSpeed>0.6</MoveSpeed>
-          <RestFallRateFactor>0.4</RestFallRateFactor>
+          <MoveSpeed>0.2</MoveSpeed>
+          <RestFallRateFactor>0.05</RestFallRateFactor>
         </statFactors>
       </li>
     </stages>
   </HediffDef>
 
-  <FleckDef ParentName="FleckBase">
-    <defName>Lumenlisk_PulseRing</defName>
+  <!-- ===== Эффекты способностей и кокона ===== -->
+
+  <!-- Кольцо импульса: белое, мягкие края, цвет задаёт FleckDef. Скорость роста общая для всех
+       экземпляров флека, поэтому у каждого применения своё кольцо; кольцо в текстуре занимает
+       0,8125 её ширины, живёт 0,68 с (0,04 + 0,14 + 0,5) и стартует почти с нуля:
+       радиус × 2 / 0,8125 / 0,68 → 8 клеток = 29, 6 клеток = 21,7, 3,2 клетки = 9,4. -->
+  <FleckDef Name="LumenliskRingBase" ParentName="FleckBase" Abstract="True">
     <altitudeLayer>MoteOverhead</altitudeLayer>
     <fadeInTime>0.04</fadeInTime>
-    <solidTime>0.12</solidTime>
-    <fadeOutTime>0.6</fadeOutTime>
-    <growthRate>4</growthRate>
+    <solidTime>0.14</solidTime>
+    <fadeOutTime>0.5</fadeOutTime>
+    <growthRate>1</growthRate>
     <graphicData>
       <texPath>Things/Fleck/Lumenlisk_PulseRing</texPath>
       <shaderType>MoteGlow</shaderType>
+    </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="LumenliskRingBase">
+    <defName>Lumenlisk_PulseRing</defName>
+    <growthRate>29</growthRate>
+    <graphicData>
       <color>(116,233,255,255)</color>
     </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="LumenliskRingBase">
+    <defName>Lumenlisk_RingWarm</defName>
+    <growthRate>21.7</growthRate>
+    <graphicData>
+      <color>(255,238,190,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="LumenliskRingBase">
+    <defName>Lumenlisk_RingGreen</defName>
+    <growthRate>9.4</growthRate>
+    <graphicData>
+      <color>(150,255,170,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <!-- Мягкая вспышка над кастером. -->
+  <FleckDef Name="LumenliskFlashBase" ParentName="FleckBase" Abstract="True">
+    <altitudeLayer>MoteOverhead</altitudeLayer>
+    <fadeInTime>0.03</fadeInTime>
+    <solidTime>0.2</solidTime>
+    <fadeOutTime>0.5</fadeOutTime>
+    <graphicData>
+      <texPath>Things/Fleck/Lumenlisk_SoftGlow</texPath>
+      <shaderType>MoteGlow</shaderType>
+    </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="LumenliskFlashBase">
+    <defName>Lumenlisk_FlashCyan</defName>
+    <graphicData>
+      <color>(150,235,255,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="LumenliskFlashBase">
+    <defName>Lumenlisk_FlashWarm</defName>
+    <graphicData>
+      <color>(255,240,200,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="LumenliskFlashBase">
+    <defName>Lumenlisk_FlashGreen</defName>
+    <solidTime>0.3</solidTime>
+    <graphicData>
+      <color>(170,255,190,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <!-- Искры: разлетаются от точки, гаснут в полёте. Текстура ванильная. -->
+  <FleckDef ParentName="FleckBase_Thrown">
+    <defName>Lumenlisk_SparkCyan</defName>
+    <altitudeLayer>MoteOverhead</altitudeLayer>
+    <fadeInTime>0.04</fadeInTime>
+    <solidTime>0.3</solidTime>
+    <fadeOutTime>0.35</fadeOutTime>
+    <graphicData>
+      <texPath>Things/Mote/MicroSparks</texPath>
+      <shaderType>MoteGlow</shaderType>
+      <color>(170,245,255,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="FleckBase_Thrown">
+    <defName>Lumenlisk_SparkGreen</defName>
+    <altitudeLayer>MoteOverhead</altitudeLayer>
+    <fadeInTime>0.04</fadeInTime>
+    <solidTime>0.35</solidTime>
+    <fadeOutTime>0.45</fadeOutTime>
+    <graphicData>
+      <texPath>Things/Mote/MicroSparks</texPath>
+      <shaderType>MoteGlow</shaderType>
+      <color>(150,255,170,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <!-- Светящаяся пылинка: медленно проявляется и гаснет, летит куда задал код. -->
+  <FleckDef ParentName="FleckBase_Thrown">
+    <defName>Lumenlisk_MoteWarm</defName>
+    <altitudeLayer>MoteOverhead</altitudeLayer>
+    <fadeInTime>0.25</fadeInTime>
+    <solidTime>0.6</solidTime>
+    <fadeOutTime>0.7</fadeOutTime>
+    <graphicData>
+      <texPath>Things/Fleck/Lumenlisk_SoftGlow</texPath>
+      <shaderType>MoteGlow</shaderType>
+      <color>(255,236,180,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <FleckDef ParentName="FleckBase_Thrown">
+    <defName>Lumenlisk_MoteGreen</defName>
+    <altitudeLayer>MoteOverhead</altitudeLayer>
+    <fadeInTime>0.15</fadeInTime>
+    <solidTime>0.5</solidTime>
+    <fadeOutTime>0.6</fadeOutTime>
+    <graphicData>
+      <texPath>Things/Fleck/Lumenlisk_SoftGlow</texPath>
+      <shaderType>MoteGlow</shaderType>
+      <color>(150,255,170,255)</color>
+    </graphicData>
+  </FleckDef>
+
+  <!-- Кляксы жидкости при гибели кокона: ванильные кляксы, зелёные, застывают и медленно тают. -->
+  <FleckDef ParentName="FleckBase">
+    <defName>Lumenlisk_CocoonSlime</defName>
+    <altitudeLayer>MoteLow</altitudeLayer>
+    <solidTime>5</solidTime>
+    <fadeOutTime>2</fadeOutTime>
+    <randomGraphics>
+      <li>
+        <graphicClass>Graphic_Fleck</graphicClass>
+        <texPath>Things/Filth/Spatter/SpatterA</texPath>
+        <shaderType>Transparent</shaderType>
+        <color>(110,235,140,190)</color>
+        <drawSize>(1.5,1.5)</drawSize>
+      </li>
+      <li>
+        <graphicClass>Graphic_Fleck</graphicClass>
+        <texPath>Things/Filth/Spatter/SpatterB</texPath>
+        <shaderType>Transparent</shaderType>
+        <color>(110,235,140,190)</color>
+        <drawSize>(1.5,1.5)</drawSize>
+      </li>
+      <li>
+        <graphicClass>Graphic_Fleck</graphicClass>
+        <texPath>Things/Filth/Spatter/SpatterC</texPath>
+        <shaderType>Transparent</shaderType>
+        <color>(110,235,140,190)</color>
+        <drawSize>(1.5,1.5)</drawSize>
+      </li>
+    </randomGraphics>
   </FleckDef>
 
 </Defs>

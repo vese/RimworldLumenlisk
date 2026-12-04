@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <PawnKindDef.Lumenlisk.label>люменлиск</PawnKindDef.Lumenlisk.label>
-  <PawnKindDef.Lumenlisk.lifeStages.0.label>детёныш люменлиска</PawnKindDef.Lumenlisk.lifeStages.0.label>
-  <PawnKindDef.Lumenlisk.lifeStages.1.label>молодой люменлиск</PawnKindDef.Lumenlisk.lifeStages.1.label>
+  <PawnKindDef.Lumenlisk.label>дикий люменлиск</PawnKindDef.Lumenlisk.label>
+  <PawnKindDef.Lumenlisk.lifeStages.0.label>детёныш дикого люменлиска</PawnKindDef.Lumenlisk.lifeStages.0.label>
+  <PawnKindDef.Lumenlisk.lifeStages.1.label>молодой дикий люменлиск</PawnKindDef.Lumenlisk.lifeStages.1.label>
+  <PawnKindDef.Lumenlisk_Domestic.label>одомашненный люменлиск</PawnKindDef.Lumenlisk_Domestic.label>
+  <PawnKindDef.Lumenlisk_Domestic.lifeStages.0.label>детёныш одомашненного люменлиска</PawnKindDef.Lumenlisk_Domestic.lifeStages.0.label>
+  <PawnKindDef.Lumenlisk_Domestic.lifeStages.1.label>молодой одомашненный люменлиск</PawnKindDef.Lumenlisk_Domestic.lifeStages.1.label>
 </LanguageData>

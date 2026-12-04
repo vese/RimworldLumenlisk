@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using LudeonTK;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace Lumenlisk;
+
+/// <summary>
+/// Инструменты режима разработчика, категория «Lumenlisk»: ускорить или закончить рост кокона,
+/// свернуть зверя в кокон мимо условий, применить способности без дрессировки и прочитать свет клетки.
+/// Версии «all cocoons…» действуют сразу на все коконы карты.
+/// </summary>
+public static class DebugActions_Lumenlisk
+{
+    [DebugAction("Lumenlisk", "Lumenlisk: cocoon -1 day", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void CocoonMinusDay()
+    {
+        ForEachCocoonAt(UI.MouseCell(), delegate(Building_LumenliskCocoon cocoon)
+        {
+            cocoon.ShiftHatchTick(-GenDate.TicksPerDay);
+        });
+    }
+
+    [DebugAction("Lumenlisk", "Lumenlisk: cocoon +1 day", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void CocoonPlusDay()
+    {
+        ForEachCocoonAt(UI.MouseCell(), delegate(Building_LumenliskCocoon cocoon)
+        {
+            cocoon.ShiftHatchTick(GenDate.TicksPerDay);
+        });
+    }
+
+    [DebugAction("Lumenlisk", "Lumenlisk: cocoon hatches now", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void CocoonHatchNow()
+    {
+        ForEachCocoonAt(UI.MouseCell(), delegate(Building_LumenliskCocoon cocoon)
+        {
+            cocoon.Hatch();
+        });
+    }
+
+    [DebugAction("Lumenlisk", "Lumenlisk: form cocoon now", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void FormCocoonNow(Pawn pawn)
+    {
+        pawn.TryGetComp<CompLumenlisk>()?.FormCocoon();
+    }
+
+    [DebugAction("Lumenlisk", "Lumenlisk: cast disorientation now", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void CastDisorientationNow(Pawn pawn)
+    {
+        Cast(pawn, Lumenlisk_DefOf.Lumenlisk_Disorientation);
+    }
+
+    [DebugAction("Lumenlisk", "Lumenlisk: start vitality light now", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void CastVitalityLightNow(Pawn pawn)
+    {
+        Cast(pawn, Lumenlisk_DefOf.Lumenlisk_VitalityLight);
+    }
+
+    [DebugAction("Lumenlisk", "Lumenlisk: all cocoons -1 day", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void AllCocoonsMinusDay()
+    {
+        int count = 0;
+        List<Thing> cocoons = AllCocoons();
+        for (int i = 0; i < cocoons.Count; i++)
+        {
+            ((Building_LumenliskCocoon)cocoons[i]).ShiftHatchTick(-GenDate.TicksPerDay);
+            count++;
+        }
+        Report("Lumenlisk: cocoon -1 day", count);
+    }
+
+    [DebugAction("Lumenlisk", "Lumenlisk: all cocoons hatches now", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void AllCocoonsHatchNow()
+    {
+        List<Thing> cocoons = AllCocoons();
+        for (int i = 0; i < cocoons.Count; i++)
+        {
+            ((Building_LumenliskCocoon)cocoons[i]).Hatch();
+        }
+        Report("Lumenlisk: cocoon hatches now", cocoons.Count);
+    }
+
+    // Свет клетки и её окружения без неба — так видно вклад источников, а не дневного света.
+    [DebugAction("Lumenlisk", "Lumenlisk: print cell glow", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void PrintCellGlow()
+    {
+        IntVec3 cell = UI.MouseCell();
+        Map map = Find.CurrentMap;
+        GlowGrid glow = map.glowGrid;
+        List<string> rows = new List<string>();
+        for (int dz = 1; dz >= -1; dz--)
+        {
+            List<string> values = new List<string>();
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                IntVec3 c = cell + new IntVec3(dx, 0, dz);
+                values.Add(c.InBounds(map) ? glow.GroundGlowAt(c, false, true).ToString("F2") : "--");
+            }
+            rows.Add(string.Join(" ", values));
+        }
+        List<string> things = new List<string>();
+        List<Thing> cellThings = cell.GetThingList(map);
+        for (int i = 0; i < cellThings.Count; i++)
+        {
+            Thing thing = cellThings[i];
+            things.Add(thing.Stuff != null ? $"{thing.def.defName}[{thing.Stuff.defName}]" : thing.def.defName);
+        }
+        Log.Message($"[Lumenlisk] glow at {cell} (north on top, sky ignored):\n{string.Join("\n", rows)}\nThings: {string.Join(", ", things)}\nWith sky: {glow.GroundGlowAt(cell):F2}; color {glow.VisualGlowAt(cell)}");
+    }
+
+    private static void Cast(Pawn pawn, AbilityDef abilityDef)
+    {
+        try
+        {
+            LocalTargetInfo target = pawn;
+            pawn.abilities.GetAbility(abilityDef)?.Activate(target, target);
+        }
+        catch (Exception exception)
+        {
+            Log.Warning($"[Lumenlisk] {abilityDef.defName}: {exception}");
+        }
+    }
+
+    private static void ForEachCocoonAt(IntVec3 cell, Action<Building_LumenliskCocoon> action)
+    {
+        // Действие удаляет кокон из списка вещей клетки, поэтому сначала список копируется.
+        List<Building_LumenliskCocoon> cocoons = new List<Building_LumenliskCocoon>();
+        List<Thing> things = cell.GetThingList(Find.CurrentMap);
+        for (int i = 0; i < things.Count; i++)
+        {
+            if (things[i] is Building_LumenliskCocoon cocoon)
+            {
+                cocoons.Add(cocoon);
+            }
+        }
+        for (int j = 0; j < cocoons.Count; j++)
+        {
+            action(cocoons[j]);
+        }
+        Report("Lumenlisk: cocoon here", cocoons.Count);
+    }
+
+    private static List<Thing> AllCocoons()
+    {
+        return new List<Thing>(Find.CurrentMap.listerThings.ThingsOfDef(Lumenlisk_DefOf.Lumenlisk_Cocoon));
+    }
+
+    private static void Report(string label, int count)
+    {
+        Log.Message($"[Lumenlisk] {label}: {count} cocoon(s)");
+        if (count == 0)
+        {
+            Messages.Message("No lumenlisk cocoon here.", MessageTypeDefOf.RejectInput, false);
+        }
+    }
+}

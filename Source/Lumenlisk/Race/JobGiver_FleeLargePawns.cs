@@ -24,7 +24,7 @@ public class JobGiver_FleeLargePawns : ThinkNode_JobGiver
     protected override Job? TryGiveJob(Pawn pawn)
     {
         // Хозяин рядом или зверь в строю — страх не берёт верх.
-        if (pawn.def != Lumenlisk_DefOf.Lumenlisk || pawn.Drafted || !pawn.Awake()
+        if (!CompLumenlisk.IsLumenlisk(pawn.def) || pawn.Drafted || !pawn.Awake()
             || ThinkNode_ConditionalShouldFollowMaster.ShouldFollowMaster(pawn))
         {
             return null;
