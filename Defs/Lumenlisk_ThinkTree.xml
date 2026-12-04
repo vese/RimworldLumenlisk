@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Вставляется в дерево Animal перед кормёжкой и блужданием: испуганный зверь бросает всё и убегает. -->
+  <ThinkTreeDef>
+    <defName>Lumenlisk_FleeLargePawns</defName>
+    <insertTag>Animal_PreMain</insertTag>
+    <thinkRoot Class="Lumenlisk.JobGiver_FleeLargePawns">
+      <threatRadius>14</threatRadius>
+      <fleeDistance>24</fleeDistance>
+      <minThreatBodySize>1</minThreatBodySize>
+    </thinkRoot>
+  </ThinkTreeDef>
+
+</Defs>

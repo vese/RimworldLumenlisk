@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <HediffDef.Lumenlisk_Disoriented.label>дезориентирован</HediffDef.Lumenlisk_Disoriented.label>
+  <HediffDef.Lumenlisk_Disoriented.description>Оглушён импульсом люменлиска: точность и скорость снижены.</HediffDef.Lumenlisk_Disoriented.description>
+  <HediffDef.Lumenlisk_Echolocation.label>эхолокация</HediffDef.Lumenlisk_Echolocation.label>
+  <HediffDef.Lumenlisk_Echolocation.description>Ведётся импульсом люменлиска: точность повышена, дым и погода не мешают стрельбе.</HediffDef.Lumenlisk_Echolocation.description>
+  <HediffDef.Lumenlisk_Vitality.label>свет живучести</HediffDef.Lumenlisk_Vitality.label>
+  <HediffDef.Lumenlisk_Vitality.description>Окутан светом люменлиска: голод и усталость копятся медленнее.</HediffDef.Lumenlisk_Vitality.description>
+  <HediffDef.Lumenlisk_Hatchling.label>новорождённый</HediffDef.Lumenlisk_Hatchling.label>
+  <HediffDef.Lumenlisk_Hatchling.description>Только что из кокона: медленно двигается, медленно устаёт и слишком растерян, чтобы от кого-то убегать.</HediffDef.Lumenlisk_Hatchling.description>
+</LanguageData>

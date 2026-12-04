@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <TrainableDef>
+    <defName>Lumenlisk_Disorientation</defName>
+    <label>disorientation pulse</label>
+    <description>The lumenlisk can release a pulse that disorients nearby hostiles and sharpens its allies. The pulse can be ordered manually, or released on its own when the animal is hurt or an enemy gets close.</description>
+    <icon>UI/Commands/Lumenlisk_Disorientation</icon>
+    <listPriority>900</listPriority>
+    <difficulty>200</difficulty>
+    <steps>2</steps>
+    <prerequisites>
+      <li>Obedience</li>
+    </prerequisites>
+  </TrainableDef>
+
+  <TrainableDef>
+    <defName>Lumenlisk_VitalityLight</defName>
+    <label>light of vitality</label>
+    <description>The lumenlisk can flare with a light that steadies nearby allies: they get hungry and tired slower for a short time.</description>
+    <icon>UI/Commands/Lumenlisk_VitalityLight</icon>
+    <listPriority>850</listPriority>
+    <difficulty>200</difficulty>
+    <steps>2</steps>
+    <prerequisites>
+      <li>Obedience</li>
+    </prerequisites>
+  </TrainableDef>
+
+</Defs>

@@ -1,0 +1,112 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Source", "Source", "{B8EFCA5F-814F-285C-A8CB-F00F14650265}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lumenlisk", "Source\Lumenlisk\Lumenlisk.csproj", "{8698E0DD-1AB3-432C-94BC-74E710CDE22F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Common", "Common", "{E5C03A65-598E-4187-92E8-63B5C1B1F8C9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "About", "About", "{78633860-AA65-4D04-A13F-52E827D1A9E2}"
+	ProjectSection(SolutionItems) = preProject
+		About\About.xml = About\About.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Defs", "Defs", "{18985C7E-5329-4591-BF67-5CB3DECDB6EC}"
+	ProjectSection(SolutionItems) = preProject
+		Defs\Lumenlisk_Abilities.xml = Defs\Lumenlisk_Abilities.xml
+		Defs\Lumenlisk_Cocoon.xml = Defs\Lumenlisk_Cocoon.xml
+		Defs\Lumenlisk_Leather.xml = Defs\Lumenlisk_Leather.xml
+		Defs\Lumenlisk_Race.xml = Defs\Lumenlisk_Race.xml
+		Defs\Lumenlisk_ThinkTree.xml = Defs\Lumenlisk_ThinkTree.xml
+		Defs\Lumenlisk_Trainables.xml = Defs\Lumenlisk_Trainables.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Languages", "Languages", "{641CB0A2-7338-4775-B6DF-5527BB30B531}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "English", "English", "{ADD98B25-42A6-4487-96ED-8A9B98528FAC}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Keyed", "Keyed", "{B3048161-7CB2-46D4-8391-A2529D6877D2}"
+	ProjectSection(SolutionItems) = preProject
+		Languages\English\Keyed\Lumenlisk.xml = Languages\English\Keyed\Lumenlisk.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Russian", "Russian", "{63518A4C-6A89-4F81-9DDE-94A21158CD53}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Keyed", "Keyed", "{FA8E1550-77D3-4528-88B5-6A52FCE8DB1E}"
+	ProjectSection(SolutionItems) = preProject
+		Languages\Russian\Keyed\Lumenlisk.xml = Languages\Russian\Keyed\Lumenlisk.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DefInjected", "DefInjected", "{57EECE44-48C8-496E-8897-4F70AD4CB0E0}"
+	ProjectSection(SolutionItems) = preProject
+		Languages\Russian\DefInjected\AbilityDef\Lumenlisk.xml = Languages\Russian\DefInjected\AbilityDef\Lumenlisk.xml
+		Languages\Russian\DefInjected\HediffDef\Lumenlisk.xml = Languages\Russian\DefInjected\HediffDef\Lumenlisk.xml
+		Languages\Russian\DefInjected\PawnKindDef\Lumenlisk.xml = Languages\Russian\DefInjected\PawnKindDef\Lumenlisk.xml
+		Languages\Russian\DefInjected\ThingDef\Lumenlisk.xml = Languages\Russian\DefInjected\ThingDef\Lumenlisk.xml
+		Languages\Russian\DefInjected\TrainableDef\Lumenlisk.xml = Languages\Russian\DefInjected\TrainableDef\Lumenlisk.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Textures", "Textures", "{BD9F21EA-17F2-4BB7-9F92-5521F5FCD817}"
+	ProjectSection(SolutionItems) = preProject
+		Textures\Things\Building\Lumenlisk\Cocoon.png = Textures\Things\Building\Lumenlisk\Cocoon.png
+		Textures\Things\Fleck\Lumenlisk_PulseRing.png = Textures\Things\Fleck\Lumenlisk_PulseRing.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_east.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_east.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_north.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_north.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_south.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_south.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_east.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_east.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_north.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_north.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_south.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_south.png
+		Textures\UI\Commands\Lumenlisk_Disorientation.png = Textures\UI\Commands\Lumenlisk_Disorientation.png
+		Textures\UI\Commands\Lumenlisk_VitalityLight.png = Textures\UI\Commands\Lumenlisk_VitalityLight.png
+		Textures\UI\Icons\ModIcon.png = Textures\UI\Icons\ModIcon.png
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tools", "Tools", "{66EE4924-B756-449D-A74F-829DCDB212EF}"
+	ProjectSection(SolutionItems) = preProject
+		Tools\generate_textures.mjs = Tools\generate_textures.mjs
+		Tools\png.mjs = Tools\png.mjs
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Debug|x64.Build.0 = Debug|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Debug|x86.Build.0 = Debug|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Release|x64.ActiveCfg = Release|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Release|x64.Build.0 = Release|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Release|x86.ActiveCfg = Release|Any CPU
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F}.Release|x86.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{78633860-AA65-4D04-A13F-52E827D1A9E2} = {E5C03A65-598E-4187-92E8-63B5C1B1F8C9}
+		{18985C7E-5329-4591-BF67-5CB3DECDB6EC} = {E5C03A65-598E-4187-92E8-63B5C1B1F8C9}
+		{641CB0A2-7338-4775-B6DF-5527BB30B531} = {E5C03A65-598E-4187-92E8-63B5C1B1F8C9}
+		{ADD98B25-42A6-4487-96ED-8A9B98528FAC} = {641CB0A2-7338-4775-B6DF-5527BB30B531}
+		{B3048161-7CB2-46D4-8391-A2529D6877D2} = {ADD98B25-42A6-4487-96ED-8A9B98528FAC}
+		{63518A4C-6A89-4F81-9DDE-94A21158CD53} = {641CB0A2-7338-4775-B6DF-5527BB30B531}
+		{FA8E1550-77D3-4528-88B5-6A52FCE8DB1E} = {63518A4C-6A89-4F81-9DDE-94A21158CD53}
+		{57EECE44-48C8-496E-8897-4F70AD4CB0E0} = {63518A4C-6A89-4F81-9DDE-94A21158CD53}
+		{BD9F21EA-17F2-4BB7-9F92-5521F5FCD817} = {E5C03A65-598E-4187-92E8-63B5C1B1F8C9}
+		{66EE4924-B756-449D-A74F-829DCDB212EF} = {E5C03A65-598E-4187-92E8-63B5C1B1F8C9}
+		{8698E0DD-1AB3-432C-94BC-74E710CDE22F} = {B8EFCA5F-814F-285C-A8CB-F00F14650265}
+	EndGlobalSection
+EndGlobal

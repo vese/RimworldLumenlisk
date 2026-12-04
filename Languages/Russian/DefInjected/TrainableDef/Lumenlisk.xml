@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <TrainableDef.Lumenlisk_Disorientation.label>дезориентирующий импульс</TrainableDef.Lumenlisk_Disorientation.label>
+  <TrainableDef.Lumenlisk_Disorientation.description>Люменлиск умеет выпускать импульс, который дезориентирует врагов рядом и помогает союзникам. Импульс можно приказать вручную — или зверь выпустит его сам, когда его ранят или подойдёт враг.</TrainableDef.Lumenlisk_Disorientation.description>
+  <TrainableDef.Lumenlisk_VitalityLight.label>свет живучести</TrainableDef.Lumenlisk_VitalityLight.label>
+  <TrainableDef.Lumenlisk_VitalityLight.description>Люменлиск умеет вспыхивать светом, который укрепляет союзников рядом: некоторое время они медленнее голодают и устают.</TrainableDef.Lumenlisk_VitalityLight.description>
+</LanguageData>

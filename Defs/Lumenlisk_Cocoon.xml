@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <ThingDef ParentName="BuildingNaturalBase">
+    <defName>Lumenlisk_Cocoon</defName>
+    <label>lumenlisk cocoon</label>
+    <description>A pale, leathery cocoon spun from a lumenlisk's own hide. The beast inside dissolves; after three days the cocoon splits and two hatchlings crawl out.</description>
+    <thingClass>Lumenlisk.Building_LumenliskCocoon</thingClass>
+    <graphicData>
+      <texPath>Things/Building/Lumenlisk/Cocoon</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <shaderType>Cutout</shaderType>
+      <drawSize>(1,1)</drawSize>
+    </graphicData>
+    <altitudeLayer>Building</altitudeLayer>
+    <drawerType>RealtimeOnly</drawerType>
+    <rotatable>false</rotatable>
+    <fillPercent>0.5</fillPercent>
+    <statBases>
+      <MaxHitPoints>50</MaxHitPoints>
+      <Flammability>1.0</Flammability>
+      <Beauty>4</Beauty>
+    </statBases>
+    <pathCost>42</pathCost>
+    <tickerType>Normal</tickerType>
+    <passability>PassThroughOnly</passability>
+    <!-- Лопнувший кокон оставляет жидкость, а не каменную крошку природных построек. -->
+    <filthLeaving>Filth_AmnioticFluid</filthLeaving>
+    <building>
+      <isEdifice>false</isEdifice>
+      <claimable>false</claimable>
+      <deconstructible>false</deconstructible>
+    </building>
+    <comps>
+      <li Class="CompProperties_Glower">
+        <glowRadius>2</glowRadius>
+        <glowColor>(12,26,30,0)</glowColor>
+      </li>
+    </comps>
+  </ThingDef>
+
+</Defs>
