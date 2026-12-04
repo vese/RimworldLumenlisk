@@ -17,6 +17,8 @@
       <MeatAmount>83</MeatAmount>
       <LeatherAmount>50</LeatherAmount>
     </statBases>
+    <!-- Укус — основная атака. Удар головой, как у кобры, остаётся, когда рот разрушен: иначе игра
+         пишет ошибку «has no available melee attack» — единственная группа частей не годится. -->
     <tools>
       <li>
         <capacities>
@@ -25,6 +27,16 @@
         <power>3</power>
         <cooldownTime>2</cooldownTime>
         <linkedBodyPartsGroup>Mouth</linkedBodyPartsGroup>
+      </li>
+      <li>
+        <capacities>
+          <li>Blunt</li>
+        </capacities>
+        <power>2</power>
+        <cooldownTime>2</cooldownTime>
+        <linkedBodyPartsGroup>HeadAttackTool</linkedBodyPartsGroup>
+        <ensureLinkedBodyPartsGroupAlwaysUsable>true</ensureLinkedBodyPartsGroupAlwaysUsable>
+        <chanceFactor>0.2</chanceFactor>
       </li>
     </tools>
     <race>
@@ -91,6 +103,7 @@
         <wildCocoonChance>0.3</wildCocoonChance>
         <cocoonMtbTicks>15000</cocoonMtbTicks>
         <cocoonMinFoodLevel>0.8</cocoonMinFoodLevel>
+        <tamedCocoonMinFoodLevel>0.3</tamedCocoonMinFoodLevel>
       </li>
       <li Class="Lumenlisk.CompProperties_MovingGlower">
         <!-- Цвет в пять раз ярче прежнего (12, 26, 30); в клетке зверя и вокруг получается потолок 50%. Расчёт — Specs/glow.md. -->

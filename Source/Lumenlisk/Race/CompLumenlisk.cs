@@ -115,7 +115,7 @@ public class CompLumenlisk : ThingComp
         {
             return LumenliskKeys.CommandFormCocoonNotAdult.Translate();
         }
-        if (pawn.needs.food.CurLevelPercentage <= Props.cocoonMinFoodLevel)
+        if (pawn.needs.food.CurLevelPercentage <= Props.tamedCocoonMinFoodLevel)
         {
             return LumenliskKeys.CommandFormCocoonHungry.Translate();
         }
