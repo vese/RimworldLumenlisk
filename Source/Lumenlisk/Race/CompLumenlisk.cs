@@ -12,6 +12,9 @@ public class CompLumenlisk : ThingComp
     // Сколько зверь помнит, кто его ранил.
     private const int AttackerMemoryTicks = 600;
 
+    // Как далеко от зверя ищется свободная клетка для кокона.
+    private const int CocoonSearchRadius = 4;
+
     private const string CocoonGizmoIcon = "UI/Commands/Lumenlisk_FormCocoon";
 
     private Pawn Pawn => (Pawn)parent;
@@ -111,7 +114,7 @@ public class CompLumenlisk : ThingComp
     private AcceptanceReport CocoonReadiness()
     {
         Pawn pawn = Pawn;
-        if (!pawn.ageTracker.Adult)
+        if (!IsAdult(pawn))
         {
             return LumenliskKeys.CommandFormCocoonNotAdult.Translate();
         }
@@ -119,7 +122,7 @@ public class CompLumenlisk : ThingComp
         {
             return LumenliskKeys.CommandFormCocoonHungry.Translate();
         }
-        return CellFreeForCocoon(pawn.Position, pawn.Map)
+        return FindCocoonCell(pawn).IsValid
             ? AcceptanceReport.WasAccepted
             : LumenliskKeys.CommandFormCocoonCellBlocked.Translate();
     }
@@ -169,7 +172,7 @@ public class CompLumenlisk : ThingComp
     private void TryFormCocoon()
     {
         Pawn pawn = Pawn;
-        if (pawn.Faction != null || !pawn.ageTracker.Adult || pawn.needs.food.CurLevelPercentage <= Props.cocoonMinFoodLevel)
+        if (pawn.Faction != null || !IsAdult(pawn) || pawn.needs.food.CurLevelPercentage <= Props.cocoonMinFoodLevel)
         {
             return;
         }
@@ -179,11 +182,18 @@ public class CompLumenlisk : ThingComp
             cocoonRollMade = true;
             willFormCocoon = Rand.Chance(Props.wildCocoonChance);
         }
-        if (!willFormCocoon || !CellFreeForCocoon(pawn.Position, pawn.Map) || !Rand.MTBEventOccurs(Props.cocoonMtbTicks, 1f, Props.checkIntervalTicks))
+        if (!willFormCocoon || !FindCocoonCell(pawn).IsValid || !Rand.MTBEventOccurs(Props.cocoonMtbTicks, 1f, Props.checkIntervalTicks))
         {
             return;
         }
         FormCocoon();
+    }
+
+    // Взрослость — по стадии жизни, а не по возрасту: стадия животных считается от роста, совпадает
+    // с внешним видом и размером, а «Adult» смотрит только на возраст.
+    private static bool IsAdult(Pawn pawn)
+    {
+        return pawn.ageTracker.CurLifeStage.developmentalStage.Adult();
     }
 
     private static bool CellFreeForCocoon(IntVec3 cell, Map map)
@@ -203,6 +213,33 @@ public class CompLumenlisk : ThingComp
         return true;
     }
 
+    // Зверь не встанет туда, куда просят, поэтому берётся его клетка или ближайшая свободная:
+    // иначе кнопка гаснет всякий раз, когда питомец стоит на кровати или столе.
+    private static IntVec3 FindCocoonCell(Pawn pawn)
+    {
+        Map map = pawn.Map;
+        IntVec3 best = IntVec3.Invalid;
+        float bestDistance = float.MaxValue;
+        for (int dx = -CocoonSearchRadius; dx <= CocoonSearchRadius; dx++)
+        {
+            for (int dz = -CocoonSearchRadius; dz <= CocoonSearchRadius; dz++)
+            {
+                IntVec3 cell = pawn.Position + new IntVec3(dx, 0, dz);
+                if (!cell.InBounds(map) || !cell.Standable(map) || !CellFreeForCocoon(cell, map))
+                {
+                    continue;
+                }
+                float distance = cell.DistanceToSquared(pawn.Position);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = cell;
+                }
+            }
+        }
+        return best;
+    }
+
     // Зверь растворяется в коконе; тот помнит вид и фракцию детёнышей.
     public void FormCocoon()
     {
@@ -212,7 +249,12 @@ public class CompLumenlisk : ThingComp
             return;
         }
         Map map = pawn.Map;
-        IntVec3 cell = pawn.Position;
+        IntVec3 cell = FindCocoonCell(pawn);
+        if (!cell.IsValid)
+        {
+            // Досюда добирается только режим разработчика: обычный путь требует свободную клетку.
+            cell = pawn.Position;
+        }
         string label = pawn.LabelShort;
         bool tamed = pawn.Faction != null;
         // Из кокона приручённого зверя — любого вида — выходят одомашненные детёныши его фракции.

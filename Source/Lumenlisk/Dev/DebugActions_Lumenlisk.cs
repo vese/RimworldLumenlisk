@@ -86,17 +86,22 @@ public static class DebugActions_Lumenlisk
     }
 
     // Свет клетки и её окружения без неба — так видно вклад источников, а не дневного света.
+    // Область 7×7: хватает для обычного света зверя (радиус 3) и почти для усиленного (радиус 5).
+    // Сетка света пересчитывается покадрово, поэтому перед замером обновляется принудительно —
+    // иначе без отрисовки (удалённый прогон) соседние клетки показывают старые значения.
     [DebugAction("Lumenlisk", "Lumenlisk: print cell glow", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void PrintCellGlow()
     {
+        const int Radius = 3;
         IntVec3 cell = UI.MouseCell();
         Map map = Find.CurrentMap;
         GlowGrid glow = map.glowGrid;
+        glow.GlowGridUpdate_First();
         List<string> rows = new List<string>();
-        for (int dz = 1; dz >= -1; dz--)
+        for (int dz = Radius; dz >= -Radius; dz--)
         {
             List<string> values = new List<string>();
-            for (int dx = -1; dx <= 1; dx++)
+            for (int dx = -Radius; dx <= Radius; dx++)
             {
                 IntVec3 c = cell + new IntVec3(dx, 0, dz);
                 values.Add(c.InBounds(map) ? glow.GroundGlowAt(c, false, true).ToString("F2") : "--");
