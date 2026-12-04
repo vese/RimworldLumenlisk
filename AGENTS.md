@@ -75,7 +75,9 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **`Building_LumenliskCocoon`** — 180 000 тиков, два новорождённых с `Lumenlisk_Hatchling`, при уничтожении кокона
   ничего не спавняет. Родитель: `Destroy(Vanish)` → `WorldPawns.RemovePawn` → `Discard(silentlyRemoveReferences: true)`.
 - **`JobGiver_FleeLargePawns`** — `ThinkTreeDef` с `insertTag Animal_PreMain`. Не убегает: от своей фракции, пока
-  следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов.
+  следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов. Угроза — пешка размером не меньше
+  `minThreatBodySize` либо хищник, чей `maxPreyBodySize` не меньше `BodySize` зверя: в Core кошка — `predator`, но её
+  добыча не больше 0,25, поэтому от неё зверь не убегает.
 - **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
@@ -132,7 +134,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   постфикс с `ref __result` успевает до их чтения. `factorFromWeather`, `factorFromCoveringGas` — private `float`.
 - **Harmony 2.4**: `FieldRef<T, F>` вложен в `AccessTools`. Для поля struct —
   `AccessTools.StructFieldRefAccess<T, F>(name)` и присваивание `fieldRef(ref __result) = value`.
-- **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `JobDriver_Hunt.Victim`,
+- **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
+  размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
   (`RimWorld`), `Messages.Message(text, LookTargets, def, historical)`.
 
