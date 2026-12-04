@@ -81,8 +81,35 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 - Доступ к GitHub — токеном из переменной окружения `GH_TOKEN` и только в командах:
   `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push`, `GH_TOKEN=... gh pr ...`.
   **Токен в файлы репозитория, remote-URL, документацию и коммиты не записывать.**
-- Проверка в игре — вручную (сценарий в README). Автоматизация через RimBridge/GABS — только по явной просьбе
-  пользователя.
+- Проверка в игре — через RimBridge/GABS по разделу «Проверка через мост» или вручную (сценарий в README).
+
+## Проверка через мост (RimBridgeServer + GABS)
+
+Опыт этой машины в 1.7.5028. Данные игры — `%LocalLow%\Ludeon Studios\RimWorld by Ludeon Studios` (`Config\`, `Logs\Player.log`,
+`Saves\`). Оба конфига править только на выключенной игре, с резервной копией, и восстановить после теста.
+
+1. Скопировать мод в игру так же, как `CopyToGame.bat`, но сам `.bat` не запускать (он удаляет `DEST` и стартует игру).
+2. `ModsConfig.xml`: `brrainz.harmony`, официальные моды, `brrainz.rimbridgeserver`, `vesilya.lumenlisk`. `Prefs.xml`:
+   `runInBackground` и `devMode` — `True` (после обновления игры до 1.7 они сброшены, а без `devMode` мост не выполняет
+   команды разработчика), `autosaveIntervalDays` — `30` (почему — в «Ограничениях»).
+3. `games_start {"gameId":"rimworld"}` → `games_connect`; в `Player.log` ждущая строка — `[RimBridge] GABP server connected`.
+4. `rimworld/start_debug_game_ready {"readiness":"playable","pauseIfNeeded":true}`, затем сразу
+   `set_debug_setting {"path":"Settings\\Enable Storyteller","enabled":false}`.
+5. Инструменты главного потока: `spawn_thing {"defName","x","z"}` (раса или вид; пешка, вещь, стопка с `stackCount`),
+   `get_pawn_details {"pawnId"}` (хедиффы, нужды, job; у человека ответ большой), `list_buildings {"defName"}`,
+   `list_messages`, `execute_debug_action` (`Actions\\T: Tame Animal` с `pawnId`; `Actions\\T: 10 damage` с `x`/`z` —
+   зверя такие 10 урона часто убивают), `save_game` / `load_game_ready`. Действия искать через
+   `search_debug_actions {"query","limit"}`.
+6. Время: `step_game_ticks {"ticks":N}` — тик на кадр (около 30 тиков/с); `play_for {"durationMs":≤15000,"speed":"Ultrafast"}`
+   — около 10 000 тиков/с. После загрузки сейва игра идёт сама — поставить `pause_game`.
+
+**Ограничения этой машины** (RDP без GPU, Vulkan — Mesa lavapipe): движок 1.7 не выводит кадры на экран, поэтому
+`take_screenshot`, `get_ui_layout`, `click_ui_target` и `set_text_field` ждут кадр до таймаута — проверять только состояние
+игры, всё видимое глазами остаётся непроверенным. Любое синхронное «долгое событие» (автосейв каждые сутки, инциденты
+рассказчика) ждёт показа своего окна и вешает игру до перезапуска — отсюда выключенный рассказчик и автосейв раз в 30 суток;
+«Increment time» тики карты не считает. В конфиге GABS `stopProcessName` — `RimWorldWin64.exe`, но запуск и остановка
+1.7 работают и с ним. Ванильные ошибки тестовой колонии (`Faction … contains ideo … which was removed!`) мост превращает
+в attention — `games_get_attention` → `games_ack_attention`.
 
 ## Устройство мода
 
@@ -185,5 +212,5 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    в `Defs` мода или в собранной DLL; текстуры по `texPath` / `iconPath` существуют.
 4. Переводы полные: у каждой строки дефа есть русский перевод, ключи `LumenliskKeys` совпадают с обоими Keyed-файлами,
    плейсхолдеры `{0}` в EN и RU совпадают.
-5. В игре мод пока не проверялся — после первого запуска исправлять по `Player.log` и обновить раздел «Чего нет и что
-   не проверено» в README.
+5. Правки поведения — прогнать в игре по разделу «Проверка через мост», смотреть `Player.log`, обновлять раздел «Чего
+   нет и что не проверено» в README.
