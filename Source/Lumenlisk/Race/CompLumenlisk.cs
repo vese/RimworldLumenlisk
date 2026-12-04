@@ -189,11 +189,12 @@ public class CompLumenlisk : ThingComp
         FormCocoon();
     }
 
-    // Взрослость — по стадии жизни, а не по возрасту: стадия животных считается от роста, совпадает
-    // с внешним видом и размером, а «Adult» смотрит только на возраст.
+    // Взрослый — зверь в последней стадии жизни своего вида: она считается от роста и совпадает
+    // с внешним видом, а «Adult» смотрит только на возраст. Флаг Adult у стадии не годится:
+    // у ванильной «молодой» стадии животных он стоит по умолчанию.
     private static bool IsAdult(Pawn pawn)
     {
-        return pawn.ageTracker.CurLifeStage.developmentalStage.Adult();
+        return pawn.ageTracker.CurLifeStageIndex >= pawn.ageTracker.MaxRaceLifeStageIndex;
     }
 
     private static bool CellFreeForCocoon(IntVec3 cell, Map map)
