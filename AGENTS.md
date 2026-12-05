@@ -171,7 +171,7 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 9. Ограничения и приёмы `run_lua` (подмножество v1): параметр исходника — `luaSource`; определений функций нет,
    циклы — только `for … in ipairs(…)`, `local x = rb.call(…)` не принимается — вызовы отдельными операторами,
    а результат читать прямым вызовом инструмента. Состояние дефов без кадров читается отладочными таблицами:
-   `execute_debug_action {"path":"OutputsAnimal Special Trainables"}` печатает таблицу в лог — текст приходит
+   `execute_debug_action {"path":"Outputs\Animal Special Trainables"}` печатает таблицу в лог — текст приходит
    в `effects.logs` ответа. Состояние обучения пешки мост не отдаёт: `save_game`, затем читать `.rws` — это обычный
    XML в UTF-8 с BOM; id пешки в сейве без `Thing_` (`Lumenlisk44118`), обучение — `DefMap` списками `<vals>`
    в порядке `DefDatabase<TrainableDef>` (с Odyssey: 5 навылов Core, 9 Odyssey, дальше моды). «T: Train Animal»
