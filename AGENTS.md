@@ -147,26 +147,45 @@ config`), после чего не нашла даже ванильные тек
 
 - **Расшивка по дефам, не по патчам.** Два Harmony-патча, оба постфиксы: `ThingWithComps.InitializeComps`
   (комп света вещам из люмчешуи) и `ShotReport.HitReportFor` («эхолокация» игнорирует погоду и слепящий дым).
-- **`CompLumenlisk`** (на ThingDef расы): раз в `checkIntervalTicks` — авто-импульс «Дезориентации», если навык
-  выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius` есть враг; коконирование — дикий, взрослый,
-  сытость выше `cocoonMinFoodLevel`, клетка без зданий, `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`.
+- **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). Раз в `checkIntervalTicks` —
+  авто-импульс «Дезориентации», если навык выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius`
+  есть враг; коконирование — только дикий (`Faction == null`), взрослый (последняя стадия жизни вида), сытость выше
+  `cocoonMinFoodLevel`, с шансом `wildCocoonChance` (решение один раз, хранится в сейве), при свободной клетке,
+  `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`. Приручённому зверю фракции игрока — гизмо в
+  `CompGetGizmosExtra`: взрослый, сытость выше `tamedCocoonMinFoodLevel`, есть свободная клетка; подтверждение
+  `Dialog_MessageBox.CreateConfirmation(…, destructive: true)`. `FormCocoon()` ставит кокон в ближайшую свободную
+  клетку (радиус 4), из приручённого любого вида выходят одомашненные его фракции, и передаёт кокону черты родителя.
   `PostPostApplyDamage` — импульс в ответ на урон как инстинкт, без требования навыка; там же запоминается
   `dinfo.Instigator` (`lastAttacker`, 600 тиков) — `TreatsAsEnemy(thing)` считает врагом его или текущего охотника
-  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`. Спеки — `Specs/animal.md`,
-  `Specs/disorientation.md`, `Specs/cocoon.md`.
+  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`.
+  Спеки — `Specs/animal.md`, `Specs/disorientation.md`, `Specs/cocoon.md`.
 - **`CompAbilityEffect_Pulse`** — один класс на обе способности: `hostileHediff` / `allyHediff`, механоиды
-  пропускаются, уже наложенный хедифф заменяется. Враги и союзники — по `HostileTo`; у кастера без фракции импульс
-  затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Кольцо — `FleckDef Lumenlisk_PulseRing`.
+  пропускаются, уже наложенный хедифф заменяется; `casterHediff` с собственным сроком (`casterHediffTicks`) — так
+  «Свет живучести» вешает на зверя `Lumenlisk_VitalityGlow`. Враги и союзники — по `HostileTo`; у кастера без фракции
+  импульс затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Видимая часть —
+  `LumenliskEffects.CastPulse` (флеки и звук заданы в `CompProperties_AbilityPulse`). Аура света —
+  `HediffComp_VitalityAura` на хедиффе зверя: каждые 120 тиков освежает `allyHediff` союзникам в радиусе.
   Спеки — `Specs/disorientation.md`, `Specs/vitality-light.md`.
-- **`Building_LumenliskCocoon`** — 180 000 тиков, два новорождённых с `Lumenlisk_Hatchling`, при уничтожении кокона
-  ничего не спавняет. Родитель: `Destroy(Vanish)` → `WorldPawns.RemovePawn` → `Discard(silentlyRemoveReferences: true)`.
+- **`Building_LumenliskCocoon`** — 180 000 тиков до `hatchTick`; помнит `hatchlingKind`, `hatchlingFaction`,
+  `parentTraits` (все в `ExposeData`; кокон из старого сейва лопается дикими). Отсчёт последних 6 часов —
+  `announcedHour` в коконе и `LumenliskCocoonTracker` (MapComponent): коконы с одним сроком склеиваются в одно
+  сообщение. Вылупление — два новорождённых с `Lumenlisk_Hatchling`, черты через `AnimalTraitsCompat.AssignTraits`.
+  Гибель — `Destroy(DestroyMode.KillFinalize)`: эффекты и сообщение до `base.Destroy`, пока известна карта.
   Спека — `Specs/cocoon.md`.
+- **`AnimalTraitsCompat`** — только reflection по именам классов и членов мода `luved.animaltraits`; наследование —
+  через пустую пешку-«носителя» с чертами родителя, переданную как мать. Любая ошибка глушится с одним
+  предупреждением, вылупление продолжается. Спека — `Specs/cocoon.md`, спека 9.
 - **`JobGiver_FleeLargePawns`** — `ThinkTreeDef` с `insertTag Animal_PreMain`. Не убегает: от своей фракции, пока
   следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов. Угроза — пешка размером не меньше
   `minThreatBodySize` либо хищник, чей `maxPreyBodySize` не меньше `BodySize` зверя: в Core кошка — `predator`, но её
   добыча не больше 0,25, поэтому от неё зверь не убегает. Спека — `Specs/fleeing.md`.
-- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки. Свет зверя, кокона и вещей
+- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки; следит за
+  `Lumenlisk_VitalityGlow` (раз в 60 тиков) и на время эффекта меняет радиус 3 → 5. Свет зверя, кокона и вещей
   (постфикс `Patch_LeatherGlower`) — спека `Specs/glow.md`, с расчётом яркости.
+- **`Dev/DebugActions_Lumenlisk`** — категория «Lumenlisk» режима разработчика: срок кокона ±1 день и вылупление
+  сразу (по клетке и по всем коконам карты), «form cocoon now» мимо условий, применение способностей без
+  дрессировки, замеры (свет клетки, атаки зверя), случайная черта Animal Traits System. Инструменты с целями
+  (`ToolMap`, `ToolMapForPawns`) в меню называются с префиксом «T: ».
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
 
@@ -189,7 +208,33 @@ config`), после чего не нашла даже ванильные тек
 - **Обучение без патчей**: `race.trainableTags` (элемент равен `defName` навыка), `race.untrainableTags`
   (`Combat`, `Help`, `Work` прячут «Атаковать», «Спасать», «Перевозить»), `race.trainability`.
 - **Хедиффы**: только `HediffStage.hungerRateFactor`; `HediffCompProperties_Disappears.ticksToDisappear` — public.
-  Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`.
+  Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`, множителями: `statFactors` — множители,
+  `statOffsets` — слагаемые (`StatWorker.cs`: `num *= GetStatFactorForSeverity`, `num += GetStatOffsetForSeverity`).
+  «Скорость 20 %» — `statFactors/MoveSpeed 0,2`; смещение −0,8 дало бы 4,4 из 5,2.
+- **Возраст животных**: `Pawn_AgeTracker.Adult` смотрит только на возраст (`TicksToAdulthood`, от
+  `lifeStageAges.Last().minAge`), а стадия — `CurLifeStageIndex` — считается от роста и совпадает с внешним видом.
+  «Взрослый зверь» — `CurLifeStageIndex >= MaxRaceLifeStageIndex`. Флаг Adult у стадии не годится: у ванильных
+  `AnimalJuvenile` и `AnimalBaby` он стоит по умолчанию. У `LifeStageDef` нет полей `def` и `adult`.
+- **Атака без частей тела**: `Pawn_MeleeVerbs.ChooseMeleeVerb` пишет ошибку «has no available melee attack», когда
+  ни один глагол не проходит `IsStillUsableBy` — например, единственная группа частей (`Mouth` у тела `Snake`)
+  разрушена и `GetDamageFactorFor` равен 0. Лечится вторым инструментом с
+  `ensureLinkedBodyPartsGroupAlwaysUsable` (как у кобры — удар головой).
+- **Гизмо у животного**: `ThingComp.CompGetGizmosExtra` + `Command_Action` с `Disabled` и `disabledReason`
+  из `AcceptanceReport`; подтверждение — `Dialog_MessageBox.CreateConfirmation(text, action, destructive: true)`.
+- **Сохранение дефов и фракций**: `Scribe_Defs.Look(ref PawnKindDef?, "…")`,
+  `Scribe_References.Look(ref Faction?, "…")`, `Scribe_Collections.Look(ref List<HediffDef>, "…", LookMode.Def)`.
+- **Гибель здания уроном** — `Destroy(DestroyMode.KillFinalize)`: по режиму отличают «убит» от «удалён режимом
+  разработчика» (`Vanish`) и «лопнул сам». Эффекты и сообщение — до `base.Destroy`, пока известна карта.
+- **«N часов» в сообщениях** — ванильные ключи `Period1Hour` (без аргумента) и `PeriodHours` (с числом):
+  формы слова в русском правильные.
+- **Сетка света** пересчитывается покадрово: `GlowGrid.GlowGridUpdate_First()` публична и без параметров
+  (1.6 и 1.7); без отрисовки соседние клетки отдают старые значения.
+- **FleckDef с вариантами**: `graphicData` без `graphicClass` (и пустой `<graphicData Inherit="False" />`)
+  даёт ошибку «Fleck graphic class is not derived from Graphic_Fleck!»; для `randomGraphics` нужна база вообще
+  без `graphicData`. Скорость роста кольца (`growthRate`) общая для всех экземпляров флека — на каждый радиус
+  свой `FleckDef`.
+- **`RaceProperties.gestationPeriodDays`** — обязательное поле: без него ошибка конфигурации, ноль прячет строку
+  «Срок беременности» в карточке.
 - **Тики**: `CompTick` у пешки — каждый тик (`ThingWithComps.Tick`); для проверок без состояния —
   `parent.IsHashIntervalTick(interval)`. `Rand.MTBEventOccurs(mtb, mtbUnit, checkDuration)` — три аргумента.
 - **Удаление пешки без следов**: `Destroy(DestroyMode.Vanish)` сам уводит пешку в `WorldPawns`; `Discard` на world
@@ -238,7 +283,13 @@ config`), после чего не нашла даже ванильные тек
 - Новый ключ сообщения — константа в `LumenliskKeys` + строка в обоих `Languages/*/Keyed/Lumenlisk.xml`; без строки в
   файле в интерфейсе появится сырой ключ.
 - Новая строка дефа (`label`, `description`, подписи стадий) — перевод в `Languages/Russian/DefInjected/<Тип дефа>/`;
-  путь — `<Тип>.<defName>.<поле>`, для стадий — `<Тип>.<defName>.lifeStages.<N>.label`.
+  элемент — `<defName>.<поле>`, для стадий — `<defName>.lifeStages.<N>.label`. Тип задаёт только папка: **без префикса
+  типа** в имени элемента. `<PawnKindDef.Lumenlisk.label>` — формат 1.0: игра ищет деф «PawnKindDef», перевод не применяет
+  и пишет «Found no … named …» в ошибки языка (`Translation data for language Russian has N errors`). В английской игре
+  этого не видно — ключи сообщений работают, а названия дефов остаются английскими только в русской. Грязь лежит в
+  папке `ThingDef` (её деф объявлен как `<ThingDef ParentName="BaseFilth">`, поиск идёт по `DefDatabase<ThingDef>`).
+- Строки сообщений с подстановкой названия зверя (`{0}` — именительный падеж) строить так, чтобы падеж не ломался:
+  «{0} растворится в коконе», а не «позволить {0} раствориться».
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
 - Спрайты не рисовать руками: править `Tools/generate_textures.mjs` и перегенерировать (`node Tools/generate_textures.mjs`).
@@ -249,8 +300,10 @@ config`), после чего не нашла даже ванильные тек
 2. Все XML well-formed (`About`, `Defs`, `Languages`).
 3. Ссылки в дефах разрешаются: `ParentName`, расы, хедиффы, статы, звуки, классы мода — есть в `Data/*/Defs` игры,
    в `Defs` мода или в собранной DLL; текстуры по `texPath` / `iconPath` существуют.
-4. Переводы полные: у каждой строки дефа есть русский перевод, ключи `LumenliskKeys` совпадают с обоими Keyed-файлами,
-   плейсхолдеры `{0}` в EN и RU совпадают.
+4. `node Tools/check_translations.mjs` — 0 проблем: ключи `LumenliskKeys` совпадают с обоими Keyed-файлами, плейсхолдеры
+   `{0}` в EN и RU совпадаются, у каждой строки дефа есть русский перевод, DefInjected без префикса типа и только
+   для существующих дефов. Статика не видит того, что видно в игре: после правки переводов — русский язык в игре
+   (`switch_language` в главном меню, затем «Translation data … has N errors» в `Player.log` и названия в сообщениях).
 5. Правки поведения — прогнать в игре по разделу «Проверка через мост», смотреть `Player.log`, обновлять раздел «Чего
    нет и что не проверено» в README.
 6. Спеки и доки актуальны: изменённое поведение описано в `Specs/`, новые типы и патчи — на схемах
