@@ -128,26 +128,36 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    проверять клетки перед спавном: в горе зверь появляется внутри камня), `get_ui_state`, `close_window`,
    `select_pawn {"pawnId"}` → `list_selected_gizmos` (кэш на выборке — пересоздавать) →
    `execute_gizmo {"gizmoId"}`, `press_accept` (закрывает подтверждение `Dialog_MessageBox`), `save_game {"saveName"}`
-   и `load_game_ready {"saveName","readiness":"playable","pauseIfNeeded":true}`, `go_to_main_menu`,
+   и `load_game_ready {"saveName","readiness":"playable","pauseIfNeeded":true}` (возвращает игру на ходу — сразу
+   `pause_game`), `go_to_main_menu`,
    `switch_language {"language":"Russian"}` (только в главном меню; после — `wait_for_long_event_idle`).
-6. Действия разработчика: `search_debug_actions {"query"}` → `execute_debug_action {"path", "pawnId" | "x","z"}`. Пути
+6. Действия разработчика: `search_debug_actions {"query"}` (подменю ищутся по заголовку, их детей выдаёт
+   `list_debug_action_children {"path"}`) → `execute_debug_action {"path", "pawnId" | "x","z"}`. Пути
    инструментов с целями начинаются с «T: »: `Actions\T: Tame Animal`, `Actions\T: Progress life stage` (ставит рост 1 —
    взрослая стадия при возрасте 1 год, несогласованное состояние, только для теста), `Actions\T: Damage To Death`,
    `Actions\T: 10 damage` / `300 damage` (по клетке). Инструменты мода: `Actions\T: Lumenlisk: form cocoon now`,
    `cast disorientation now`, `start vitality light now`, `print melee verbs`, `give random animal trait` (с `pawnId`);
-   `cocoon -1 day`, `+1 day`, `hatches now`, `print cell glow` (с `x`, `z`); `Actions\Lumenlisk: all cocoons -1 day`,
-   `all cocoons hatches now` (без цели).
+   `cocoon -1 day`, `+1 day`, `hatches now`, `print cell glow`, `print shot report` (с `x`, `z`), `print combat stats`
+   (с `pawnId`); `Actions\Lumenlisk: all cocoons -1 day`, `all cocoons hatches now` (без цели). Ванильные действия
+   для этих замеров: `Actions\Equip primary (selected)...\Gun_BoltActionRifle` (оружие выбранной пешке),
+   `Actions\Add gas...\Blind smoke` (5 единиц в клетку), `Actions\Clear All Gas`, `Actions\Change weather...\Fog`
+   (множитель точности 0,5; переход занимает пару секунд игры), `Actions\Save Translation Report` (только в главном
+   меню; пишет `TranslationReport.txt` на рабочий стол — удалить после проверки).
 7. Время: `play_for {"durationMs":…, "speed":"Ultrafast", "forceRequestedSpeed":true}` — от 4 000 тиков/с с Animal
    Traits System до 16 000 без него, скорость скачет: когда важен точный тик, идти короткими шагами и смотреть `endTick`.
    Без `forceRequestedSpeed` ванильные `TimeSlower.SignalForceNormalSpeed` (бой, каст со `CausesTimeSlowdown`, жар)
-   роняют игру до нормальной скорости. Критические тревоги сами ставят паузу — «paused externally». Диалог переименования
+   роняют игру до нормальной скорости. Когда важны секунды, — `step_game_ticks {"ticks":N}`: ровно по тику за кадр
+   (30 тиков ≈ 1 с); `play_for 600` успевает прогнать 5000 тиков, и эффект на 10 секунд уже кончился. Критические
+   тревоги сами ставят паузу — «paused externally». Диалог переименования
    фракции открывается каждые 1000 тиков, когда у фракции игрока появляется второй человек: `press_accept` его не берёт,
    `close_window` — да.
 
 **Ограничения этой машины** (RDP без GPU, Vulkan — Mesa lavapipe): движок 1.7 не выводит кадры на экран, поэтому
 `take_screenshot`, `get_ui_layout`, `click_ui_target` и `set_text_field` ждут кадр до таймаута — проверять только состояние
 игры, всё видимое глазами и слышимое остаётся непроверенным. Сетка света без отрисовки обновляется покадрово и соседние
-клетки отдают старые значения — замер сам вызывает `GlowGrid.GlowGridUpdate_First()`. Любое синхронное «долгое событие»
+клетки отдают старые значения — замер сам вызывает `GlowGrid.GlowGridUpdate_First()`. `right_click_cell` ждёт обработки
+клика кадром и падает по таймауту (2 с): контекстное меню не открывается, приказы через правую кнопку заменять
+действиями разработчика. Любое синхронное «долгое событие»
 (автосейв каждые сутки, инциденты рассказчика) ждёт показа своего окна и вешает игру до перезапуска — отсюда выключенный
 рассказчик и автосейв раз в 30 суток; «Increment time» тики карты не считает. В конфиге GABS `stopProcessName` —
 `RimWorldWin64.exe`, но запуск и остановка 1.7 работают и с ним.
@@ -156,8 +166,9 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 `games_get_attention` → `games_ack_attention` (прямые инструменты `mcp__gabs__…`, не `games_call_tool`). В игре на паузе
 ошибок почти нет, а на ходу они могут сыпаться сотнями за секунды.
 
-**Русский язык.** Сам русский перевод (Workshop) в 1.7 с ошибками, к моду отношения не имеющими: `Translation data for
-language Russian has N errors` (9 после исправления переводов мода) и ошибки грамматики при генерации мира и имён
+**Русский язык.** Официальный русский перевод в 1.7 с ошибками, к моду отношения не имеющими: `Translation data for
+language Russian has N errors` — 9, все в самом переводе по отчёту переводов (подписи деревьев рендера существ Anomaly,
+`Filth_RevenantBlood`, предмет одежды), и ошибки грамматики при генерации мира и имён
 (`Bad string pass when reading rule…`, `Failed to resolve text`). Второе переключение языка за сеанс ломает декодирование
 звука — все ванильные `.ogg` падают с `miniaudio could not decode the sound (-1)`, и каждое воспроизведение звука даёт
 ошибку и внимание: для проверки русского — свежий запуск или одно переключение.
@@ -274,7 +285,7 @@ language Russian has N errors` (9 после исправления перево
   (`HealthCardUtility.DrawHediffRow`) — независимо от `isBad`; так выглядит и го-сок. Цвет подписи самого эффекта —
   `HediffDef.defaultLabelColor` (розовый у эйфорических эффектов, голубой у психосвязи). Чтобы баф не выглядел
   болезнью, его вешают на часть: `pawn.health.AddHediff(hediff, part)`.
-- **Части тела**: у `BodyPartDefOf` в 1.6 только Leg, Eye, Shoulder, Arm, Hand, Head, Lung, Torso, Heart, Neck —
+- **Части тела**: у `BodyPartDefOf` в 1.6 и 1.7 только Leg, Eye, Shoulder, Arm, Hand, Head, Lung, Torso, Heart, Neck —
   поля `Brain` нет. Мозг — `pawn.health.hediffSet.GetBrain()`: первая имеющаяся часть с тегом
   `ConsciousnessSource` (у животных и насекомых своя). Отсутствие части — `hediffSet.PartIsMissing(part)`.
   `HediffDef.defaultInstallPart` сажает хедифф без части на случайную часть этого типа, но для рас без такой части
