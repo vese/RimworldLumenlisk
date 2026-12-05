@@ -133,12 +133,15 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    и `load_game_ready {"saveName","readiness":"playable","pauseIfNeeded":true}` (возвращает игру на ходу — сразу
    `pause_game`), `go_to_main_menu`,
    `switch_language {"language":"Russian"}` (только в главном меню; после — `wait_for_long_event_idle`).
+   `click_cell` тоже ждёт кадр, поэтому вещь (кокон, кожу) напрямую не выделить — только через её письмо:
+   `open_letter {"letterId"}` вызывает `OpenLetter()` мода и выделяет кокон; выделение переживает `dismiss_letter`
+   и нажатия гизмо.
 6. Действия разработчика: `search_debug_actions {"query"}` (подменю ищутся по заголовку, их детей выдаёт
    `list_debug_action_children {"path"}`) → `execute_debug_action {"path", "pawnId" | "x","z"}`. Пути
    инструментов с целями начинаются с «T: »: `Actions\T: Tame Animal`, `Actions\T: Progress life stage` (ставит рост 1 —
    взрослая стадия при возрасте 1 год, несогласованное состояние, только для теста), `Actions\T: Damage To Death`,
    `Actions\T: 10 damage` / `300 damage` (по клетке). Инструменты мода — гизмо режима бога (пунктов в меню
-   действий разработчика у мода больше нет): `select_pawn {"pawnId"}` (или выделить вещь) → `list_selected_gizmos` →
+   действий разработчика у мода больше нет): `select_pawn {"pawnId"}` (вещь — только через письмо, п. 5) → `list_selected_gizmos` →
    `execute_gizmo {"gizmoId"}`; названия начинаются с `DEV: `, полный список — `Specs/cocoon.md`, спека 8.
    Ванильные действия
    для этих замеров: `Actions\Equip primary (selected)...\Gun_BoltActionRifle` (оружие выбранной пешке),
@@ -153,6 +156,18 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    тревоги сами ставят паузу — «paused externally». Диалог переименования
    фракции открывается каждые 1000 тиков, когда у фракции игрока появляется второй человек: `press_accept` его не берёт,
    `close_window` — да.
+8. Приёмы прогона. Режим бога — `set_debug_setting {"path":"Settings\\God Mode","enabled":true}`:
+   `DebugSettings.ShowDevGizmos` — свойство «режим разработчика + godMode», отдельного пункта нет; после
+   перезапуска игры сбрасывается, как и выключенный рассказчик. Идентификатор гизмо содержит отпечаток выборки и хэш,
+   его не угадать: `execute_gizmo {"gizmoId":"stale"}` в ответ даёт `availableGizmoIds` (порядок тот же, что в
+   `list_selected_gizmos`; у зверя десятое — «Свернуться в кокон»). Прыжки времени без хода игры —
+   `Actions\Increment time...\1 ч` / `6 ч` / `12 ч` / `1 день` / `15 дней` (в английском интерфейсе `1 hour` и т. д.):
+   коконы и письмо по ним пересчитываются, пешки не живут и колония не голодает — на прыжках карта остаётся живой.
+   Один вызов моста обрывается через 30 с — `play_for` не длиннее 25 с. Много шагов — одним `run_lua`
+   (`rb.call("rimworld/<инструмент>", {…})`, `rb.print`, `includeStepResults:false`): списки читаются компактно,
+   без многотысячных ответов. Смена настройки мода без окна — `update_mod_settings {"modId":"vesilya.lumenlisk",
+   "values":{"wildSpawnShare":0.025},"write":false}` (`write:false` — ничего не пишется в `Config`); применяется
+   часовой проверкой карты в течение 2500 тиков хода игры.
 
 **Ограничения этой машины** (RDP без GPU, Vulkan — Mesa lavapipe): движок 1.7 не выводит кадры на экран, поэтому
 `take_screenshot`, `get_ui_layout`, `click_ui_target` и `set_text_field` ждут кадр до таймаута — проверять только состояние
