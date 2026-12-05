@@ -158,15 +158,10 @@ public static class DebugActions_Lumenlisk
             Messages.Message("Select a spawned pawn first.", MessageTypeDefOf.RejectInput, false);
             return;
         }
-        Verb? verb = null;
-        List<Verb> verbs = shooter.verbTracker.AllVerbs;
-        for (int i = 0; i < verbs.Count && verb == null; i++)
-        {
-            if (verbs[i] is Verb_LaunchProjectile)
-            {
-                verb = verbs[i];
-            }
-        }
+        // Глаголы пешки лежат в разных списках: оружие, одежда с глаголами и собственные (импланты).
+        Verb? verb = FirstRangedVerb(shooter.equipment?.AllEquipmentVerbs)
+            ?? FirstRangedVerb(shooter.apparel?.AllApparelVerbs)
+            ?? FirstRangedVerb(shooter.verbTracker.AllVerbs);
         if (verb == null)
         {
             Messages.Message("The pawn has no ranged attack.", MessageTypeDefOf.RejectInput, false);
@@ -183,6 +178,22 @@ public static class DebugActions_Lumenlisk
         text.AppendLine(DescribeShot(shooter, verb, target, "with illumination"));
         shooter.health.RemoveHediff(hediff);
         Log.Message(text.ToString());
+    }
+
+    private static Verb? FirstRangedVerb(IEnumerable<Verb>? verbs)
+    {
+        if (verbs == null)
+        {
+            return null;
+        }
+        foreach (Verb candidate in verbs)
+        {
+            if (candidate is Verb_LaunchProjectile projectile)
+            {
+                return projectile;
+            }
+        }
+        return null;
     }
 
     private static string DescribeShot(Pawn shooter, Verb verb, IntVec3 target, string state)
