@@ -27,6 +27,8 @@ set "SOURCE=%~dp01.7\Assemblies"
 xcopy "%SOURCE%" "%DEST%\1.7\Assemblies\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Defs"
 xcopy "%SOURCE%" "%DEST%\Defs\" /e /i /h /k /y /r
+set "SOURCE=%~dp0Patches"
+xcopy "%SOURCE%" "%DEST%\Patches\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Languages"
 xcopy "%SOURCE%" "%DEST%\Languages\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Textures"

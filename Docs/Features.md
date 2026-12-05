@@ -8,7 +8,7 @@
 Условные обозначения:
 
 - сплошная стрелка — прямая ссылка на тип или вызов;
-- пунктирная — Harmony-патч, связь через дефы или вызов через reflection;
+- пунктирная — Harmony- или XML-патч, связь через дефы или вызов через reflection;
 - зелёным — точки входа мода, жёлтым — RimWorld, синим — способности и их эффекты.
 
 Оглавление: [Проект мода](#проект-мода) · [Точки входа и патчи](#точки-входа-и-патчи) ·
@@ -29,7 +29,7 @@ flowchart LR
     RW["RimWorld 1.6 и 1.7<br/>животные · способности · сетка света · ShotReport"]:::vanilla
 
     MOD -->|"только на компиляции:<br/>атрибуты патчей"| HARM
-    MOD -.->|"два Harmony-постфикса"| RW
+    MOD -.->|"два Harmony-постфикса и один XML-патч"| RW
     MOD -.->|"назначение черт детёнышам из кокона"| ATS
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
@@ -38,6 +38,8 @@ flowchart LR
 
 Все Harmony-патчи лежат в сборке мода; применяет их один статический конструктор —
 `System/Lumenlisk_HarmonyInit`. Класс мода `LumenliskMod` пуст: настроек у мода нет.
+Один XML-патч — `Patches/Lumenlisk_Patches.xml`: добавляет стату `MeleeHitChance` поле
+`postProcessStatFactors`, чтобы множители хедиффов умножали готовый шанс попадания в ближнем бою.
 Остальные точки входа — компоненты и действия режима разработчика.
 
 ```mermaid
@@ -58,11 +60,15 @@ flowchart LR
     subgraph RW["RimWorld"]
         TWC["ThingWithComps.InitializeComps"]:::vanilla
         SR["ShotReport.HitReportFor"]:::vanilla
+        MHC["StatDef MeleeHitChance"]:::vanilla
     end
+
+    PX["Patches/Lumenlisk_Patches.xml<br/>PatchOperationConditional"]:::entry
 
     PL -->|"добавляет CompGlower вещам из люмчешуи"| TWC
     PS -->|"озарение: множители погоды и дыма = 1"| SR
     DEFOF -.->|"Lumenlisk_Leather · Lumenlisk_Illuminated"| P
+    PX -.->|"postProcessStatFactors:<br/>Lumenlisk_MeleeHitChanceFactor"| MHC
     DEFOF -.-> COMP
     DEV -.->|"FormCocoon · ShiftHatchTick · Hatch"| COMP
 
@@ -94,7 +100,7 @@ flowchart LR
     D -->|"запоминает Instigator"| MEM
     MEM --> TREAT
     COCOON -->|"Destroy(Vanish) → WorldPawns.RemovePawn → Discard"| PAWN["Pawn"]:::vanilla
-    COCOON -->|"SetupHatchlings(вид, фракция, черты) → GenSpawn.Spawn"| CO["Cocoon/Building_LumenliskCocoon"]
+    COCOON -->|"SetupHatchlings(вид, черты) → GenSpawn.Spawn"| CO["Cocoon/Building_LumenliskCocoon"]
     COCOON -->|"сообщение CocoonFormed / CocoonFormedTamed"| MSG["Messages.Message"]:::vanilla
     COCOON -.->|"GetTraitDefs родителя"| ATS["System/AnimalTraitsCompat"]
 
@@ -108,7 +114,8 @@ flowchart LR
 кулдауном и хедиффами. Цели отбирает сама игра по радиусу `Ability_EffectRadius`. «Свет живучести»
 кладёт эффект только на зверя, а союзников вокруг освежает компонент этого хедиффа. Полезные
 эффекты вешаются на часть тела (`LumenliskBuffPart`), чтобы в карточке здоровья они не выглядели
-болезнью.
+болезнью. Шанс попадания эффекты умножают множителями готового шанса: статы точности игра считает
+из «очков» навыка через кривую, и множитель на самих статах почти ничего не меняет.
 
 ```mermaid
 flowchart LR
@@ -135,9 +142,15 @@ flowchart LR
     AURA -->|"AddHediff союзникам — IsAllyOf из CompAbilityEffect_Pulse"| H
     E -->|"дикая особь: кто враг — решает"| CL["Race/CompLumenlisk.TreatsAsEnemy"]
     BP["Abilities/LumenliskBuffPart<br/>глаз → мозг → туловище: часть тела для бафов"]
+    FACT["StatDef ShootingAccuracyFactor_<br/>Touch · Short · Medium · Long"]:::vanilla
+    MFACT["StatDef Lumenlisk_MeleeHitChanceFactor<br/>базовое значение 1"]
+    MHC["StatDef MeleeHitChance"]:::vanilla
     PS["Abilities/Patch_ShotReport"] -.->|"озарение игнорирует погоду и дым"| SR["ShotReport"]:::vanilla
     E -.->|"AddHediff(баф, часть)"| BP
     AURA -.->|"AddHediff(баф, часть)"| BP
+    H -.->|"statFactors: множители шанса попадания"| FACT
+    H -.->|"statFactors"| MFACT
+    MFACT -.->|"postProcessStatFactors"| MHC
 
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
     classDef ability fill:#e8f0fe,stroke:#4285f4,color:#174ea6;

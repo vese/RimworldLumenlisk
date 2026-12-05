@@ -10,8 +10,8 @@ namespace Lumenlisk;
 
 /// <summary>
 /// Инструменты режима разработчика, категория «Lumenlisk»: ускорить или закончить рост кокона,
-/// свернуть зверя в кокон мимо условий, применить способности без дрессировки и прочитать свет клетки
-/// или доступные зверю атаки.
+/// свернуть зверя в кокон мимо условий, применить способности без дрессировки, прочитать свет клетки,
+/// атаки зверя, шанс попадания и боевые статы.
 /// Версии «all cocoons…» действуют сразу на все коконы карты.
 /// </summary>
 public static class DebugActions_Lumenlisk
@@ -147,8 +147,12 @@ public static class DebugActions_Lumenlisk
         Log.Message(text.ToString());
     }
 
-    // Проверка «озарения» в стрельбе: шанс попадания выбранного стрелка по клетке под курсором —
-    // без эффекта и с ним. Так видно, что эффект снимает ровно штрафы дыма и погоды.
+    // Эффекты импульса на пешках: «дезориентирован» — врагам, «озарение» — союзникам.
+    private static readonly HediffDef[] PulseEffects = { Lumenlisk_DefOf.Lumenlisk_Disoriented, Lumenlisk_DefOf.Lumenlisk_Illuminated };
+
+    // Проверка эффектов в стрельбе: шанс попадания выбранного стрелка по клетке под курсором —
+    // без эффекта, с «озарением» и с «дезориентирован». Так видно, что «озарение» снимает ровно
+    // штрафы дыма и погоды, а «дезориентирован» режет шанс на 30 %.
     [DebugAction("Lumenlisk", "Lumenlisk: print shot report", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void PrintShotReport()
     {
@@ -170,13 +174,20 @@ public static class DebugActions_Lumenlisk
         IntVec3 target = UI.MouseCell();
         StringBuilder text = new StringBuilder();
         text.AppendLine($"[Lumenlisk] shot report: {shooter}, {verb.verbProps.label}, target {target}, distance {shooter.Position.DistanceTo(target):F1}");
-        text.AppendLine(DescribeShot(shooter, verb, target, "without illumination"));
-        BodyPartRecord? part = LumenliskBuffPart.For(shooter);
-        Hediff hediff = HediffMaker.MakeHediff(Lumenlisk_DefOf.Lumenlisk_Illuminated, shooter);
-        shooter.health.AddHediff(hediff, part);
-        text.AppendLine($"  buff is on: {(part != null ? part.Label : "whole body")}");
-        text.AppendLine(DescribeShot(shooter, verb, target, "with illumination"));
-        shooter.health.RemoveHediff(hediff);
+        WithoutHediffs(shooter, PulseEffects, delegate
+        {
+            BodyPartRecord? part = LumenliskBuffPart.For(shooter);
+            text.AppendLine($"  buff goes on: {(part != null ? part.Label : "whole body")}");
+            text.AppendLine(DescribeShot(shooter, verb, target, "without effects"));
+            WithHediff(shooter, Lumenlisk_DefOf.Lumenlisk_Illuminated, delegate
+            {
+                text.AppendLine(DescribeShot(shooter, verb, target, "with illumination"));
+            });
+            WithHediff(shooter, Lumenlisk_DefOf.Lumenlisk_Disoriented, delegate
+            {
+                text.AppendLine(DescribeShot(shooter, verb, target, "with disorientation"));
+            });
+        });
         Log.Message(text.ToString());
     }
 
@@ -201,6 +212,81 @@ public static class DebugActions_Lumenlisk
         ShotReport report = ShotReport.HitReportFor(shooter, verb, target);
         return $"  {state}: hit chance {report.AimOnTargetChance:P1}, weather x{Patch_ShotReport.FactorFromWeather(ref report):F2}, smoke x{Patch_ShotReport.FactorFromCoveringGas(ref report):F2}\n{report.GetTextReadout()}";
     }
+
+    // Как эффекты импульса меняют статы пешки: без эффекта, с «дезориентирован», с «озарением».
+    // Статы точности игра считает из «очков» навыка через кривую, поэтому эффект задан множителями
+    // готового шанса — и проверять надо итоговые числа.
+    [DebugAction("Lumenlisk", "Lumenlisk: print combat stats", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void PrintCombatStats(Pawn pawn)
+    {
+        StatDef[] stats =
+        {
+            StatDefOf.ShootingAccuracyFactor_Touch, StatDefOf.ShootingAccuracyFactor_Short,
+            StatDefOf.ShootingAccuracyFactor_Medium, StatDefOf.ShootingAccuracyFactor_Long,
+            StatDefOf.MeleeHitChance, StatDefOf.MoveSpeed
+        };
+        float[,] values = new float[PulseEffects.Length + 1, stats.Length];
+        WithoutHediffs(pawn, PulseEffects, delegate
+        {
+            for (int i = 0; i < stats.Length; i++)
+            {
+                values[0, i] = pawn.GetStatValue(stats[i]);
+            }
+            for (int j = 0; j < PulseEffects.Length; j++)
+            {
+                int row = j + 1;
+                WithHediff(pawn, PulseEffects[j], delegate
+                {
+                    for (int i = 0; i < stats.Length; i++)
+                    {
+                        values[row, i] = pawn.GetStatValue(stats[i]);
+                    }
+                });
+            }
+        });
+        StringBuilder text = new StringBuilder();
+        text.AppendLine($"[Lumenlisk] combat stats: {pawn}");
+        text.AppendLine($"  {"stat",-34} {"base",8} {"disoriented",13} {"illuminated",12}");
+        for (int i = 0; i < stats.Length; i++)
+        {
+            text.AppendLine($"  {stats[i].defName,-34} {values[0, i],8:F2} {values[1, i],13:F2} {values[2, i],12:F2}");
+        }
+        Log.Message(text.ToString());
+    }
+
+    // Выполняет действие без эффектов импульса: уже наложенные снимаются на время и возвращаются после,
+    // иначе множители сложились бы.
+    private static void WithoutHediffs(Pawn pawn, HediffDef[] hediffDefs, Action action)
+    {
+        Hediff?[] worn = new Hediff?[hediffDefs.Length];
+        for (int i = 0; i < hediffDefs.Length; i++)
+        {
+            worn[i] = pawn.health.hediffSet.GetFirstHediffOfDef(hediffDefs[i]);
+            if (worn[i] != null)
+            {
+                pawn.health.RemoveHediff(worn[i]);
+            }
+        }
+        action();
+        for (int i = 0; i < worn.Length; i++)
+        {
+            Hediff? hediff = worn[i];
+            if (hediff != null)
+            {
+                pawn.health.AddHediff(hediff, hediff.Part);
+            }
+        }
+    }
+
+    // Выполняет действие с эффектом, наложенным так же, как это делает импульс.
+    private static void WithHediff(Pawn pawn, HediffDef hediffDef, Action action)
+    {
+        Hediff hediff = HediffMaker.MakeHediff(hediffDef, pawn);
+        pawn.health.AddHediff(hediff, hediffDef.isBad ? null : LumenliskBuffPart.For(pawn));
+        action();
+        pawn.health.RemoveHediff(hediff);
+    }
+
 
     // Для проверки с Animal Traits System: выдаёт зверю случайную черту этого мода, чтобы увидеть
     // наследование черт через кокон.

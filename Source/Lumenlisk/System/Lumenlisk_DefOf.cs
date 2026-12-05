@@ -13,6 +13,7 @@ public static class Lumenlisk_DefOf
     public static ThingDef Filth_LumenliskFluid = null!;
     public static AbilityDef Lumenlisk_Disorientation = null!;
     public static AbilityDef Lumenlisk_VitalityLight = null!;
+    public static HediffDef Lumenlisk_Disoriented = null!;
     public static HediffDef Lumenlisk_Illuminated = null!;
     public static HediffDef Lumenlisk_VitalityGlow = null!;
     public static HediffDef Lumenlisk_Hatchling = null!;
@@ -27,4 +28,5 @@ public static class Lumenlisk_DefOf
     public static FleckDef Lumenlisk_MoteWarm = null!;
     public static FleckDef Lumenlisk_MoteGreen = null!;
     public static FleckDef Lumenlisk_CocoonSlime = null!;
+    public static StatDef Lumenlisk_MeleeHitChanceFactor = null!;
 }
