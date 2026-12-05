@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <HediffDef.Lumenlisk_Disoriented.label>дезориентирован</HediffDef.Lumenlisk_Disoriented.label>
-  <HediffDef.Lumenlisk_Disoriented.description>Оглушён импульсом люменлиска: точность и скорость снижены.</HediffDef.Lumenlisk_Disoriented.description>
-  <HediffDef.Lumenlisk_Echolocation.label>эхолокация</HediffDef.Lumenlisk_Echolocation.label>
-  <HediffDef.Lumenlisk_Echolocation.description>Ведётся импульсом люменлиска: точность повышена, дым и погода не мешают стрельбе.</HediffDef.Lumenlisk_Echolocation.description>
-  <HediffDef.Lumenlisk_Vitality.label>свет живучести</HediffDef.Lumenlisk_Vitality.label>
-  <HediffDef.Lumenlisk_Vitality.description>Окутан светом люменлиска: голод и усталость копятся медленнее.</HediffDef.Lumenlisk_Vitality.description>
-  <HediffDef.Lumenlisk_Hatchling.label>новорождённый</HediffDef.Lumenlisk_Hatchling.label>
-  <HediffDef.Lumenlisk_Hatchling.description>Только что из кокона: медленно двигается, медленно устаёт и слишком растерян, чтобы от кого-то убегать.</HediffDef.Lumenlisk_Hatchling.description>
+  <Lumenlisk_Disoriented.label>дезориентирован</Lumenlisk_Disoriented.label>
+  <Lumenlisk_Disoriented.description>Оглушён импульсом люменлиска: точность и скорость снижены.</Lumenlisk_Disoriented.description>
+  <Lumenlisk_Illuminated.label>озарение</Lumenlisk_Illuminated.label>
+  <Lumenlisk_Illuminated.description>Освещён импульсом люменлиска: несколько секунд всё видно отчётливо. Точность повышена, слепящий дым и погода не мешают стрельбе.</Lumenlisk_Illuminated.description>
+  <Lumenlisk_Vitality.label>свет живучести</Lumenlisk_Vitality.label>
+  <Lumenlisk_Vitality.description>Окутан светом люменлиска: голод и усталость копятся медленнее.</Lumenlisk_Vitality.description>
+  <Lumenlisk_VitalityGlow.label>излучает свет живучести</Lumenlisk_VitalityGlow.label>
+  <Lumenlisk_VitalityGlow.description>Люменлиск светится мягким светом: союзники рядом голодают и устают медленнее, а сам зверь светится ярче обычного.</Lumenlisk_VitalityGlow.description>
+  <Lumenlisk_Hatchling.label>новорождённый</Lumenlisk_Hatchling.label>
+  <Lumenlisk_Hatchling.description>Только что из кокона: ползает медленно, почти не спит и слишком растерян, чтобы от кого-то убегать.</Lumenlisk_Hatchling.description>
 </LanguageData>

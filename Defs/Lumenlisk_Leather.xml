@@ -4,7 +4,7 @@
   <ThingDef ParentName="LeatherBase">
     <defName>Lumenlisk_Leather</defName>
     <label>lumen hide</label>
-    <description>Tough, supple scales of a lumenlisk. The glowing veins survive tanning: items made from lumen hide give off a faint blue-green light.</description>
+    <description>Tough, supple scales of a lumenlisk. The glowing veins survive tanning: items made from lumen hide give off a blue-green light.</description>
     <graphicData>
       <color>(72,128,112)</color>
     </graphicData>

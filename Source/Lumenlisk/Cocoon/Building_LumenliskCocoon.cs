@@ -3,7 +3,6 @@ using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
-using Verse.AI;
 
 namespace Lumenlisk;
 
@@ -19,7 +18,23 @@ public class Building_LumenliskCocoon : Building
 
     private const float MinScale = 0.6f;
 
+    // Последние часы перед вылуплением отсчитываются сообщениями: 6, 5, 4 … 1.
+    private const int CountdownHours = 6;
+
+    private const int TicksPerHour = 2500;
+
+    private const int CountdownCheckIntervalTicks = 60;
+
     private int hatchTick;
+
+    // Час, о котором уже сообщено; до первого сообщения отсчёта не было.
+    private int announcedHour = CountdownHours + 1;
+
+    // Кого выпустить: вид и черты родителя (для Animal Traits System). Фракции у детёнышей нет
+    // никогда — их нужно приручить, а вид «одомашненный» приручается легко.
+    private PawnKindDef? hatchlingKind;
+
+    private List<HediffDef> parentTraits = new List<HediffDef>();
 
     private int graphicStep = -1;
 
@@ -31,6 +46,16 @@ public class Building_LumenliskCocoon : Building
     {
         base.ExposeData();
         Scribe_Values.Look(ref hatchTick, "hatchTick", 0);
+        Scribe_Values.Look(ref announcedHour, "announcedHour", CountdownHours + 1);
+        Scribe_Defs.Look(ref hatchlingKind, "hatchlingKind");
+        Scribe_Collections.Look(ref parentTraits, "parentTraits", LookMode.Def);
+    }
+
+    // Вызывается до спавна — из CompLumenlisk.FormCocoon.
+    public void SetupHatchlings(PawnKindDef kind, List<HediffDef> traits)
+    {
+        hatchlingKind = kind;
+        parentTraits = traits;
     }
 
     public override void SpawnSetup(Map map, bool respawningAfterLoad)
@@ -45,10 +70,37 @@ public class Building_LumenliskCocoon : Building
     protected override void Tick()
     {
         base.Tick();
-        if (hatchTick > 0 && Find.TickManager.TicksGame >= hatchTick)
+        if (hatchTick <= 0)
+        {
+            return;
+        }
+        int ticksGame = Find.TickManager.TicksGame;
+        if (ticksGame >= hatchTick)
         {
             Hatch();
+            return;
         }
+        if (this.IsHashIntervalTick(CountdownCheckIntervalTicks))
+        {
+            UpdateCountdown(ticksGame);
+        }
+    }
+
+    private void UpdateCountdown(int ticksGame)
+    {
+        int hoursLeft = Mathf.CeilToInt((hatchTick - ticksGame) / (float)TicksPerHour);
+        if (hoursLeft > CountdownHours)
+        {
+            // Срок сдвинули назад (режим разработчика) — отсчёт начнётся заново.
+            announcedHour = CountdownHours + 1;
+            return;
+        }
+        if (hoursLeft < 1 || hoursLeft >= announcedHour)
+        {
+            return;
+        }
+        announcedHour = hoursLeft;
+        Map.GetComponent<LumenliskCocoonTracker>().Announce(this, hoursLeft);
     }
 
     public override string GetInspectString()
@@ -77,10 +129,11 @@ public class Building_LumenliskCocoon : Building
     {
         try
         {
-            FilthMaker.TryMakeFilth(Position, Map, ThingDefOf.Filth_AmnioticFluid);
-
-            PawnGenerationRequest request = new PawnGenerationRequest(Lumenlisk_DefOf.Lumenlisk.race.AnyPawnKind, null, PawnGenerationContext.NonPlayer, Map.Tile, forceGenerateNewPawn: true, developmentalStages: DevelopmentalStage.Newborn);
+            // Коконы из старых сейвов не помнят родителя — из них выходят дикие звери, как раньше.
+            // Без фракции: детёнышей нужно приручить, а вид «одомашненный» приручается легко.
+            PawnGenerationRequest request = new PawnGenerationRequest(hatchlingKind ?? Lumenlisk_DefOf.Lumenlisk.race.AnyPawnKind, null, PawnGenerationContext.NonPlayer, Map.Tile, forceGenerateNewPawn: true, developmentalStages: DevelopmentalStage.Newborn);
             Pawn? firstHatchling = null;
+            List<Pawn> hatchlings = new List<Pawn>();
             for (int i = 0; i < HatchlingCount; i++)
             {
                 Pawn pawn = PawnGenerator.GeneratePawn(request);
@@ -91,9 +144,15 @@ public class Building_LumenliskCocoon : Building
                 }
                 pawn.health.AddHediff(HediffMaker.MakeHediff(Lumenlisk_DefOf.Lumenlisk_Hatchling, pawn));
                 firstHatchling ??= pawn;
+                hatchlings.Add(pawn);
+            }
+            for (int j = 0; j < hatchlings.Count; j++)
+            {
+                AnimalTraitsCompat.AssignTraits(hatchlings[j], parentTraits);
             }
 
-            Map.flecks.CreateFleck(FleckMaker.GetDataStatic(DrawPos, Map, Lumenlisk_DefOf.Lumenlisk_PulseRing, 1.2f));
+            FilthMaker.TryMakeFilth(Position, Map, Lumenlisk_DefOf.Filth_LumenliskFluid, 1);
+            LumenliskEffects.CocoonHatched(this);
             TaggedString text = LumenliskKeys.CocoonHatched.Translate();
             if (firstHatchling != null)
             {
@@ -109,6 +168,23 @@ public class Building_LumenliskCocoon : Building
             // Разорванный кокон исчезает, ничего не оставляя.
             Destroy(DestroyMode.Vanish);
         }
+    }
+
+    // Убит уроном или огнём: сообщение, эффекты и грязь. Вызывается, пока кокон ещё на карте.
+    public override void Destroy(DestroyMode mode = DestroyMode.Vanish)
+    {
+        if (mode == DestroyMode.KillFinalize && Spawned)
+        {
+            LumenliskEffects.CocoonDestroyed(this);
+            Messages.Message(LumenliskKeys.CocoonDestroyed.Translate().CapitalizeFirst(), new TargetInfo(Position, Map), MessageTypeDefOf.NegativeEvent);
+        }
+        base.Destroy(mode);
+    }
+
+    // Сдвигает срок вылупления — для действий режима разработчика.
+    public void ShiftHatchTick(int deltaTicks)
+    {
+        hatchTick = Mathf.Max(Find.TickManager.TicksGame + 1, hatchTick + deltaTicks);
     }
 
     private Graphic GraphicForGrowth()

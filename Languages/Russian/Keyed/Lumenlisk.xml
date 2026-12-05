@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <Lumenlisk.CocoonFormed>Сытый дикий {0} закрылся в коконе.</Lumenlisk.CocoonFormed>
+  <Lumenlisk.CocoonFormed>Сытый {0} закрылся в коконе.</Lumenlisk.CocoonFormed>
+  <Lumenlisk.CocoonFormedTamed>{0} свернулся в коконе.</Lumenlisk.CocoonFormedTamed>
   <Lumenlisk.CocoonHatchesIn>Вылупление через {0}.</Lumenlisk.CocoonHatchesIn>
   <Lumenlisk.CocoonHatched>Кокон люменлиска лопнул: наружу выбираются два детёныша.</Lumenlisk.CocoonHatched>
+  <Lumenlisk.CocoonDestroyed>Кокон люменлиска погиб.</Lumenlisk.CocoonDestroyed>
+  <Lumenlisk.CocoonCountdown>Кокон люменлиска лопнет через {0}.</Lumenlisk.CocoonCountdown>
+  <Lumenlisk.CocoonCountdownMany>Коконы люменлисков лопнут через {0}.</Lumenlisk.CocoonCountdownMany>
+  <Lumenlisk.CommandFormCocoon>Свернуться в кокон</Lumenlisk.CommandFormCocoon>
+  <Lumenlisk.CommandFormCocoonDesc>{0} растворится в коконе, его дрессировка будет потеряна. Через три дня из кокона вылупятся два одомашненных детёныша — без хозяина, зато их легко приручить.\n\nНужен взрослый зверь с сытостью выше 30% и свободной клеткой рядом.</Lumenlisk.CommandFormCocoonDesc>
+  <Lumenlisk.CommandFormCocoonConfirm>{0} растворится в коконе, и его дрессировка будет потеряна. Продолжить?</Lumenlisk.CommandFormCocoonConfirm>
+  <Lumenlisk.CommandFormCocoonNotAdult>Свернуться в кокон может только взрослый люменлиск.</Lumenlisk.CommandFormCocoonNotAdult>
+  <Lumenlisk.CommandFormCocoonHungry>Слишком голоден: нужна сытость выше 30%.</Lumenlisk.CommandFormCocoonHungry>
+  <Lumenlisk.CommandFormCocoonCellBlocked>Рядом нет места: возле зверя нужна свободная клетка без зданий.</Lumenlisk.CommandFormCocoonCellBlocked>
 </LanguageData>

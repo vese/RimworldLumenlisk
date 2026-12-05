@@ -166,6 +166,105 @@ export class Canvas
         }
     }
 
+    // Уменьшение в целое число раз: блок factor×factor усредняется с весом альфы, чтобы края не темнели.
+    downsample(factor)
+    {
+        if (factor === 1)
+        {
+            return this;
+        }
+        const result = new Canvas(this.width / factor, this.height / factor);
+        for (let y = 0; y < result.height; y++)
+        {
+            for (let x = 0; x < result.width; x++)
+            {
+                let r = 0, g = 0, b = 0, a = 0;
+                for (let dy = 0; dy < factor; dy++)
+                {
+                    for (let dx = 0; dx < factor; dx++)
+                    {
+                        const i = ((y * factor + dy) * this.width + x * factor + dx) * 4;
+                        const alpha = this.data[i + 3];
+                        r += this.data[i] * alpha;
+                        g += this.data[i + 1] * alpha;
+                        b += this.data[i + 2] * alpha;
+                        a += alpha;
+                    }
+                }
+                const o = (y * result.width + x) * 4;
+                if (a > 0)
+                {
+                    result.data[o] = Math.round(r / a);
+                    result.data[o + 1] = Math.round(g / a);
+                    result.data[o + 2] = Math.round(b / a);
+                    result.data[o + 3] = Math.round(a / (factor * factor));
+                }
+            }
+        }
+        return result;
+    }
+
+    // Мягкая обводка толщиной в пиксель вокруг непрозрачных пикселей: плотность соседей задаёт альфу.
+    outlineSmooth(color, minAlpha = 96)
+    {
+        const copy = new Uint8Array(this.data);
+        const alphaAt = (x, y) => (x < 0 || y < 0 || x >= this.width || y >= this.height ? 0 : copy[(y * this.width + x) * 4 + 3]);
+        for (let y = 0; y < this.height; y++)
+        {
+            for (let x = 0; x < this.width; x++)
+            {
+                if (alphaAt(x, y) >= minAlpha / 2)
+                {
+                    continue;
+                }
+                let straight = 0, diagonal = 0;
+                for (let dy = -1; dy <= 1; dy++)
+                {
+                    for (let dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx === 0 && dy === 0) continue;
+                        if (alphaAt(x + dx, y + dy) >= minAlpha) (dx === 0 || dy === 0 ? straight++ : diagonal++);
+                    }
+                }
+                if (straight + diagonal >= 2 || straight >= 1)
+                {
+                    this.set(x, y, [color[0], color[1], color[2], straight >= 1 ? 255 : 170]);
+                }
+            }
+        }
+    }
+
+    // Точка со свечением: яркая сердцевина и мягкий ореол, складывается с тем, что уже нарисовано.
+    glowDot(x, y, radius, core, halo)
+    {
+        const reach = radius * 3;
+        for (let py = Math.floor(y - reach); py <= Math.ceil(y + reach); py++)
+        {
+            for (let px = Math.floor(x - reach); px <= Math.ceil(x + reach); px++)
+            {
+                const d = Math.hypot(px + 0.5 - x, py + 0.5 - y);
+                if (d > reach) continue;
+                const coreT = Math.max(0, 1 - d / radius);
+                const haloT = Math.max(0, 1 - d / reach);
+                this.set(px, py, [halo[0], halo[1], halo[2], Math.round(halo[3] * haloT * haloT)]);
+                if (coreT > 0) this.set(px, py, [core[0], core[1], core[2], Math.round(255 * Math.min(1, coreT * 1.6))]);
+            }
+        }
+    }
+
+    // Копирует другой холст поверх (с учётом альфы), смещая на (dx, dy).
+    blit(source, dx, dy)
+    {
+        for (let y = 0; y < source.height; y++)
+        {
+            for (let x = 0; x < source.width; x++)
+            {
+                const i = (y * source.width + x) * 4;
+                if (source.data[i + 3] > 0) this.set(x + dx, y + dy, [...source.data.slice(i, i + 4)]);
+            }
+        }
+    }
+
     toPNG()
     {
         const rowLength = this.width * 4 + 1;

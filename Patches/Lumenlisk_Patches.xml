@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!-- Шанс попадания в ближнем бою игра считает из «очков» навыка через кривую, и множитель
+       statFactors хедиффа умножает эти очки — почти не меняя шанс. Своё поле postProcessStatFactors
+       умножает уже готовый шанс: так в Biotech устроен ShootingAccuracyChildFactor.
+       Если другой мод уже добавил MeleeHitChance поле postProcessStatFactors, стат
+       дописывается в него, иначе поле создаётся — двух одинаковых полей в дефе быть не должно. -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/StatDef[defName="MeleeHitChance"]/postProcessStatFactors</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/StatDef[defName="MeleeHitChance"]/postProcessStatFactors</xpath>
+      <value>
+        <li>Lumenlisk_MeleeHitChanceFactor</li>
+      </value>
+    </match>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>Defs/StatDef[defName="MeleeHitChance"]</xpath>
+      <value>
+        <postProcessStatFactors>
+          <li>Lumenlisk_MeleeHitChanceFactor</li>
+        </postProcessStatFactors>
+      </value>
+    </nomatch>
+  </Operation>
+
+</Patch>
