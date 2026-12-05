@@ -168,6 +168,20 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    без многотысячных ответов. Смена настройки мода без окна — `update_mod_settings {"modId":"vesilya.lumenlisk",
    "values":{"wildSpawnShare":0.025},"write":false}` (`write:false` — ничего не пишется в `Config`); применяется
    часовой проверкой карты в течение 2500 тиков хода игры.
+9. Ограничения и приёмы `run_lua` (подмножество v1): параметр исходника — `luaSource`; определений функций нет,
+   циклы — только `for … in ipairs(…)`, `local x = rb.call(…)` не принимается — вызовы отдельными операторами,
+   а результат читать прямым вызовом инструмента. Состояние дефов без кадров читается отладочными таблицами:
+   `execute_debug_action {"path":"OutputsAnimal Special Trainables"}` печатает таблицу в лог — текст приходит
+   в `effects.logs` ответа. Состояние обучения пешки мост не отдаёт: `save_game`, затем читать `.rws` — это обычный
+   XML в UTF-8 с BOM; id пешки в сейве без `Thing_` (`Lumenlisk44118`), обучение — `DefMap` списками `<vals>`
+   в порядке `DefDatabase<TrainableDef>` (с Odyssey: 5 навылов Core, 9 Odyssey, дальше моды). «T: Train Animal»
+   завершает только уже заказанные навыки — доступность навыка так не проверить.
+10. **Игра сбросила моды.** Если в `Player.log` есть `Could not load type 'HarmonyLib.HarmonyPatch'` и следом
+   `Resetting mods config`, в этом запуске не инициализировался Steam API (`SteamAPI.Init() failed` в первых строках
+   лога). Workshop-моды игра перечисляет через Steam (`ModLister.RebuildModList` → `WorkshopItems.AllSubscribedItems`),
+   поэтому пропадают Harmony и RimBridge, а после сбоя игра перезаписывает `ModsConfig.xml` официальными модами.
+   Файлы тут ни при чём: вернуть конфиг из резервной копии и запустить снова; прямой запуск `RimWorld.exe`
+   проходит через те же шаги.
 
 **Ограничения этой машины** (RDP без GPU, Vulkan — Mesa lavapipe): движок 1.7 не выводит кадры на экран, поэтому
 `take_screenshot`, `get_ui_layout`, `click_ui_target` и `set_text_field` ждут кадр до таймаута — проверять только состояние
@@ -295,6 +309,11 @@ language Russian has N errors` — 9, все в самом переводе по
   (компоненты, кулдаун, заряды) и `CanApplyOn`. Площадь: `def.HasAreaOfEffect && def.canUseAoeToGetTargets`.
 - **Обучение без патчей**: `race.trainableTags` (элемент равен `defName` навыка), `race.untrainableTags`
   (`Combat`, `Help`, `Work` прячут «Атаковать», «Спасать», «Перевозить»), `race.trainability`.
+  Особая дрессировка — тоже без патчей: `TrainableDef.specialTrainable` убирает у навыка колонку таблицы
+  животных (`PawnColumnDefGenerator` обходит такие навыки), а `race.specialTrainables` перечисляет, какие
+  особые навыки разрешены виду. Столбец «Особая дрессировка» и галочка в нём — ванильные, только с Odyssey;
+  галочка одна на зверя и заказывает все перечисленные навыки сразу. Без Odyssey столбца нет, навыки
+  обучаются из карточки зверя (`TrainingCardUtility` рисует строку каждому видимому навыку).
 - **Хедиффы**: только `HediffStage.hungerRateFactor`; `HediffCompProperties_Disappears.ticksToDisappear` — public.
   Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`, множителями: `statFactors` — множители,
   `statOffsets` — слагаемые (`StatWorker.cs`: `num *= GetStatFactorForSeverity`, `num += GetStatOffsetForSeverity`).
@@ -407,9 +426,12 @@ language Russian has N errors` — 9, все в самом переводе по
   класса, и `Scribe_Collections.Look(..., LookMode.Deep, pawn)` ищет конструктор по нему. Без конструктора
   после загрузки способности теряются, а пешка бросает исключение на каждом тике (сортировка по `def` в
   `Pawn_AbilityTracker.AllAbilitiesForReading`). Так же устроены ванильные `Psycast` и `Ability_RandomEffect`.
-- **Запись, зависимая от DLC, в дефе мода** — атрибут `MayRequire="Ludeon.RimWorld.Odyssey"` на узле списка
-  (так же в ванили сделаны погода и растения биомов): `DirectXmlToObject` пропускает элемент, когда мод не активен.
-  Так в `wildBiomes` добавлены луга, светящийся лес и лавовые поля — без Odyssey ссылок на несуществующие биомы нет.
+- **Запись, зависимая от DLC, в дефе мода** — атрибут `MayRequire="Ludeon.RimWorld.Odyssey"` на элементе
+  списка (так же в ванили сделаны погода и растения биомов). Для списков объектов — `wildBiomes` с его
+  `AnimalBiomeRecord` — загрузчик пропускает элемент, когда мод не активен: без Odyssey ссылок на несуществующие
+  биомы нет. Для списков ссылок на дефы — например, `race/specialTrainables` — условие только глушит ошибку
+  отсутствующего дефа (`DirectXmlCrossRefLoader.WantedRefForList`: `FailMode.Silent`), а существующий деф попадает
+  в список в любой конфигурации: у трумбо `ThrumboRoar` без Odyssey просто нет, а свои дефы мода есть всегда.
 - **Возраст пешки без явного диапазона** — `Rand.ByCurve(DefaultAgeGenerationCurve) × lifeExpectancy`, кривая
   идёт до 1,25 продолжительности жизни; `PawnKindDef.maxGenerationAge` ограничивает сверху
   (`PawnGenerator.GenerateRandomAge`). Смерти от старости у животных в ванили нет.

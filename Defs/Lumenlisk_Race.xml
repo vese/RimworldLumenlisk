@@ -64,6 +64,14 @@
         <li>Help</li>
         <li>Work</li>
       </untrainableTags>
+      <!-- Особая дрессировка: список разрешает зверю «особые» навыки (specialTrainable в Lumenlisk_Trainables.xml)
+           и убирает у них колонки таблицы животных — одна галочка в общем столбце, как «Рев трумбо» у трумбо.
+           Игра сверяется со списком только при активном Odyssey. MayRequire не нужен: это список ссылок
+           на дефы, и условие на элементе лишь глушит ошибку отсутствующего дефа. -->
+      <specialTrainables>
+        <li>Lumenlisk_Disorientation</li>
+        <li>Lumenlisk_VitalityLight</li>
+      </specialTrainables>
       <!-- Размножение идёт коконом, а не беременностью. Ноль прячет строку «Срок беременности» в карточке;
            удалить строку нельзя — раса из плоти без срока даёт ошибку конфигурации. -->
       <gestationPeriodDays>0</gestationPeriodDays>
