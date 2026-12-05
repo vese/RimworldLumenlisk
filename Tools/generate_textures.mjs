@@ -1,225 +1,343 @@
-// Генератор временных спрайтов мода (плейсхолдеры до художественных текстур).
+// Генератор спрайтов мода: безногая светящаяся ящерица в трёх ракурсах (два вида и иссохшая туша),
+// кокон, иконки способностей и гизмо, текстуры для флеков. Промпты нейросетей не используются.
 // Запуск: node Tools/generate_textures.mjs — пишет PNG в Textures/ относительно корня репозитория.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Canvas, mix, seededRandom } from "./png.mjs";
+import { Canvas, mix } from "./png.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const PALETTES = {
-    normal: {
-        top: "#44885a",
-        body: "#2f5c3c",
-        bottom: "#1e3a27",
-        belly: "#6aa87c",
-        down: "#b7cdb9",
-        far: "#1a3322",
-        plate: "#9fd6cc",
-        vein: "#74e9ff",
+    wild: {
+        top: "#3f8a5c",
+        body: "#2f6a45",
+        bottom: "#1f452d",
+        belly: "#82c494",
+        hi: "#74c48f",
+        vein: "#8df0ff",
         glow: "#48c4f0",
+        plate: "#c8f6ee",
         outline: "#0c1710",
     },
+    // Одомашненный вид светлее и голубее, прожилки ярче.
+    domestic: {
+        top: "#3f9a96",
+        body: "#2f7a74",
+        bottom: "#1f5652",
+        belly: "#b0e9dc",
+        hi: "#7fe0d2",
+        vein: "#a6fff0",
+        glow: "#40f0cf",
+        plate: "#f0fffb",
+        outline: "#0a1a18",
+    },
     dessicated: {
-        top: "#adad98",
-        body: "#8f8f7b",
-        bottom: "#6a6a5d",
-        belly: "#bdbda7",
-        down: "#d2cebd",
-        far: "#5a5a4e",
-        plate: "#dedecb",
-        vein: "#8f8f7b",
-        glow: "#8f8f7b",
-        outline: "#2c2c24",
+        top: "#a8a896",
+        body: "#8f8f7c",
+        bottom: "#6d6d5e",
+        belly: "#c2c2ab",
+        hi: "#b6b6a2",
+        vein: "#7d7d6c",
+        glow: "#7d7d6c",
+        plate: "#d8d8c6",
+        outline: "#2a2a22",
+    },
+    domesticDessicated: {
+        top: "#a3aaa2",
+        body: "#89928a",
+        bottom: "#676f68",
+        belly: "#bcc6bd",
+        hi: "#b2bcb3",
+        vein: "#747d76",
+        glow: "#747d76",
+        plate: "#d4ddd6",
+        outline: "#252d28",
     },
 };
 
-// Чешуя: вертикальный градиент сверху вниз, снизу светлее (брюхо), плюс рябь.
-function scaleColor(palette, cx, cy, ry)
+// Спрайт зверя рисуется в сетке 64×64 на холсте в 4 раза крупнее, затем уменьшается до 128×128 —
+// так края получаются сглаженными без отдельных антиалиасинг-проходов.
+const GRID = 64;
+const SUPERSAMPLE = 4;
+const SPRITE = GRID * 2;
+
+const rgb = (hex) => Canvas.color(hex).slice(0, 3);
+const clamp01 = (value) => Math.max(0, Math.min(1, value));
+
+// Сглаженная кривая по опорным точкам (Catmull-Rom) — линия хребта от кончика хвоста к шее.
+function sampleSpine(points, count = 240)
 {
-    const top = Canvas.color(palette.top).slice(0, 3);
-    const body = Canvas.color(palette.body).slice(0, 3);
-    const bottom = Canvas.color(palette.bottom).slice(0, 3);
-    const belly = Canvas.color(palette.belly).slice(0, 3);
-    return (x, y) =>
+    const out = [];
+    const last = points.length - 1;
+    for (let i = 0; i < count; i++)
     {
-        const t = Math.max(0, Math.min(1, (y + 0.5 - (cy - ry)) / (2 * ry)));
-        let rgb = t < 0.4 ? mix(top, body, t / 0.4) : mix(body, bottom, (t - 0.4) / 0.6);
-        if (t > 0.78)
-        {
-            rgb = mix(rgb, belly, ((t - 0.78) / 0.22) * 0.6);
-        }
-        const ripple = (Math.sin(x * 1.9) + Math.cos(y * 2.9 + x * 0.5)) * 5;
-        return [rgb[0] + ripple, rgb[1] + ripple, rgb[2] + ripple, 255];
-    };
+        const u = (i / (count - 1)) * last;
+        const k = Math.min(last - 1, Math.floor(u));
+        const f = u - k;
+        const p0 = points[Math.max(0, k - 1)], p1 = points[k], p2 = points[k + 1], p3 = points[Math.min(last, k + 2)];
+        out.push([0, 1].map((c) => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * f
+            + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * f * f
+            + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * f * f * f)));
+    }
+    return out;
 }
 
-// Прожилки вдоль отрезка: точки через шаг и слабое свечение вокруг них.
-function drawVeins(canvas, [x0, y0], [x1, y1], palette, spacing, radius)
+// Радиус тела в точке t: кусочно-линейная интерполяция по опорным точкам [t, радиус].
+function radiusAt(keys, t)
 {
-    const vein = Canvas.color(palette.vein);
-    const glow = Canvas.color(palette.glow, 80);
-    const count = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / spacing));
-    for (let k = 0; k <= count; k++)
+    for (let i = 1; i < keys.length; i++)
     {
-        const t = k / count;
-        const x = x0 + (x1 - x0) * t;
-        const y = y0 + (y1 - y0) * t;
-        canvas.fillEllipse(x, y, radius * 2.3, radius * 2.3, glow);
-        canvas.fillEllipse(x, y, radius, radius, vein);
+        if (t <= keys[i][0])
+        {
+            const [t0, r0] = keys[i - 1], [t1, r1] = keys[i];
+            return r0 + (r1 - r0) * ((t - t0) / (t1 - t0));
+        }
+    }
+    return keys[keys.length - 1][1];
+}
+
+// Тело-«труба» вокруг хребта: для каждого пикселя ищется ближайшая точка кривой; цвет задаёт
+// callback(t, s, x, y), где s — смещение от хребта в долях радиуса со знаком (−1…1).
+function paintTube(canvas, s, spine, radiusKeys, colorAt)
+{
+    const samples = sampleSpine(spine).map(([x, y]) => [x * s, y * s]);
+    const n = samples.length;
+    const step = 4;
+    for (let py = 0; py < canvas.height; py++)
+    {
+        for (let px = 0; px < canvas.width; px++)
+        {
+            const x = px + 0.5, y = py + 0.5;
+            let best = 0, bestD = Infinity;
+            for (let i = 0; i < n; i += step)
+            {
+                const d = (samples[i][0] - x) ** 2 + (samples[i][1] - y) ** 2;
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = i;
+                }
+            }
+            for (let i = Math.max(0, best - step); i <= Math.min(n - 1, best + step); i++)
+            {
+                const d = (samples[i][0] - x) ** 2 + (samples[i][1] - y) ** 2;
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = i;
+                }
+            }
+            const t = best / (n - 1);
+            const r = radiusAt(radiusKeys, t) * s;
+            if (bestD > r * r)
+            {
+                continue;
+            }
+            const a = samples[Math.max(0, best - 1)], b = samples[Math.min(n - 1, best + 1)];
+            const tx = b[0] - a[0], ty = b[1] - a[1];
+            const len = Math.hypot(tx, ty) || 1;
+            const offset = ((x - samples[best][0]) * (-ty / len) + (y - samples[best][1]) * (tx / len)) / r;
+            canvas.set(px, py, colorAt(t, offset, x / s, y / s));
+        }
     }
 }
 
-// Профиль, морда вправо.
-function drawEast(canvas, ox, oy, s, palette, random)
+// Чешуя: тёмные поперечные полосы, блик и светлое брюхо. Для профиля s > 0 — брюхо, для видов
+// спереди и сзади s — смещение влево/вправо от хребта, блик идёт по центру спины.
+function scaleShading(p, profile)
 {
-    const b = makeBrush(canvas, ox, oy, s, palette);
-    const body = b.color("body");
-    const far = b.color("far");
-    const scale = scaleColor(palette, ...b.at(29, 35), 5.6 * s);
-    const head = scaleColor(palette, ...b.at(46.5, 29.5), 3.6 * s);
-
-    b.chain([[17.5, 35], [11, 32.5], [6, 32.5], [3, 34.5]], 1.9, 1.3, body);
-    b.ellipse(3.2, 34.8, 1.8, 1.1, body);
-
-    b.capsule([17, 38.5], [17, 43], 2.4, far);
-    b.capsule([35.5, 38], [35.5, 42.5], 2.4, far);
-
-    b.ellipse(29, 35, 12.5, 5.6, scale);
-
-    b.leg(22.5, 39, 5.5, 2.6, scale);
-    b.leg(40, 38.5, 5.5, 2.6, scale);
-
-    b.capsule([38.5, 33.5], [43, 30.5], 4.6, scale);
-    b.ellipse(46.5, 29.5, 5, 3.6, head);
-    b.polygon([[48.5, 27.2], [53.5, 29.8], [48.5, 31.8]], head);
-
-    b.down([36.5, 35.6], [42, 33.4], random, 6);
-
-    b.plate(46.2, 28.3, 0.9, 1.2);
-    b.mouth([49, 31.3], [52.2, 31.5]);
-
-    b.veins([20.5, 30.5], [38.5, 30.2], 2.6, 0.75);
-    b.veins([9, 31.9], [14, 32.4], 2.4, 0.6);
-}
-
-// Вид сзади: голова вверху, хвост к зрителю.
-function drawNorth(canvas, ox, oy, s, palette, random)
-{
-    const b = makeBrush(canvas, ox, oy, s, palette);
-    const body = b.color("body");
-    const far = b.color("far");
-    const scale = scaleColor(palette, ...b.at(32, 34), 10.5 * s);
-
-    b.chain([[32, 43.5], [33.5, 50], [31, 55.5], [32.5, 59]], 1.9, 1.3, body);
-    b.ellipse(32.7, 59.3, 1.7, 1, body);
-
-    b.capsule([24, 25], [22.5, 29], 2.4, far);
-    b.capsule([40, 25], [41.5, 29], 2.4, far);
-
-    b.ellipse(32, 34, 8, 10.5, scale);
-
-    b.leg(23.5, 37, 5.5, 2.8, scale);
-    b.leg(40.5, 37, 5.5, 2.8, scale);
-
-    b.capsule([32, 24.5], [32, 21], 5.2, scale);
-    b.ellipse(32, 18, 4.8, 4.4, scaleColor(palette, ...b.at(32, 18), 4.4 * s));
-
-    b.down([27.5, 23.4], [36.5, 23.4], random, 7);
-
-    b.plate(28.7, 17.6, 0.9, 1.2);
-    b.plate(35.3, 17.6, 0.9, 1.2);
-
-    b.veins([32, 23.5], [32, 42], 2.6, 0.75);
-}
-
-// Вид спереди: голова крупнее, тело за ней.
-function drawSouth(canvas, ox, oy, s, palette, random)
-{
-    const b = makeBrush(canvas, ox, oy, s, palette);
-    const body = b.color("body");
-    const far = b.color("far");
-    const scale = scaleColor(palette, ...b.at(32, 36), 7.5 * s);
-    const head = scaleColor(palette, ...b.at(32, 25), 4.6 * s);
-
-    b.chain([[37, 41], [43, 43.5], [48, 41]], 1.9, 1.3, body);
-    b.ellipse(48.3, 40.7, 1.8, 1.1, body);
-
-    b.capsule([25, 38.5], [25, 43.5], 2.4, far);
-    b.capsule([39, 38.5], [39, 43.5], 2.4, far);
-
-    b.ellipse(32, 36, 8, 7.5, scale);
-
-    b.leg(26, 37, 5.5, 2.6, scale);
-    b.leg(38, 37, 5.5, 2.6, scale);
-
-    b.capsule([32, 31.5], [32, 29.5], 5.6, scale);
-    b.ellipse(32, 25, 5.2, 4.6, head);
-    b.polygon([[28.8, 27.5], [35.2, 27.5], [32, 30.5]], head);
-
-    b.down([26.5, 30.2], [37.5, 30.2], random, 9);
-
-    b.plate(29.2, 24.6, 0.9, 1.2);
-    b.plate(34.8, 24.6, 0.9, 1.2);
-    b.mouth([30.8, 28.6], [33.2, 28.6]);
-
-    b.veins([25.2, 34.2], [26.8, 33], 2.2, 0.65);
-    b.veins([37.2, 33], [38.8, 34.2], 2.2, 0.65);
-}
-
-// Все звери рисуются в базовой сетке 64×64; кисть переносит её в масштаб и сдвиг холста.
-function makeBrush(canvas, ox, oy, s, palette)
-{
-    const color = (name) => Canvas.color(palette[name]);
-    const asColorAt = (value) => (value instanceof Function ? value : () => value);
-    const at = (x, y) => [ox + x * s, oy + y * s];
-    const capsule = (a, b, w, value) => canvas.fillCapsule(...at(...a), ...at(...b), w * s, null, asColorAt(value));
-    const ellipse = (x, y, rx, ry, value) => canvas.fillEllipse(...at(x, y), rx * s, ry * s, null, asColorAt(value));
-    const api = {
-        at,
-        color,
-        capsule,
-        ellipse,
-        // Ломаная из сужающихся сегментов — хвост.
-        chain: (points, w0, w1, value) =>
+    const top = rgb(p.top), body = rgb(p.body), bottom = rgb(p.bottom), belly = rgb(p.belly), hi = rgb(p.hi);
+    return (t, s, x, y) =>
+    {
+        // Редкие неровные тёмные полосы — узор чешуи, а не кольца сегментов.
+        const bands = clamp01((Math.sin(t * Math.PI * 9 + 0.8 + Math.sin(t * 9) * 0.7) - 0.35) / 0.65);
+        let color;
+        if (profile)
         {
-            for (let i = 0; i < points.length - 1; i++)
+            const u = (s + 1) / 2;
+            color = u < 0.3 ? mix(top, body, u / 0.3) : mix(body, bottom, (u - 0.3) / 0.7);
+            if (u > 0.7)
             {
-                capsule(points[i], points[i + 1], w0 + (w1 - w0) * (i / (points.length - 2)), value);
+                color = mix(color, belly, ((u - 0.7) / 0.3) * 0.8);
             }
-        },
-        polygon: (points, colorAt) => canvas.fillPolygon(points.map((p) => at(...p)), null, colorAt),
-        // Лапа с лапкой.
-        leg: (x, y, length, w, colorAt) =>
-        {
-            capsule([x, y], [x, y + length], w, colorAt);
-            ellipse(x, y + length + 0.5, 1.7, 0.9, color("bottom"));
-        },
-        // Ромб — вибрационная пластина вместо глаза.
-        plate: (x, y, w, h) => api.polygon([[x, y - h], [x + w, y], [x, y + h], [x - w, y]], () => color("plate")),
-        mouth: (a, b, width = 0.5) => capsule(a, b, width, color("outline")),
-        // Пух: редкие светлые штрихи вдоль линии.
-        down: (a, b, random, count) =>
-        {
-            const [ax, ay] = at(...a);
-            const [bx, by] = at(...b);
-            for (let k = 0; k < count; k++)
+            color = mix(color, hi, Math.exp(-(((s + 0.45) / 0.2) ** 2)) * 0.35);
+            if (u < 0.65)
             {
-                const t = (k + random() * 0.6) / count;
-                canvas.fillEllipse(ax + (bx - ax) * t, ay + (by - ay) * t + random() * 0.8 * s, 0.7 * s, 0.55 * s, Canvas.color(palette.down, 190));
+                color = color.map((channel) => channel * (1 - 0.16 * bands * (1 - u / 0.65)));
             }
-        },
-        veins: (a, b, spacing, radius) => drawVeins(canvas, at(...a), at(...b), palette, spacing * s, radius * s),
+        }
+        else
+        {
+            const edge = Math.min(1, Math.abs(s));
+            color = mix(body, bottom, edge ** 1.5 * 0.85);
+            color = mix(color, hi, Math.exp(-((s / 0.22) ** 2)) * 0.3);
+            color = color.map((channel) => channel * (1 - 0.15 * bands * (1 - edge * 0.5)));
+        }
+        // Рябь чешуи и редкие блики на ней.
+        const ripple = (Math.sin(x * 2.1 + y * 0.6) + Math.cos(y * 2.7 - x * 0.4)) * 3;
+        const glint = Math.max(0, Math.sin(x * 3.3 + Math.sin(y * 2.2)) * Math.sin(y * 3.9 + x * 0.7)) ** 4 * 16;
+        return [color[0] + ripple + glint, color[1] + ripple + glint, color[2] + ripple + glint * 0.6, 255];
     };
-    return api;
+}
+
+// Голова: эллипс с окраской — профиль с тёмным верхом и светлой челюстью, анфас — светлый центр.
+function fillHead(canvas, s, p, cx, cy, rx, ry, profile)
+{
+    const top = rgb(p.top), body = rgb(p.body), belly = rgb(p.belly), hi = rgb(p.hi);
+    canvas.fillEllipse(cx * s, cy * s, rx * s, ry * s, null, (x, y) =>
+    {
+        let color;
+        if (profile)
+        {
+            const u = clamp01((y / s - (cy - ry)) / (2 * ry));
+            color = u < 0.45 ? mix(top, body, u / 0.45) : mix(body, belly, ((u - 0.45) / 0.55) * 0.7);
+        }
+        else
+        {
+            const d = Math.min(1, Math.hypot((x / s - cx) / rx, (y / s - cy) / ry));
+            color = mix(mix(body, top, d * 0.8), hi, Math.exp(-((d / 0.4) ** 2)) * 0.4);
+        }
+        return [color[0], color[1], color[2], 255];
+    });
+}
+
+// Ромб — вибрационная пластина вместо глаза.
+function plate(canvas, s, x, y, w, h, p)
+{
+    canvas.fillPolygon([[x, y - h], [x + w, y], [x, y + h], [x - w, y]].map((point) => [point[0] * s, point[1] * s]), rgb(p.plate));
+}
+
+// Прожилки: точки вдоль линии с ореолом, в пикселях готового спрайта; точки разного размера,
+// чтобы линия не читалась как ровный пунктир.
+function veins(canvas, a, b, spacing, radius, p, glowAlpha = 90)
+{
+    const core = rgb(p.vein), halo = [...rgb(p.glow), glowAlpha];
+    const count = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / spacing));
+    for (let k = 0; k <= count; k++)
+    {
+        const t = k / count;
+        const size = radius * (0.75 + 0.5 * ((k * 7) % 3) / 2);
+        canvas.glowDot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, size, core, halo);
+    }
+}
+
+// Точки вдоль спины: линия хребта, смещённая к спине на долю радиуса.
+function dorsalLine(spine, radiusKeys, offset, from, to, count, k)
+{
+    const samples = sampleSpine(spine);
+    const points = [];
+    for (let i = 0; i <= count; i++)
+    {
+        const t = from + ((to - from) * i) / count;
+        const index = Math.round(t * (samples.length - 1));
+        const a = samples[Math.max(0, index - 1)], b = samples[Math.min(samples.length - 1, index + 1)];
+        const tx = b[0] - a[0], ty = b[1] - a[1];
+        const len = Math.hypot(tx, ty) || 1;
+        const r = radiusAt(radiusKeys, t);
+        points.push([samples[index][0] - (ty / len) * r * offset, samples[index][1] + (tx / len) * r * offset]);
+    }
+    return points.map((point) => point.map((value) => value * k));
+}
+
+// ===== Ракурсы. Ось x — вправо, y — вниз; хвост к зрителю при виде сзади, морда анфас — при виде спереди. =====
+
+const EAST = {
+    spine: [[5.0, 41.8], [9.5, 39.2], [14.5, 42.4], [20.5, 38.6], [27.0, 40.6], [33.5, 37.6], [39.5, 36.4], [43.5, 35.4]],
+    radius: [[0, 0.3], [0.1, 0.9], [0.3, 1.7], [0.55, 2.6], [0.8, 2.6], [1, 2.0]],
+};
+
+// Сзади тело у бёдер самое широкое и сужается к дальнему концу, голова сверху маленькая.
+const NORTH = {
+    spine: [[35.0, 58.6], [37.2, 55.4], [33.8, 52.0], [30.2, 49.0], [32.4, 45.6], [32.0, 42.0], [32.0, 37.5], [32.0, 33.0], [32.0, 30.2]],
+    radius: [[0, 0.3], [0.1, 0.9], [0.3, 2.2], [0.5, 4.4], [0.75, 3.4], [0.92, 2.4], [1, 2.2]],
+};
+
+// Спереди морда к зрителю самая крупная, тело за ней быстро сужается.
+const SOUTH = {
+    spine: [[47.0, 17.6], [44.0, 20.4], [39.5, 22.8], [34.5, 26.2], [30.6, 31.0], [30.2, 35.0], [32.0, 38.0]],
+    radius: [[0, 0.3], [0.08, 0.8], [0.2, 1.3], [0.4, 1.9], [0.65, 2.8], [0.85, 3.3], [1, 3.6]],
+};
+
+function drawEast(canvas, s, p)
+{
+    const outline = rgb(p.outline);
+    paintTube(canvas, s, EAST.spine, EAST.radius, scaleShading(p, true));
+    fillHead(canvas, s, p, 46.6, 34.6, 4.6, 2.7, true);
+    fillHead(canvas, s, p, 51.2, 34.9, 2.9, 1.8, true);
+    canvas.fillCapsule(53.4 * s, 35.2 * s, 48.2 * s, 35.9 * s, 0.45 * s, outline);
+    canvas.fillEllipse(52.8 * s, 33.8 * s, 0.32 * s, 0.32 * s, outline);
+    plate(canvas, s, 45.3, 33.4, 1.0, 0.65, p);
+}
+
+function drawNorth(canvas, s, p)
+{
+    paintTube(canvas, s, NORTH.spine, NORTH.radius, scaleShading(p, false));
+    fillHead(canvas, s, p, 32.0, 26.6, 3.1, 2.9, false);
+    plate(canvas, s, 32.0, 24.4, 0.9, 0.55, p);
+    plate(canvas, s, 30.1, 26.6, 0.65, 0.45, p);
+    plate(canvas, s, 33.9, 26.6, 0.65, 0.45, p);
+}
+
+function drawSouth(canvas, s, p)
+{
+    const outline = rgb(p.outline);
+    paintTube(canvas, s, SOUTH.spine, SOUTH.radius, scaleShading(p, false));
+    fillHead(canvas, s, p, 32.0, 42.2, 4.7, 4.0, false);
+    fillHead(canvas, s, p, 32.0, 45.9, 3.2, 2.5, false);
+    canvas.fillCapsule(29.9 * s, 46.5 * s, 32.0 * s, 47.2 * s, 0.45 * s, outline);
+    canvas.fillCapsule(32.0 * s, 47.2 * s, 34.1 * s, 46.5 * s, 0.45 * s, outline);
+    canvas.fillEllipse(30.9 * s, 46.1 * s, 0.3 * s, 0.3 * s, outline);
+    canvas.fillEllipse(33.1 * s, 46.1 * s, 0.3 * s, 0.3 * s, outline);
+    plate(canvas, s, 29.5, 40.8, 1.0, 0.65, p);
+    plate(canvas, s, 34.5, 40.8, 1.0, 0.65, p);
 }
 
 const DRAWS = { east: drawEast, north: drawNorth, south: drawSouth };
 
-function drawLumenlisk(canvas, direction, palette, seed, s = 1, ox = 0, oy = 0)
+// Прожилки готового спрайта (в пикселях 128×128): вдоль спины и на голове.
+function addGlow(canvas, direction, p)
 {
-    DRAWS[direction](canvas, ox, oy, s, palette, seededRandom(seed));
-    canvas.outline(Canvas.color(palette.outline), true, 200);
+    const k = SPRITE / GRID;
+    const dried = p.glow === p.vein;
+    const halo = dried ? 0 : 90;
+    const radius = dried ? 0.5 : 0.55;
+    const line = (points, spacing) =>
+    {
+        for (let i = 0; i < points.length - 1; i++) veins(canvas, points[i], points[i + 1], spacing, radius, p, halo);
+    };
+    if (direction === "east")
+    {
+        line(dorsalLine(EAST.spine, EAST.radius, -0.55, 0.1, 0.97, 10, k), 2.6);
+        line(dorsalLine(EAST.spine, EAST.radius, 0.25, 0.3, 0.95, 7, k), 3.4);
+        const [a, b] = [[44.0, 32.5], [49.6, 32.4]].map((point) => point.map((value) => value * k));
+        veins(canvas, a, b, 2.6, radius, p, halo);
+    }
+    else if (direction === "north")
+    {
+        line(dorsalLine(NORTH.spine, NORTH.radius, 0, 0.1, 0.98, 12, k), 2.6);
+        const [a, b] = [[32.0, 27.6], [32.0, 30.4]].map((point) => point.map((value) => value * k));
+        veins(canvas, a, b, 2.6, radius, p, halo);
+    }
+    else
+    {
+        line(dorsalLine(SOUTH.spine, SOUTH.radius, 0, 0.08, 0.97, 10, k), 2.6);
+        const [a, b] = [[28.6, 38.8], [30.1, 36.6]].map((point) => point.map((value) => value * k));
+        const [c, d] = [[35.4, 38.8], [33.9, 36.6]].map((point) => point.map((value) => value * k));
+        veins(canvas, a, b, 2.6, radius, p, halo);
+        veins(canvas, c, d, 2.6, radius, p, halo);
+    }
+}
+
+// Готовый спрайт 128×128: тело и голова с четырёхкратным запасом, уменьшение, обводка, свечение.
+function renderLizard(direction, palette)
+{
+    const big = new Canvas(GRID * SUPERSAMPLE, GRID * SUPERSAMPLE);
+    DRAWS[direction](big, SUPERSAMPLE, palette);
+    const sprite = big.downsample(SUPERSAMPLE / 2);
+    sprite.outlineSmooth(rgb(palette.outline));
+    addGlow(sprite, direction, palette);
+    return sprite;
 }
 
 function write(canvas, relativePath)
@@ -254,8 +372,8 @@ const TAU = Math.PI * 2;
 function disorientationIcon()
 {
     const canvas = new Canvas(64, 64);
-    const near = Canvas.color("#d9f7ff").slice(0, 3);
-    const far = Canvas.color("#2f9fd0").slice(0, 3);
+    const near = rgb("#d9f7ff");
+    const far = rgb("#2f9fd0");
     const radii = [10, 17.5, 25];
     fillWhere(canvas, 32, 32, (px, py) =>
     {
@@ -277,7 +395,7 @@ function disorientationIcon()
         }
         return false;
     }, (t) => [...mix(near, far, t), 255]);
-    canvas.outline(Canvas.color("#06131c"), true);
+    canvas.outline(rgb("#06131c"), true);
     return canvas;
 }
 
@@ -285,16 +403,16 @@ function disorientationIcon()
 function vitalityIcon()
 {
     const canvas = new Canvas(64, 64);
-    const core = Canvas.color("#eafff1").slice(0, 3);
-    const edge = Canvas.color("#37b98c").slice(0, 3);
-    const rays = Canvas.color("#8fe9ff").slice(0, 3);
+    const core = rgb("#eafff1");
+    const edge = rgb("#37b98c");
+    const rays = rgb("#8fe9ff");
     for (let i = 0; i < 8; i++)
     {
         const angle = (i / 8) * TAU;
         canvas.fillCapsule(32 + Math.cos(angle) * 13, 32 + Math.sin(angle) * 13, 32 + Math.cos(angle) * 27, 32 + Math.sin(angle) * 27, 3.2, [...rays, 255]);
     }
     fillWhere(canvas, 32, 32, (px, py) => Math.hypot(px, py) <= 10.5, (t, px, py) => [...mix(core, edge, Math.hypot(px, py) / 10.5), 255]);
-    canvas.outline(Canvas.color("#06131c"), true);
+    canvas.outline(rgb("#06131c"), true);
     return canvas;
 }
 
@@ -310,36 +428,64 @@ function pulseRing()
     return canvas;
 }
 
-// Кокон: продолговатый мешок в поперечные складки, внутри угадывается силуэт зверя.
-function cocoon()
+// Мягкое пятно для вспышек и пылинок: белое, цвет задаёт FleckDef.
+function softGlow()
 {
-    const canvas = new Canvas(64, 64);
-    const top = Canvas.color("#d6f2e4").slice(0, 3);
-    const mid = Canvas.color("#86c2a0").slice(0, 3);
-    const low = Canvas.color("#3d7256").slice(0, 3);
-    const cx = 32;
-    const cy = 34;
-    const rx = 15;
-    const ry = 22;
+    const canvas = new Canvas(128, 128);
+    fillWhere(canvas, 64, 64, (px, py) =>
+    {
+        const d = Math.hypot(px, py) / 62;
+        return d < 1 ? Math.pow(1 - d, 2.2) : false;
+    }, (alpha) => [255, 255, 255, Math.round(alpha * 255)]);
+    return canvas;
+}
+
+// Кокон: продолговатый мешок в поперечные складки, внутри угадывается силуэт зверя.
+function cocoon(scale = 1)
+{
+    const canvas = new Canvas(Math.round(64 * scale), Math.round(64 * scale));
+    const top = rgb("#d6f2e4");
+    const mid = rgb("#86c2a0");
+    const low = rgb("#3d7256");
+    const cx = 32 * scale;
+    const cy = 34 * scale;
+    const rx = 15 * scale;
+    const ry = 22 * scale;
     fillWhere(canvas, cx, cy, (px, py) =>
     {
         // Кокон чуть отклонён вправо кверху.
-        const d = Math.hypot((px - (py / ry) * 2.5) / rx, py / ry);
+        const d = Math.hypot((px - (py / ry) * 2.5 * scale) / rx, py / ry);
         return d > 1 ? false : d;
     }, (d, px, py) =>
     {
         const t = Math.max(0, Math.min(1, (py / ry + 1) / 2));
-        let rgb = t < 0.5 ? mix(top, mid, t / 0.5) : mix(mid, low, (t - 0.5) / 0.5);
-        const shine = Math.max(0, 1 - Math.hypot((px + 6) / 9, (py + 10) / 9));
-        rgb = mix(rgb, [244, 255, 250], shine * 0.55);
+        let color = t < 0.5 ? mix(top, mid, t / 0.5) : mix(mid, low, (t - 0.5) / 0.5);
+        const shine = Math.max(0, 1 - Math.hypot((px + 6 * scale) / (9 * scale), (py + 10 * scale) / (9 * scale)));
+        color = mix(color, [244, 255, 250], shine * 0.55);
         // Поперечные складки и утолщение к краю.
-        const folds = 1 + 0.07 * Math.sin((py + 60) * 0.72) - 0.22 * Math.pow(d, 3);
-        return [rgb[0] * folds, rgb[1] * folds, rgb[2] * folds, 255];
+        const folds = 1 + 0.07 * Math.sin((py / scale + 60) * 0.72) - 0.22 * Math.pow(d, 3);
+        return [color[0] * folds, color[1] * folds, color[2] * folds, 255];
     });
-    canvas.fillCapsule(30, 23, 35.5, 42, 7, [18, 46, 33, 120]);
-    canvas.fillEllipse(35.5, 42.5, 4.2, 3.2, [18, 46, 33, 120]);
-    drawVeins(canvas, [32.5, 19], [31, 47], PALETTES.normal, 3.2, 0.6);
-    canvas.outline(Canvas.color("#0c1710"), true);
+    canvas.fillCapsule(30 * scale, 23 * scale, 35.5 * scale, 42 * scale, 7 * scale, [18, 46, 33, 120]);
+    canvas.fillEllipse(35.5 * scale, 42.5 * scale, 4.2 * scale, 3.2 * scale, [18, 46, 33, 120]);
+    veins(canvas, [32.5 * scale, 19 * scale], [31 * scale, 47 * scale], 3.2 * scale, 0.6 * scale, PALETTES.wild, 60);
+    canvas.outlineSmooth(rgb("#0c1710"));
+    return canvas;
+}
+
+// Иконка гизмо «Свернуться в кокон»: кокон со свечением на тёмном круге.
+function formCocoonIcon()
+{
+    const canvas = new Canvas(64, 64);
+    const inner = rgb("#1f5a48");
+    const outer = rgb("#0a1511");
+    canvas.fillEllipse(32, 32, 31, 31, null, (x, y) =>
+    {
+        const d = Math.hypot(x + 0.5 - 32, y + 0.5 - 32) / 31;
+        return [...mix(inner, outer, d), 255];
+    });
+    canvas.outline(rgb("#74e9ff", 170), true);
+    canvas.blit(cocoon(0.92), 3, 3);
     return canvas;
 }
 
@@ -350,32 +496,31 @@ export function renderAll()
 
     // Иконка мода 128×128: тёмный круг, зверёк в профиль, светящиеся прожилки.
     const icon = new Canvas(128, 128);
-    const inner = Canvas.color("#2a6146").slice(0, 3);
-    const outer = Canvas.color("#0a1511").slice(0, 3);
+    const inner = rgb("#2a6146").slice(0, 3);
+    const outer = rgb("#0a1511").slice(0, 3);
     icon.fillEllipse(64, 64, 62, 62, null, (x, y) =>
     {
         const d = Math.hypot(x + 0.5 - 64, y + 0.5 - 64) / 62;
         return [...mix(inner, outer, d), 255];
     });
-    icon.outline(Canvas.color("#74e9ff", 170), true);
-    drawLumenlisk(icon, "east", PALETTES.normal, 11, 2.3, -4, -17);
+    icon.outline(rgb("#74e9ff", 170), true);
+    icon.blit(renderLizard("east", PALETTES.wild), 0, -8);
     textures.push(["Textures/UI/Icons/ModIcon.png", icon]);
 
-    // Люменлиск: три направления (запад — зеркальный восток), обычный и иссохший.
-    for (const [direction, seed] of [["south", 12], ["east", 11], ["north", 13]])
+    // Люменлиск 128×128: три направления (запад — зеркальный восток), два вида, обычный и иссохший.
+    for (const direction of ["south", "east", "north"])
     {
-        const live = new Canvas(64, 64);
-        drawLumenlisk(live, direction, PALETTES.normal, seed);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_${direction}.png`, live]);
-
-        const dessicated = new Canvas(64, 64);
-        drawLumenlisk(dessicated, direction, PALETTES.dessicated, seed);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${direction}.png`, dessicated]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.wild)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.dessicated)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domestic)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domesticDessicated)]);
     }
 
     textures.push(["Textures/UI/Commands/Lumenlisk_Disorientation.png", disorientationIcon()]);
     textures.push(["Textures/UI/Commands/Lumenlisk_VitalityLight.png", vitalityIcon()]);
+    textures.push(["Textures/UI/Commands/Lumenlisk_FormCocoon.png", formCocoonIcon()]);
     textures.push(["Textures/Things/Fleck/Lumenlisk_PulseRing.png", pulseRing()]);
+    textures.push(["Textures/Things/Fleck/Lumenlisk_SoftGlow.png", softGlow()]);
     textures.push(["Textures/Things/Building/Lumenlisk/Cocoon.png", cocoon()]);
 
     return textures;

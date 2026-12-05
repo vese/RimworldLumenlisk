@@ -17,7 +17,7 @@
   <TrainableDef>
     <defName>Lumenlisk_VitalityLight</defName>
     <label>light of vitality</label>
-    <description>The lumenlisk can flare with a light that steadies nearby allies: they get hungry and tired slower for a short time.</description>
+    <description>The lumenlisk can shine with a light that steadies nearby allies for a whole day: while they stay in the light, they get hungry and tired slower.</description>
     <icon>UI/Commands/Lumenlisk_VitalityLight</icon>
     <listPriority>850</listPriority>
     <difficulty>200</difficulty>

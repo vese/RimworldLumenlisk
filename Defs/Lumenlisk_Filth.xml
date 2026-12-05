@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Светящаяся жидкость люменлиска: кровь расы (race.bloodDef) и след лопнувшего или убитого кокона.
+       Грязь в игре не имеет компонов, поэтому светится только цветом. -->
+  <ThingDef ParentName="BaseFilth">
+    <defName>Filth_LumenliskFluid</defName>
+    <label>glowing lumenlisk fluid</label>
+    <statBases>
+      <Beauty>-20</Beauty>
+      <Cleanliness>-5</Cleanliness>
+    </statBases>
+    <graphicData>
+      <texPath>Things/Filth/Spatter</texPath>
+      <color>(96,232,130,190)</color>
+    </graphicData>
+    <filth>
+      <ignoreFilthMultiplierStat>true</ignoreFilthMultiplierStat>
+      <disappearsInDays>35~40</disappearsInDays>
+      <rainWashes>true</rainWashes>
+      <cleaningWorkToReduceThickness>70</cleaningWorkToReduceThickness>
+      <canFilthAttach>true</canFilthAttach>
+      <cleaningSound>Interact_CleanFilth_Fluid</cleaningSound>
+    </filth>
+  </ThingDef>
+
+</Defs>

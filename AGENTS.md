@@ -6,18 +6,24 @@
 About/About.xml                — метаданные; версии 1.6 и 1.7, зависимость brrainz.harmony
 1.6/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.6 (коммитится; в ветку 1.7 приходит вливаниями ветки 1.6, main или release/1.6)
 1.7/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.7 (коммитится)
-Defs/                          — раса + вид, кожа, навыки, способности и хедиффы, кокон, think tree
+Defs/                          — два вида расы, кожа, грязь, навыки, способности, хедиффы и флеки, кокон, think tree
+Patches/                       — XML-патч: стат-множитель в postProcessStatFactors стата MeleeHitChance
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом)
 Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
-  System/         LumenliskMod (Mod), Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки)
-  Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование);
+  System/         LumenliskMod (Mod), Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
+                  AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
+  Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона);
                   CompProperties_MovingGlower + CompGlower_Moving (свет зверя); JobGiver_FleeLargePawns
-  Abilities/      CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса); Patch_ShotReport
-  Cocoon/         Building_LumenliskCocoon
+  Abilities/      CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса, свет на кастере);
+                  HediffComp_VitalityAura (аура света); Patch_ShotReport; LumenliskBuffPart (часть тела для бафов)
+  Cocoon/         Building_LumenliskCocoon (рост, отсчёт, вылупление, гибель), LumenliskCocoonTracker (сообщения отсчёта)
+  Dev/            DebugActions_Lumenlisk — инструменты режима разработчика
   Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
+  LumenliskEffects.cs — вспышки, кольца, искры, брызги и звуки (общие для способностей и кокона)
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
-Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода)
+Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода),
+                                 check_translations.mjs (переводы: ключи, формат DefInjected, полнота)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
 Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
 Specs/                        — критерии приёмки по фичам; индекс — Specs/README.md
@@ -82,7 +88,7 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 - При вливании другой ветки конфликты в README и AGENTS.md разрешать в пользу текстов той ветки, в которую льём,
   добавляя новые строки из вливаемой.
 
-`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `1.7/Assemblies`, `Defs`, `Languages`, `Textures` в `DEST` из `.env` и
+`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `1.7/Assemblies`, `Defs`, `Patches`, `Languages`, `Textures` в `DEST` из `.env` и
 запускает игру; `BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только
 когда это действительно папка мода в игре, и только если проверка в игре нужна.
 
@@ -103,30 +109,69 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 ## Проверка через мост (RimBridgeServer + GABS)
 
 Опыт этой машины в 1.7.5028. Данные игры — `%LocalLow%\Ludeon Studios\RimWorld by Ludeon Studios` (`Config\`, `Logs\Player.log`,
-`Saves\`). Оба конфига править только на выключенной игре, с резервной копией, и восстановить после теста.
+`Saves\`). Оба конфига править только на выключенной игре, с резервной копией, и восстановить после теста; контроль —
+отпечатки `sha256` исходников до и после. Язык игры лежит в `Prefs.xml` (`langFolderName`) — восстановление `Prefs.xml`
+возвращает и его.
 
 1. Скопировать мод в игру так же, как `CopyToGame.bat`, но сам `.bat` не запускать (он удаляет `DEST` и стартует игру).
-2. `ModsConfig.xml`: `brrainz.harmony`, официальные моды, `brrainz.rimbridgeserver`, `vesilya.lumenlisk`. `Prefs.xml`:
-   `runInBackground` и `devMode` — `True` (после обновления игры до 1.7 они сброшены, а без `devMode` мост не выполняет
-   команды разработчика), `autosaveIntervalDays` — `30` (почему — в «Ограничениях»).
-3. `games_start {"gameId":"rimworld"}` → `games_connect`; в `Player.log` ждущая строка — `[RimBridge] GABP server connected`.
-4. `rimworld/start_debug_game_ready {"readiness":"playable","pauseIfNeeded":true}`, затем сразу
+2. `ModsConfig.xml`: `brrainz.harmony`, официальные моды, `brrainz.rimbridgeserver`, `vesilya.lumenlisk`; для проверки
+   совместимости — ещё `luved.animaltraits`. `Prefs.xml`: `runInBackground` и `devMode` — `True` (без `devMode` мост не
+   выполняет команды разработчика), `autosaveIntervalDays` — `30` (почему — в «Ограничениях»).
+3. `games_start {"gameId":"rimworld","timeout":240}` → в `Player.log` ждущая строка `[RimBridge] GABP server connected`
+   (около секунды) → `games_connect` (инструменты появляются только у запущенной игры).
+4. `start_debug_game_ready {"readiness":"playable","pauseIfNeeded":true}`, затем `pause_game` и сразу
    `set_debug_setting {"path":"Settings\\Enable Storyteller","enabled":false}`.
-5. Инструменты главного потока: `spawn_thing {"defName","x","z"}` (раса или вид; пешка, вещь, стопка с `stackCount`),
-   `get_pawn_details {"pawnId"}` (хедиффы, нужды, job; у человека ответ большой), `list_buildings {"defName"}`,
-   `list_messages`, `execute_debug_action` (`Actions\\T: Tame Animal` с `pawnId`; `Actions\\T: 10 damage` с `x`/`z` —
-   зверя такие 10 урона часто убивают), `save_game` / `load_game_ready`. Действия искать через
-   `search_debug_actions {"query","limit"}`.
-6. Время: `step_game_ticks {"ticks":N}` — тик на кадр (около 30 тиков/с); `play_for {"durationMs":≤15000,"speed":"Ultrafast"}`
-   — около 10 000 тиков/с. После загрузки сейва игра идёт сама — поставить `pause_game`.
+5. Инструменты главного потока: `spawn_thing {"defName","x","z"}` (раса или вид; пешка, вещь, стопка с `stackCount`;
+   вещи в клетке не удаляет), `get_pawn_details {"pawnId"}` (хедиффы, нужды, стадия; у человека ответ большой; имён
+   детёнышей много одинаковых — искать по id `Thing_<вид><N>`), `list_pawns`, `list_buildings {"defName"}`,
+   `list_messages {"limit"}`, `get_cells_info {"x","z","width","height"}` (до 1024 клеток: грунт, вещи, проходимость —
+   проверять клетки перед спавном: в горе зверь появляется внутри камня), `get_ui_state`, `close_window`,
+   `select_pawn {"pawnId"}` → `list_selected_gizmos` (кэш на выборке — пересоздавать) →
+   `execute_gizmo {"gizmoId"}`, `press_accept` (закрывает подтверждение `Dialog_MessageBox`), `save_game {"saveName"}`
+   и `load_game_ready {"saveName","readiness":"playable","pauseIfNeeded":true}` (возвращает игру на ходу — сразу
+   `pause_game`), `go_to_main_menu`,
+   `switch_language {"language":"Russian"}` (только в главном меню; после — `wait_for_long_event_idle`).
+6. Действия разработчика: `search_debug_actions {"query"}` (подменю ищутся по заголовку, их детей выдаёт
+   `list_debug_action_children {"path"}`) → `execute_debug_action {"path", "pawnId" | "x","z"}`. Пути
+   инструментов с целями начинаются с «T: »: `Actions\T: Tame Animal`, `Actions\T: Progress life stage` (ставит рост 1 —
+   взрослая стадия при возрасте 1 год, несогласованное состояние, только для теста), `Actions\T: Damage To Death`,
+   `Actions\T: 10 damage` / `300 damage` (по клетке). Инструменты мода: `Actions\T: Lumenlisk: form cocoon now`,
+   `cast disorientation now`, `start vitality light now`, `print melee verbs`, `give random animal trait` (с `pawnId`);
+   `cocoon -1 day`, `+1 day`, `hatches now`, `print cell glow`, `print shot report` (с `x`, `z`), `print combat stats`
+   (с `pawnId`); `Actions\Lumenlisk: all cocoons -1 day`, `all cocoons hatches now` (без цели). Ванильные действия
+   для этих замеров: `Actions\Equip primary (selected)...\Gun_BoltActionRifle` (оружие выбранной пешке),
+   `Actions\Add gas...\Blind smoke` (5 единиц в клетку), `Actions\Clear All Gas`, `Actions\Change weather...\Fog`
+   (множитель точности 0,5; переход занимает пару секунд игры), `Actions\Save Translation Report` (только в главном
+   меню; пишет `TranslationReport.txt` на рабочий стол — удалить после проверки).
+7. Время: `play_for {"durationMs":…, "speed":"Ultrafast", "forceRequestedSpeed":true}` — от 4 000 тиков/с с Animal
+   Traits System до 16 000 без него, скорость скачет: когда важен точный тик, идти короткими шагами и смотреть `endTick`.
+   Без `forceRequestedSpeed` ванильные `TimeSlower.SignalForceNormalSpeed` (бой, каст со `CausesTimeSlowdown`, жар)
+   роняют игру до нормальной скорости. Когда важны секунды, — `step_game_ticks {"ticks":N}`: ровно по тику за кадр
+   (30 тиков ≈ 1 с); `play_for 600` успевает прогнать 5000 тиков, и эффект на 10 секунд уже кончился. Критические
+   тревоги сами ставят паузу — «paused externally». Диалог переименования
+   фракции открывается каждые 1000 тиков, когда у фракции игрока появляется второй человек: `press_accept` его не берёт,
+   `close_window` — да.
 
 **Ограничения этой машины** (RDP без GPU, Vulkan — Mesa lavapipe): движок 1.7 не выводит кадры на экран, поэтому
 `take_screenshot`, `get_ui_layout`, `click_ui_target` и `set_text_field` ждут кадр до таймаута — проверять только состояние
-игры, всё видимое глазами остаётся непроверенным. Любое синхронное «долгое событие» (автосейв каждые сутки, инциденты
-рассказчика) ждёт показа своего окна и вешает игру до перезапуска — отсюда выключенный рассказчик и автосейв раз в 30 суток;
-«Increment time» тики карты не считает. В конфиге GABS `stopProcessName` — `RimWorldWin64.exe`, но запуск и остановка
-1.7 работают и с ним. Ванильные ошибки тестовой колонии (`Faction … contains ideo … which was removed!`) мост превращает
-в attention — `games_get_attention` → `games_ack_attention`.
+игры, всё видимое глазами и слышимое остаётся непроверенным. Сетка света без отрисовки обновляется покадрово и соседние
+клетки отдают старые значения — замер сам вызывает `GlowGrid.GlowGridUpdate_First()`. `right_click_cell` ждёт обработки
+клика кадром и падает по таймауту (2 с): контекстное меню не открывается, приказы через правую кнопку заменять
+действиями разработчика. Любое синхронное «долгое событие»
+(автосейв каждые сутки, инциденты рассказчика) ждёт показа своего окна и вешает игру до перезапуска — отсюда выключенный
+рассказчик и автосейв раз в 30 суток; «Increment time» тики карты не считает. В конфиге GABS `stopProcessName` —
+`RimWorldWin64.exe`, но запуск и остановка 1.7 работают и с ним.
+
+**Attention.** Каждая ошибка в `Player.log` становится у моста «вниманием», и до подтверждения инструменты не выполняются:
+`games_get_attention` → `games_ack_attention` (прямые инструменты `mcp__gabs__…`, не `games_call_tool`). В игре на паузе
+ошибок почти нет, а на ходу они могут сыпаться сотнями за секунды.
+
+**Русский язык.** Официальный русский перевод в 1.7 с ошибками, к моду отношения не имеющими: `Translation data for
+language Russian has N errors` — 9, все в самом переводе по отчёту переводов (подписи деревьев рендера существ Anomaly,
+`Filth_RevenantBlood`, предмет одежды), и ошибки грамматики при генерации мира и имён
+(`Bad string pass when reading rule…`, `Failed to resolve text`). Второе переключение языка за сеанс ломает декодирование
+звука — все ванильные `.ogg` падают с `miniaudio could not decode the sound (-1)`, и каждое воспроизведение звука даёт
+ошибку и внимание: для проверки русского — свежий запуск или одно переключение.
 
 **Свёрнутое окно.** Движок 1.7 не рендерит, пока окно игры свёрнуто, — в `Player.log` это видно по строке
 `[Vulkan] Rendering resumed after N s minimized`. Не проверено, но возможно, что «нет кадров» в прошлых прогонах был
@@ -136,37 +181,58 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 **Игра общая.** Ей пользуются несколько сессий GABS и сам пользователь, поэтому перед `games_start` убедиться у пользователя,
 что игра свободна, — и всё равно посмотреть `games_status` и список процессов (в 1.7 процесс называется `RimWorld.exe`,
 а не `RimWorldWin64.exe`). Запущенную игру не трогать, `ModsConfig.xml` и `Prefs.xml` не менять: они читаются при старте,
-переключать их можно только на выключенной игре.
-
-Второй запуск той же копии рядом с первой не работает (4 декабря 2026): в `Player.log` было `SteamAPI.Init() failed`,
-моды не поднялись (`Could not load type 'HarmonyLib.HarmonyPatch'`), и игра сама сбросила список модов (`Resetting mods
-config`), после чего не нашла даже ванильные текстуры. После такого запуска остановить игру и вернуть `ModsConfig.xml`
-из резервной копии.
+переключать их можно только на выключенной игре. Тестовые сейвы удалять после проверки.
 
 ## Устройство мода
 
 - **Расшивка по дефам, не по патчам.** Два Harmony-патча, оба постфиксы: `ThingWithComps.InitializeComps`
-  (комп света вещам из люмчешуи) и `ShotReport.HitReportFor` («эхолокация» игнорирует погоду и слепящий дым).
-- **`CompLumenlisk`** (на ThingDef расы): раз в `checkIntervalTicks` — авто-импульс «Дезориентации», если навык
-  выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius` есть враг; коконирование — дикий, взрослый,
-  сытость выше `cocoonMinFoodLevel`, клетка без зданий, `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`.
+  (комп света вещам из люмчешуи) и `ShotReport.HitReportFor` («озарение» снимает со стрелка штрафы погоды и слепящего
+  дыма); плюс один XML-патч `Patches/Lumenlisk_Patches.xml` — стат `Lumenlisk_MeleeHitChanceFactor` в
+  `postProcessStatFactors` стата `MeleeHitChance`, чтобы множители хедиффов умножали готовый шанс в ближнем бою.
+- **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). Раз в `checkIntervalTicks` —
+  авто-импульс «Дезориентации», если навык выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius`
+  есть враг; коконирование — только дикий (`Faction == null`), взрослый (последняя стадия жизни вида), сытость выше
+  `cocoonMinFoodLevel`, с шансом `wildCocoonChance` (решение один раз, хранится в сейве), при свободной клетке,
+  `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`. Приручённому зверю фракции игрока — гизмо в
+  `CompGetGizmosExtra`: взрослый, сытость выше `tamedCocoonMinFoodLevel`, есть свободная клетка; подтверждение
+  `Dialog_MessageBox.CreateConfirmation(…, destructive: true)`. `FormCocoon()` ставит кокон в ближайшую свободную
+  клетку (радиус 4), из приручённого любого вида выходят одомашненные детёныши **без фракции** (их нужно приручить,
+  а этот вид приручается легко), и передаёт кокону черты родителя.
   `PostPostApplyDamage` — импульс в ответ на урон как инстинкт, без требования навыка; там же запоминается
   `dinfo.Instigator` (`lastAttacker`, 600 тиков) — `TreatsAsEnemy(thing)` считает врагом его или текущего охотника
-  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`. Спеки — `Specs/animal.md`,
-  `Specs/disorientation.md`, `Specs/cocoon.md`.
+  (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`.
+  Спеки — `Specs/animal.md`, `Specs/disorientation.md`, `Specs/cocoon.md`.
 - **`CompAbilityEffect_Pulse`** — один класс на обе способности: `hostileHediff` / `allyHediff`, механоиды
-  пропускаются, уже наложенный хедифф заменяется. Враги и союзники — по `HostileTo`; у кастера без фракции импульс
-  затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Кольцо — `FleckDef Lumenlisk_PulseRing`.
+  пропускаются, уже наложенный хедифф заменяется; `casterHediff` с собственным сроком (`casterHediffTicks`) — так
+  «Свет живучести» вешает на зверя `Lumenlisk_VitalityGlow`. Враги и союзники — по `HostileTo`; у кастера без фракции
+  импульс затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Видимая часть —
+  `LumenliskEffects.CastPulse` (флеки и звук заданы в `CompProperties_AbilityPulse`). Аура света —
+  `HediffComp_VitalityAura` на хедиффе зверя: каждые 120 тиков освежает `allyHediff` союзникам в радиусе.
+  Полезные хедиффы вешаются на часть тела — `LumenliskBuffPart.For` (глаз → мозг → туловище); вредный
+  «дезориентирован» — на всё тело. Шанс попадания оба эффекта умножают множителями готового шанса
+  (`ShootingAccuracyFactor_*`, `Lumenlisk_MeleeHitChanceFactor`) — почему не самими статами точности, в «Кривых статов».
   Спеки — `Specs/disorientation.md`, `Specs/vitality-light.md`.
-- **`Building_LumenliskCocoon`** — 180 000 тиков, два новорождённых с `Lumenlisk_Hatchling`, при уничтожении кокона
-  ничего не спавняет. Родитель: `Destroy(Vanish)` → `WorldPawns.RemovePawn` → `Discard(silentlyRemoveReferences: true)`.
+- **`Building_LumenliskCocoon`** — 180 000 тиков до `hatchTick`; помнит `hatchlingKind`, `parentTraits`
+  (оба в `ExposeData`; кокон из старого сейва лопается дикими). Фракции у детёнышей нет никогда. Отсчёт последних 6 часов —
+  `announcedHour` в коконе и `LumenliskCocoonTracker` (MapComponent): коконы с одним сроком склеиваются в одно
+  сообщение. Вылупление — два новорождённых с `Lumenlisk_Hatchling`, черты через `AnimalTraitsCompat.AssignTraits`.
+  Гибель — `Destroy(DestroyMode.KillFinalize)`: эффекты и сообщение до `base.Destroy`, пока известна карта.
   Спека — `Specs/cocoon.md`.
+- **`AnimalTraitsCompat`** — только reflection по именам классов и членов мода `luved.animaltraits`; наследование —
+  через пустую пешку-«носителя» с чертами родителя, переданную как мать. Любая ошибка глушится с одним
+  предупреждением, вылупление продолжается. Спека — `Specs/cocoon.md`, спека 9.
 - **`JobGiver_FleeLargePawns`** — `ThinkTreeDef` с `insertTag Animal_PreMain`. Не убегает: от своей фракции, пока
   следует за хозяином или в строю; детёныш с `Lumenlisk_Hatchling` не боится колонистов. Угроза — пешка размером не меньше
   `minThreatBodySize` либо хищник, чей `maxPreyBodySize` не меньше `BodySize` зверя: в Core кошка — `predator`, но её
   добыча не больше 0,25, поэтому от неё зверь не убегает. Спека — `Specs/fleeing.md`.
-- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки. Свет зверя, кокона и вещей
+- **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки; следит за
+  `Lumenlisk_VitalityGlow` (раз в 60 тиков) и на время эффекта меняет радиус 3 → 5. Свет зверя, кокона и вещей
   (постфикс `Patch_LeatherGlower`) — спека `Specs/glow.md`, с расчётом яркости.
+- **`Dev/DebugActions_Lumenlisk`** — категория «Lumenlisk» режима разработчика: срок кокона ±1 день и вылупление
+  сразу (по клетке и по всем коконам карты), «form cocoon now» мимо условий, применение способностей без
+  дрессировки, замеры (свет клетки, атаки зверя, шанс попадания без эффектов импульса и с каждым из них,
+  боевые статы без эффектов и с ними), случайная черта Animal Traits System. Инструменты с целями
+  (`ToolMap`, `ToolMapForPawns`) в меню называются с префиксом «T: ».
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
 
@@ -189,7 +255,58 @@ config`), после чего не нашла даже ванильные тек
 - **Обучение без патчей**: `race.trainableTags` (элемент равен `defName` навыка), `race.untrainableTags`
   (`Combat`, `Help`, `Work` прячут «Атаковать», «Спасать», «Перевозить»), `race.trainability`.
 - **Хедиффы**: только `HediffStage.hungerRateFactor`; `HediffCompProperties_Disappears.ticksToDisappear` — public.
-  Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`.
+  Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`, множителями: `statFactors` — множители,
+  `statOffsets` — слагаемые (`StatWorker.cs`: `num *= GetStatFactorForSeverity`, `num += GetStatOffsetForSeverity`).
+  «Скорость 20 %» — `statFactors/MoveSpeed 0,2`; смещение −0,8 дало бы 4,4 из 5,2. Это работает только для
+  статов без кривой — см. следующий пункт.
+- **Кривые статов**: `ShootingAccuracyPawn` и `MeleeHitChance` — «очки» (базовое значение, навык, органы),
+  прогоняемые через `postProcessCurve`; `statOffsets` и `statFactors` хедиффа прибавляют к очкам и умножают
+  очки *до* кривой. Замер в игре: ×1,15 на очках стрельбы — 46,5 % → 47,5 % шанса вместо +15 %. Множитель
+  готового шанса: стрельба — `ShootingAccuracyFactor_Touch/Short/Medium/Long` (умножают множитель стрелка
+  на каждой дистанции; так сделан ген `Nearsighted`), ближний бой — свой стат в `postProcessStatFactors`
+  (ванильный пример — `ShootingAccuracyChildFactor`). Без кривой: `MoveSpeed`, `RestFallRateFactor`.
+- **XML-патч дефа**: `PatchOperationConditional` с дочерними `match`/`nomatch` (1.6 и 1.7) добавляет поле,
+  только если его ещё нет: два одноимённых поля в дефе — ошибка загрузки. Папка `Patches` лежит в корне мода,
+  её копируют `CopyToGame.bat` и скрипты сборки.
+- **Возраст животных**: `Pawn_AgeTracker.Adult` смотрит только на возраст (`TicksToAdulthood`, от
+  `lifeStageAges.Last().minAge`), а стадия — `CurLifeStageIndex` — считается от роста и совпадает с внешним видом.
+  «Взрослый зверь» — `CurLifeStageIndex >= MaxRaceLifeStageIndex`. Флаг Adult у стадии не годится: у ванильных
+  `AnimalJuvenile` и `AnimalBaby` он стоит по умолчанию. У `LifeStageDef` нет полей `def` и `adult`.
+- **Атака без частей тела**: `Pawn_MeleeVerbs.ChooseMeleeVerb` пишет ошибку «has no available melee attack», когда
+  ни один глагол не проходит `IsStillUsableBy` — например, единственная группа частей (`Mouth` у тела `Snake`)
+  разрушена и `GetDamageFactorFor` равен 0. Лечится вторым инструментом с
+  `ensureLinkedBodyPartsGroupAlwaysUsable` (как у кобры — удар головой).
+- **Гизмо у животного**: `ThingComp.CompGetGizmosExtra` + `Command_Action` с `Disabled` и `disabledReason`
+  из `AcceptanceReport`; подтверждение — `Dialog_MessageBox.CreateConfirmation(text, action, destructive: true)`.
+- **Сохранение дефов**: `Scribe_Defs.Look(ref PawnKindDef?, "…")`, `Scribe_Collections.Look(ref List<HediffDef>, "…",
+  LookMode.Def)`. Убранное поле (так было с `hatchlingFaction`) из старого сейва никто не читает —
+  загрузчик такое пропускает; загрузка старого сейва в игре не проверялась.
+- **Карточка здоровья**: подпись «Всё тело» рисуется красным для любого хедиффа с `Part == null`
+  (`HealthCardUtility.DrawHediffRow`) — независимо от `isBad`; так выглядит и го-сок. Цвет подписи самого эффекта —
+  `HediffDef.defaultLabelColor` (розовый у эйфорических эффектов, голубой у психосвязи). Чтобы баф не выглядел
+  болезнью, его вешают на часть: `pawn.health.AddHediff(hediff, part)`.
+- **Части тела**: у `BodyPartDefOf` в 1.6 и 1.7 только Leg, Eye, Shoulder, Arm, Hand, Head, Lung, Torso, Heart, Neck —
+  поля `Brain` нет. Мозг — `pawn.health.hediffSet.GetBrain()`: первая имеющаяся часть с тегом
+  `ConsciousnessSource` (у животных и насекомых своя). Отсутствие части — `hediffSet.PartIsMissing(part)`.
+  `HediffDef.defaultInstallPart` сажает хедифф без части на случайную часть этого типа, но для рас без такой части
+  список пуст — надёжнее выбирать часть в коде.
+- **Шанс попадания** — `ShotReport.HitReportFor(caster, verb, target)`: множители стрелка с дистанцией, оружия,
+  слепящего дыма на линии огня (0,7), погоды (`CurWeatherAccuracyMultiplier`, если стрелок или цель не под крышей)
+  и размера цели; темнота — отдельными смещениями точности. Уникальное оружие с
+  `CompUniqueWeapon.IgnoreAccuracyMaluses` уже не получает штрафы дыма и погоды. Поля множителей — private,
+  читаются `AccessTools.StructFieldRefAccess`. Числа для проверки — «T: Lumenlisk: print shot report».
+- **Гибель здания уроном** — `Destroy(DestroyMode.KillFinalize)`: по режиму отличают «убит» от «удалён режимом
+  разработчика» (`Vanish`) и «лопнул сам». Эффекты и сообщение — до `base.Destroy`, пока известна карта.
+- **«N часов» в сообщениях** — ванильные ключи `Period1Hour` (без аргумента) и `PeriodHours` (с числом):
+  формы слова в русском правильные.
+- **Сетка света** пересчитывается покадрово: `GlowGrid.GlowGridUpdate_First()` публична и без параметров
+  (1.6 и 1.7); без отрисовки соседние клетки отдают старые значения.
+- **FleckDef с вариантами**: `graphicData` без `graphicClass` (и пустой `<graphicData Inherit="False" />`)
+  даёт ошибку «Fleck graphic class is not derived from Graphic_Fleck!»; для `randomGraphics` нужна база вообще
+  без `graphicData`. Скорость роста кольца (`growthRate`) общая для всех экземпляров флека — на каждый радиус
+  свой `FleckDef`.
+- **`RaceProperties.gestationPeriodDays`** — обязательное поле: без него ошибка конфигурации, ноль прячет строку
+  «Срок беременности» в карточке.
 - **Тики**: `CompTick` у пешки — каждый тик (`ThingWithComps.Tick`); для проверок без состояния —
   `parent.IsHashIntervalTick(interval)`. `Rand.MTBEventOccurs(mtb, mtbUnit, checkDuration)` — три аргумента.
 - **Удаление пешки без следов**: `Destroy(DestroyMode.Vanish)` сам уводит пешку в `WorldPawns`; `Discard` на world
@@ -238,7 +355,18 @@ config`), после чего не нашла даже ванильные тек
 - Новый ключ сообщения — константа в `LumenliskKeys` + строка в обоих `Languages/*/Keyed/Lumenlisk.xml`; без строки в
   файле в интерфейсе появится сырой ключ.
 - Новая строка дефа (`label`, `description`, подписи стадий) — перевод в `Languages/Russian/DefInjected/<Тип дефа>/`;
-  путь — `<Тип>.<defName>.<поле>`, для стадий — `<Тип>.<defName>.lifeStages.<N>.label`.
+  элемент — `<defName>.<поле>`, для стадий — `<defName>.lifeStages.<N>.label`. Тип задаёт только папка: **без префикса
+  типа** в имени элемента. `<PawnKindDef.Lumenlisk.label>` — формат 1.0: игра ищет деф «PawnKindDef», перевод не применяет
+  и пишет «Found no … named …» в ошибки языка (`Translation data for language Russian has N errors`). В английской игре
+  этого не видно — ключи сообщений работают, а названия дефов остаются английскими только в русской. Грязь лежит в
+  папке `ThingDef` (её деф объявлен как `<ThingDef ParentName="BaseFilth">`, поиск идёт по `DefDatabase<ThingDef>`).
+- Строки сообщений с подстановкой названия зверя (`{0}` — именительный падеж) строить так, чтобы падеж не ломался:
+  «{0} растворится в коконе», а не «позволить {0} раствориться».
+- Баф без части тела выглядит в карточке здоровья болезнью (красное «Всё тело»): полезные хедиффы мода вешать
+  через `AddHediff(hediff, LumenliskBuffPart.For(pawn))` и давать им `defaultLabelColor`.
+- Множитель хедиффа на стат с `postProcessCurve` (`ShootingAccuracyPawn`, `MeleeHitChance`) почти не действует.
+  Шанс умножают `ShootingAccuracyFactor_*` и `Lumenlisk_MeleeHitChanceFactor`; проверка — «T: Lumenlisk:
+  print combat stats».
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
 - Спрайты не рисовать руками: править `Tools/generate_textures.mjs` и перегенерировать (`node Tools/generate_textures.mjs`).
@@ -249,8 +377,10 @@ config`), после чего не нашла даже ванильные тек
 2. Все XML well-formed (`About`, `Defs`, `Languages`).
 3. Ссылки в дефах разрешаются: `ParentName`, расы, хедиффы, статы, звуки, классы мода — есть в `Data/*/Defs` игры,
    в `Defs` мода или в собранной DLL; текстуры по `texPath` / `iconPath` существуют.
-4. Переводы полные: у каждой строки дефа есть русский перевод, ключи `LumenliskKeys` совпадают с обоими Keyed-файлами,
-   плейсхолдеры `{0}` в EN и RU совпадают.
+4. `node Tools/check_translations.mjs` — 0 проблем: ключи `LumenliskKeys` совпадают с обоими Keyed-файлами, плейсхолдеры
+   `{0}` в EN и RU совпадаются, у каждой строки дефа есть русский перевод, DefInjected без префикса типа и только
+   для существующих дефов. Статика не видит того, что видно в игре: после правки переводов — русский язык в игре
+   (`switch_language` в главном меню, затем «Translation data … has N errors» в `Player.log` и названия в сообщениях).
 5. Правки поведения — прогнать в игре по разделу «Проверка через мост», смотреть `Player.log`, обновлять раздел «Чего
    нет и что не проверено» в README.
 6. Спеки и доки актуальны: изменённое поведение описано в `Specs/`, новые типы и патчи — на схемах
