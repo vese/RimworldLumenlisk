@@ -1,9 +1,12 @@
+using System;
 using System.Collections.Generic;
+using LudeonTK;
 using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 using Verse.AI;
+using Verse.AI.Group;
 
 namespace Lumenlisk;
 
@@ -48,6 +51,10 @@ public class CompLumenlisk : ThingComp
 
     public override void CompTick()
     {
+        if (parent.IsHashIntervalTick(Props.fleeCheckIntervalTicks))
+        {
+            TryFlee();
+        }
         if (!Pawn.Spawned || !parent.IsHashIntervalTick(Props.checkIntervalTicks))
         {
             return;
@@ -58,6 +65,74 @@ public class CompLumenlisk : ThingComp
         }
         TryAutoCastDisorientation();
         TryFormCocoon();
+    }
+
+    // Зверь замечает угрозу сам, каждые fleeCheckIntervalTicks, и бросает любую работу. Проверка только
+    // в дереве мыслей запаздывала: дерево опрашивается, когда кончается текущая работа, а блуждание
+    // до цели не прерывается — зверь выходил прямо к колонисту и срывался на бег лишь изредка.
+    private void TryFlee()
+    {
+        Pawn pawn = Pawn;
+        // Зверь под началом лорда — в караване, в Formation — не убегает: как и ванильное бегение животных.
+        if (!pawn.Spawned || !pawn.Awake() || pawn.Downed || pawn.Drafted || pawn.InMentalState || pawn.GetLord() != null
+            || pawn.CurJob?.def == JobDefOf.Flee
+            || ThinkNode_ConditionalShouldFollowMaster.ShouldFollowMaster(pawn)
+            || PawnUtility.PlayerForcedJobNowOrSoon(pawn))
+        {
+            return;
+        }
+        Pawn? threat = FindThreat(pawn);
+        if (threat == null)
+        {
+            return;
+        }
+        Job? job = FleeUtility.FleeJob(pawn, threat, Props.fleeDistance);
+        if (job == null)
+        {
+            return;
+        }
+        // Испуг — бегом: так зверь визуально отличает бегство от блуждания.
+        job.locomotionUrgency = LocomotionUrgency.Sprint;
+        pawn.jobs.StartJob(job, JobCondition.InterruptForced, null, false, true);
+    }
+
+    // Угроза — ближайшая пешка размером не меньше fleeMinThreatBodySize либо хищник, способный охотиться
+    // на добычу размером с этого зверя, в радиусе fleeThreatRadius и по прямой видимости.
+    private Pawn? FindThreat(Pawn pawn)
+    {
+        // Только что вылупившиеся детёныши не боятся колонистов — их можно приручить без погони.
+        bool trustsColonists = pawn.health.hediffSet.HasHediff(Lumenlisk_DefOf.Lumenlisk_Hatchling);
+        Faction? ownFaction = pawn.Faction;
+        IReadOnlyList<Pawn> pawns = pawn.Map.mapPawns.AllPawnsSpawned;
+        Pawn? threat = null;
+        float bestDist = Props.fleeThreatRadius;
+        for (int i = 0; i < pawns.Count; i++)
+        {
+            Pawn other = pawns[i];
+            if (other == pawn || other.Dead || other.Downed)
+            {
+                continue;
+            }
+            // Мелкий хищник страшен, только если способен охотиться на добычу размером с этого зверя:
+            // кошка в Core — хищник, но её добыча не больше 0,25.
+            bool large = other.BodySize >= Props.fleeMinThreatBodySize;
+            bool huntsUs = other.RaceProps.predator && other.RaceProps.maxPreyBodySize >= pawn.BodySize;
+            if (!large && !huntsUs)
+            {
+                continue;
+            }
+            if (other.Faction != null && (other.Faction == ownFaction || (trustsColonists && other.Faction == Faction.OfPlayer)))
+            {
+                continue;
+            }
+            float dist = pawn.Position.DistanceTo(other.Position);
+            if (dist < bestDist && GenSight.LineOfSight(pawn.Position, other.Position, pawn.Map))
+            {
+                threat = other;
+                bestDist = dist;
+            }
+        }
+        return threat;
     }
 
     // Импульс в ответ на боль — инстинкт: срабатывает и у дикого зверя, навык для него не нужен.
@@ -86,7 +161,7 @@ public class CompLumenlisk : ThingComp
         return thing is Pawn { CurJob: not null } hunter && hunter.jobs.curDriver is JobDriver_Hunt hunt && hunt.Victim == Pawn;
     }
 
-    // Гизмо кокона — только у зверя игрока: чужого зверя игрок свернуть не может.
+    // Гизмо кокона — у зверя игрока; в режиме бога ещё и у дикого, и всегда доступное.
     public override IEnumerable<Gizmo> CompGetGizmosExtra()
     {
         foreach (Gizmo gizmo in base.CompGetGizmosExtra())
@@ -94,17 +169,28 @@ public class CompLumenlisk : ThingComp
             yield return gizmo;
         }
         Pawn pawn = Pawn;
-        if (pawn.Dead || pawn.Downed || pawn.Faction != Faction.OfPlayer)
+        if (pawn.Dead || pawn.Downed)
         {
             yield break;
         }
-        AcceptanceReport readiness = CocoonReadiness();
+        bool godMode = DebugSettings.ShowDevGizmos;
+        if (!godMode && pawn.Faction != Faction.OfPlayer)
+        {
+            yield break;
+        }
+        // Дикий зверь в режиме бога сворачивается без подтверждения: терять нечего.
+        Action onClick = ConfirmFormCocoon;
+        if (godMode && pawn.Faction != Faction.OfPlayer)
+        {
+            onClick = FormCocoon;
+        }
+        AcceptanceReport readiness = godMode ? AcceptanceReport.WasAccepted : CocoonReadiness();
         yield return new Command_Action
         {
             defaultLabel = LumenliskKeys.CommandFormCocoon.Translate(),
             defaultDesc = LumenliskKeys.CommandFormCocoonDesc.Translate(pawn.LabelShort.CapitalizeFirst()),
             icon = ContentFinder<Texture2D>.Get(CocoonGizmoIcon),
-            action = ConfirmFormCocoon,
+            action = onClick,
             Disabled = !readiness.Accepted,
             disabledReason = readiness.Reason,
             Order = 25f
@@ -253,7 +339,7 @@ public class CompLumenlisk : ThingComp
         IntVec3 cell = FindCocoonCell(pawn);
         if (!cell.IsValid)
         {
-            // Досюда добирается только режим разработчика: обычный путь требует свободную клетку.
+            // Сюда добирается только гизмо режима бога: обычный путь требует свободную клетку.
             cell = pawn.Position;
         }
         string label = pawn.LabelShort;

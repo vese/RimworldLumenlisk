@@ -7,10 +7,10 @@
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>Adds the lumenlisk — a rare, genderless, eyeless lizard the size of a cat. Skittish, quick, and softly glowing.
+  <description>Adds the lumenlisk — a rare, genderless, eyeless lizard the size of a fox. Skittish, quick, and softly glowing.
 
 THE ANIMAL
-- A solitary herbivore that rarely wanders into boreal and temperate forests, jungles and deserts.
+- A solitary herbivore that rarely wanders into boreal and temperate forests, jungles, grasslands and deserts — and, with Odyssey, into glowforests and lava fields.
 - Flees from anything the size of a colonist or larger; it senses vibrations instead of seeing.
 - Calm and easy to tame once you catch it; yields valuable glowing lumen hide.
 
@@ -19,16 +19,16 @@ TRAINABLE ABILITIES
 - Light of Vitality (requires Obedience): allies around the animal get hungry and tired slower for a short time.
 
 REPRODUCTION
-- A well-fed adult wild lumenlisk forms a cocoon. Three days later two hatchlings emerge. Destroying the cocoon kills them.
+- A well-fed adult lumenlisk forms a cocoon. Three days later two hatchlings emerge. Destroying the cocoon kills them.
 
 Source: https://github.com/vese/RimworldLumenlisk
 
 ---
 
-Добавляет люменлиска — редкую бесполую безглазую ящерицу размером с кошку. Пугливая, быстрая и слабо светящаяся.
+Добавляет люменлиска — редкую бесполую безглазую ящерицу размером с лису. Пугливая, быстрая и слабо светящаяся.
 
 ЖИВОТНОЕ
-- Одиночный травоядный зверь, изредка забредающий в тайгу, умеренные и тропические леса, пустыни.
+- Одиночный травоядный зверь, изредка забредающий в тайгу, умеренные и тропические леса, на луга и в пустыни, а с Odyssey — ещё в светящиеся леса и на лавовые поля.
 - Убегает от всех существ размером с колониста и крупнее — оно чувствует вибрации, а не видит.
 - Спокойное и легко приручается, если удастся догнать; даёт ценную светящуюся люмчешую.
 
@@ -37,10 +37,12 @@ Source: https://github.com/vese/RimworldLumenlisk
 - Свет живучести (требует «Следовать»): союзники рядом с животным медленнее голодают и устают в течение короткого времени.
 
 РАЗМНОЖЕНИЕ
-- Сытый взрослый дикий люменлиск образует кокон. Через три дня из него выходят два детёныша. Уничтожение кокона убивает их.
+- Сытый взрослый люменлиск образует кокон. Через три дня из него выходят два детёныша. Уничтожение кокона убивает их.
 
 Исходный код: https://github.com/vese/RimworldLumenlisk</description>
-  <modIconPath>UI/Icons/ModIcon</modIconPath>
+  <!-- Путь уникальный: у мода Animal Slaughter Manager тоже была иконка UI/Icons/ModIcon, и игра брала
+       первую найденную — иконка одного мода подменяла другую. -->
+  <modIconPath>UI/Icons/Lumenlisk_ModIcon</modIconPath>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
