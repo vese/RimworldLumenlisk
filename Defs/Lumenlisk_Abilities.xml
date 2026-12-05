@@ -82,6 +82,20 @@
     </comps>
   </AbilityDef>
 
+  <!-- Множитель шанса попадания в ближнем бою. Patches/Lumenlisk_Patches.xml добавляет его в
+       postProcessStatFactors стата MeleeHitChance, поэтому множитель хедиффа умножает уже готовый
+       шанс. В самом MeleeHitChance множитель хедиффа умножал бы «очки навыка» до кривой и почти
+       ничего не менял. -->
+  <StatDef>
+    <defName>Lumenlisk_MeleeHitChanceFactor</defName>
+    <label>melee hit chance multiplier</label>
+    <category>PawnCombat</category>
+    <toStringStyle>PercentZero</toStringStyle>
+    <defaultBaseValue>1</defaultBaseValue>
+    <hideAtValue>1</hideAtValue>
+    <showOnPawns>false</showOnPawns>
+  </StatDef>
+
   <HediffDef>
     <defName>Lumenlisk_Disoriented</defName>
     <label>disoriented</label>
@@ -94,9 +108,15 @@
     </comps>
     <stages>
       <li>
+        <!-- Шанс попадания — множителями стрелка на каждой дистанции (как ген «близорукость»):
+             ShootingAccuracyPawn игра считает из «очков» навыка через кривую, и множитель
+             хедиффа на нём менял шанс на пару пунктов вместо 30 %. -->
         <statFactors>
-          <ShootingAccuracyPawn>0.7</ShootingAccuracyPawn>
-          <MeleeHitChance>0.7</MeleeHitChance>
+          <ShootingAccuracyFactor_Touch>0.7</ShootingAccuracyFactor_Touch>
+          <ShootingAccuracyFactor_Short>0.7</ShootingAccuracyFactor_Short>
+          <ShootingAccuracyFactor_Medium>0.7</ShootingAccuracyFactor_Medium>
+          <ShootingAccuracyFactor_Long>0.7</ShootingAccuracyFactor_Long>
+          <Lumenlisk_MeleeHitChanceFactor>0.7</Lumenlisk_MeleeHitChanceFactor>
           <MoveSpeed>0.8</MoveSpeed>
         </statFactors>
       </li>
@@ -120,9 +140,14 @@
     </comps>
     <stages>
       <li>
+        <!-- Множители стрелка на каждой дистанции; ShootingAccuracyPawn через кривую давал бы
+             +1 пункт шанса вместо +15 %. -->
         <statFactors>
-          <ShootingAccuracyPawn>1.15</ShootingAccuracyPawn>
-          <MeleeHitChance>1.15</MeleeHitChance>
+          <ShootingAccuracyFactor_Touch>1.15</ShootingAccuracyFactor_Touch>
+          <ShootingAccuracyFactor_Short>1.15</ShootingAccuracyFactor_Short>
+          <ShootingAccuracyFactor_Medium>1.15</ShootingAccuracyFactor_Medium>
+          <ShootingAccuracyFactor_Long>1.15</ShootingAccuracyFactor_Long>
+          <Lumenlisk_MeleeHitChanceFactor>1.15</Lumenlisk_MeleeHitChanceFactor>
         </statFactors>
       </li>
     </stages>

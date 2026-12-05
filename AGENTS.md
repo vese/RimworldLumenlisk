@@ -6,6 +6,7 @@
 About/About.xml                — метаданные; зависимость brrainz.harmony
 1.6/Assemblies/Lumenlisk.dll   — собранная DLL (коммитится)
 Defs/                          — два вида расы, кожа, грязь, навыки, способности, хедиффы и флеки, кокон, think tree
+Patches/                       — XML-патч: стат-множитель в postProcessStatFactors стата MeleeHitChance
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом)
 Source/Lumenlisk/              — проект net472
@@ -57,7 +58,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 включён; у ссылок 1.6 nullable-разметки нет, поэтому переопределения ванильных методов, возвращающих null, дают
 `CS86xx` — правится в коде (`Job?`, `T?`), а не заглушкой).
 
-`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `Defs`, `Languages`, `Textures` в `DEST` из `.env` и запускает игру;
+`CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `Defs`, `Patches`, `Languages`, `Textures` в `DEST` из `.env` и запускает игру;
 `BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только когда это
 действительно папка мода в игре, и только если проверка в игре нужна.
 
@@ -96,7 +97,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 
 - **Расшивка по дефам, не по патчам.** Два Harmony-патча, оба постфиксы: `ThingWithComps.InitializeComps`
   (комп света вещам из люмчешуи) и `ShotReport.HitReportFor` («озарение» снимает со стрелка штрафы погоды и слепящего
-  дыма).
+  дыма); плюс один XML-патч `Patches/Lumenlisk_Patches.xml` — стат `Lumenlisk_MeleeHitChanceFactor` в
+  `postProcessStatFactors` стата `MeleeHitChance`, чтобы множители хедиффов умножали готовый шанс в ближнем бою.
 - **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). Раз в `checkIntervalTicks` —
   авто-импульс «Дезориентации», если навык выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius`
   есть враг; коконирование — только дикий (`Faction == null`), взрослый (последняя стадия жизни вида), сытость выше
@@ -117,7 +119,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   `LumenliskEffects.CastPulse` (флеки и звук заданы в `CompProperties_AbilityPulse`). Аура света —
   `HediffComp_VitalityAura` на хедиффе зверя: каждые 120 тиков освежает `allyHediff` союзникам в радиусе.
   Полезные хедиффы вешаются на часть тела — `LumenliskBuffPart.For` (глаз → мозг → туловище); вредный
-  «дезориентирован» — на всё тело.
+  «дезориентирован» — на всё тело. Шанс попадания оба эффекта умножают множителями готового шанса
+  (`ShootingAccuracyFactor_*`, `Lumenlisk_MeleeHitChanceFactor`) — почему не самими статами точности, в «Кривых статов».
   Спеки — `Specs/disorientation.md`, `Specs/vitality-light.md`.
 - **`Building_LumenliskCocoon`** — 180 000 тиков до `hatchTick`; помнит `hatchlingKind`, `parentTraits`
   (оба в `ExposeData`; кокон из старого сейва лопается дикими). Фракции у детёнышей нет никогда. Отсчёт последних 6 часов —
@@ -137,8 +140,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   (постфикс `Patch_LeatherGlower`) — спека `Specs/glow.md`, с расчётом яркости.
 - **`Dev/DebugActions_Lumenlisk`** — категория «Lumenlisk» режима разработчика: срок кокона ±1 день и вылупление
   сразу (по клетке и по всем коконам карты), «form cocoon now» мимо условий, применение способностей без
-  дрессировки, замеры (свет клетки, атаки зверя, шанс попадания без «озарения» и с ним), случайная черта
-  Animal Traits System. Инструменты с целями
+  дрессировки, замеры (свет клетки, атаки зверя, шанс попадания без эффектов импульса и с каждым из них,
+  боевые статы без эффектов и с ними), случайная черта Animal Traits System. Инструменты с целями
   (`ToolMap`, `ToolMapForPawns`) в меню называются с префиксом «T: ».
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
@@ -164,7 +167,17 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **Хедиффы**: только `HediffStage.hungerRateFactor`; `HediffCompProperties_Disappears.ticksToDisappear` — public.
   Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`, множителями: `statFactors` — множители,
   `statOffsets` — слагаемые (`StatWorker.cs`: `num *= GetStatFactorForSeverity`, `num += GetStatOffsetForSeverity`).
-  «Скорость 20 %» — `statFactors/MoveSpeed 0,2`; смещение −0,8 дало бы 4,4 из 5,2.
+  «Скорость 20 %» — `statFactors/MoveSpeed 0,2`; смещение −0,8 дало бы 4,4 из 5,2. Это работает только для
+  статов без кривой — см. следующий пункт.
+- **Кривые статов**: `ShootingAccuracyPawn` и `MeleeHitChance` — «очки» (базовое значение, навык, органы),
+  прогоняемые через `postProcessCurve`; `statOffsets` и `statFactors` хедиффа прибавляют к очкам и умножают
+  очки *до* кривой. Замер в игре: ×1,15 на очках стрельбы — 46,5 % → 47,5 % шанса вместо +15 %. Множитель
+  готового шанса: стрельба — `ShootingAccuracyFactor_Touch/Short/Medium/Long` (умножают множитель стрелка
+  на каждой дистанции; так сделан ген `Nearsighted`), ближний бой — свой стат в `postProcessStatFactors`
+  (ванильный пример — `ShootingAccuracyChildFactor`). Без кривой: `MoveSpeed`, `RestFallRateFactor`.
+- **XML-патч дефа**: `PatchOperationConditional` с дочерними `match`/`nomatch` (1.6 и 1.7) добавляет поле,
+  только если его ещё нет: два одноимённых поля в дефе — ошибка загрузки. Папка `Patches` лежит в корне мода,
+  её копируют `CopyToGame.bat` и скрипты сборки.
 - **Возраст животных**: `Pawn_AgeTracker.Adult` смотрит только на возраст (`TicksToAdulthood`, от
   `lifeStageAges.Last().minAge`), а стадия — `CurLifeStageIndex` — считается от роста и совпадает с внешним видом.
   «Взрослый зверь» — `CurLifeStageIndex >= MaxRaceLifeStageIndex`. Флаг Adult у стадии не годится: у ванильных
@@ -260,6 +273,9 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   «{0} растворится в коконе», а не «позволить {0} раствориться».
 - Баф без части тела выглядит в карточке здоровья болезнью (красное «Всё тело»): полезные хедиффы мода вешать
   через `AddHediff(hediff, LumenliskBuffPart.For(pawn))` и давать им `defaultLabelColor`.
+- Множитель хедиффа на стат с `postProcessCurve` (`ShootingAccuracyPawn`, `MeleeHitChance`) почти не действует.
+  Шанс умножают `ShootingAccuracyFactor_*` и `Lumenlisk_MeleeHitChanceFactor`; проверка — «T: Lumenlisk:
+  print combat stats».
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
 - Спрайты не рисовать руками: править `Tools/generate_textures.mjs` и перегенерировать (`node Tools/generate_textures.mjs`).
