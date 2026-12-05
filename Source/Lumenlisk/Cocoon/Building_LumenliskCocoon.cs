@@ -30,10 +30,9 @@ public class Building_LumenliskCocoon : Building
     // Час, о котором уже сообщено; до первого сообщения отсчёта не было.
     private int announcedHour = CountdownHours + 1;
 
-    // Кого выпустить: вид, фракция родителя и его черты (для Animal Traits System).
+    // Кого выпустить: вид и черты родителя (для Animal Traits System). Фракции у детёнышей нет
+    // никогда — их нужно приручить, а вид «одомашненный» приручается легко.
     private PawnKindDef? hatchlingKind;
-
-    private Faction? hatchlingFaction;
 
     private List<HediffDef> parentTraits = new List<HediffDef>();
 
@@ -49,15 +48,13 @@ public class Building_LumenliskCocoon : Building
         Scribe_Values.Look(ref hatchTick, "hatchTick", 0);
         Scribe_Values.Look(ref announcedHour, "announcedHour", CountdownHours + 1);
         Scribe_Defs.Look(ref hatchlingKind, "hatchlingKind");
-        Scribe_References.Look(ref hatchlingFaction, "hatchlingFaction");
         Scribe_Collections.Look(ref parentTraits, "parentTraits", LookMode.Def);
     }
 
     // Вызывается до спавна — из CompLumenlisk.FormCocoon.
-    public void SetupHatchlings(PawnKindDef kind, Faction? faction, List<HediffDef> traits)
+    public void SetupHatchlings(PawnKindDef kind, List<HediffDef> traits)
     {
         hatchlingKind = kind;
-        hatchlingFaction = faction;
         parentTraits = traits;
     }
 
@@ -133,7 +130,8 @@ public class Building_LumenliskCocoon : Building
         try
         {
             // Коконы из старых сейвов не помнят родителя — из них выходят дикие звери, как раньше.
-            PawnGenerationRequest request = new PawnGenerationRequest(hatchlingKind ?? Lumenlisk_DefOf.Lumenlisk.race.AnyPawnKind, hatchlingFaction, PawnGenerationContext.NonPlayer, Map.Tile, forceGenerateNewPawn: true, developmentalStages: DevelopmentalStage.Newborn);
+            // Без фракции: детёнышей нужно приручить, а вид «одомашненный» приручается легко.
+            PawnGenerationRequest request = new PawnGenerationRequest(hatchlingKind ?? Lumenlisk_DefOf.Lumenlisk.race.AnyPawnKind, null, PawnGenerationContext.NonPlayer, Map.Tile, forceGenerateNewPawn: true, developmentalStages: DevelopmentalStage.Newborn);
             Pawn? firstHatchling = null;
             List<Pawn> hatchlings = new List<Pawn>();
             for (int i = 0; i < HatchlingCount; i++)

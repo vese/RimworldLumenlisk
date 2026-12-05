@@ -15,7 +15,7 @@ Source/Lumenlisk/              — проект мода (в этой ветке
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона);
                   CompProperties_MovingGlower + CompGlower_Moving (свет зверя); JobGiver_FleeLargePawns
   Abilities/      CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса, свет на кастере);
-                  HediffComp_VitalityAura (аура света); Patch_ShotReport
+                  HediffComp_VitalityAura (аура света); Patch_ShotReport; LumenliskBuffPart (часть тела для бафов)
   Cocoon/         Building_LumenliskCocoon (рост, отсчёт, вылупление, гибель), LumenliskCocoonTracker (сообщения отсчёта)
   Dev/            DebugActions_Lumenlisk — инструменты режима разработчика
   Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
@@ -174,7 +174,8 @@ language Russian has N errors` (9 после исправления перево
 ## Устройство мода
 
 - **Расшивка по дефам, не по патчам.** Два Harmony-патча, оба постфиксы: `ThingWithComps.InitializeComps`
-  (комп света вещам из люмчешуи) и `ShotReport.HitReportFor` («эхолокация» игнорирует погоду и слепящий дым).
+  (комп света вещам из люмчешуи) и `ShotReport.HitReportFor` («озарение» снимает со стрелка штрафы погоды и слепящего
+  дыма).
 - **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). Раз в `checkIntervalTicks` —
   авто-импульс «Дезориентации», если навык выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius`
   есть враг; коконирование — только дикий (`Faction == null`), взрослый (последняя стадия жизни вида), сытость выше
@@ -182,7 +183,8 @@ language Russian has N errors` (9 после исправления перево
   `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`. Приручённому зверю фракции игрока — гизмо в
   `CompGetGizmosExtra`: взрослый, сытость выше `tamedCocoonMinFoodLevel`, есть свободная клетка; подтверждение
   `Dialog_MessageBox.CreateConfirmation(…, destructive: true)`. `FormCocoon()` ставит кокон в ближайшую свободную
-  клетку (радиус 4), из приручённого любого вида выходят одомашненные его фракции, и передаёт кокону черты родителя.
+  клетку (радиус 4), из приручённого любого вида выходят одомашненные детёныши **без фракции** (их нужно приручить,
+  а этот вид приручается легко), и передаёт кокону черты родителя.
   `PostPostApplyDamage` — импульс в ответ на урон как инстинкт, без требования навыка; там же запоминается
   `dinfo.Instigator` (`lastAttacker`, 600 тиков) — `TreatsAsEnemy(thing)` считает врагом его или текущего охотника
   (`JobDriver_Hunt`). Каст — `ability.QueueCastingJob(pawn, LocalTargetInfo.Invalid)`.
@@ -193,9 +195,11 @@ language Russian has N errors` (9 после исправления перево
   импульс затрагивает только тех, кого `CompLumenlisk.TreatsAsEnemy` назвал врагами. Видимая часть —
   `LumenliskEffects.CastPulse` (флеки и звук заданы в `CompProperties_AbilityPulse`). Аура света —
   `HediffComp_VitalityAura` на хедиффе зверя: каждые 120 тиков освежает `allyHediff` союзникам в радиусе.
+  Полезные хедиффы вешаются на часть тела — `LumenliskBuffPart.For` (глаз → мозг → туловище); вредный
+  «дезориентирован» — на всё тело.
   Спеки — `Specs/disorientation.md`, `Specs/vitality-light.md`.
-- **`Building_LumenliskCocoon`** — 180 000 тиков до `hatchTick`; помнит `hatchlingKind`, `hatchlingFaction`,
-  `parentTraits` (все в `ExposeData`; кокон из старого сейва лопается дикими). Отсчёт последних 6 часов —
+- **`Building_LumenliskCocoon`** — 180 000 тиков до `hatchTick`; помнит `hatchlingKind`, `parentTraits`
+  (оба в `ExposeData`; кокон из старого сейва лопается дикими). Фракции у детёнышей нет никогда. Отсчёт последних 6 часов —
   `announcedHour` в коконе и `LumenliskCocoonTracker` (MapComponent): коконы с одним сроком склеиваются в одно
   сообщение. Вылупление — два новорождённых с `Lumenlisk_Hatchling`, черты через `AnimalTraitsCompat.AssignTraits`.
   Гибель — `Destroy(DestroyMode.KillFinalize)`: эффекты и сообщение до `base.Destroy`, пока известна карта.
@@ -212,7 +216,8 @@ language Russian has N errors` (9 после исправления перево
   (постфикс `Patch_LeatherGlower`) — спека `Specs/glow.md`, с расчётом яркости.
 - **`Dev/DebugActions_Lumenlisk`** — категория «Lumenlisk» режима разработчика: срок кокона ±1 день и вылупление
   сразу (по клетке и по всем коконам карты), «form cocoon now» мимо условий, применение способностей без
-  дрессировки, замеры (свет клетки, атаки зверя), случайная черта Animal Traits System. Инструменты с целями
+  дрессировки, замеры (свет клетки, атаки зверя, шанс попадания без «озарения» и с ним), случайная черта
+  Animal Traits System. Инструменты с целями
   (`ToolMap`, `ToolMapForPawns`) в меню называются с префиксом «T: ».
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*` /
   `JobGiver_*` с значением по умолчанию в C# и явным значением в XML.
@@ -249,8 +254,22 @@ language Russian has N errors` (9 после исправления перево
   `ensureLinkedBodyPartsGroupAlwaysUsable` (как у кобры — удар головой).
 - **Гизмо у животного**: `ThingComp.CompGetGizmosExtra` + `Command_Action` с `Disabled` и `disabledReason`
   из `AcceptanceReport`; подтверждение — `Dialog_MessageBox.CreateConfirmation(text, action, destructive: true)`.
-- **Сохранение дефов и фракций**: `Scribe_Defs.Look(ref PawnKindDef?, "…")`,
-  `Scribe_References.Look(ref Faction?, "…")`, `Scribe_Collections.Look(ref List<HediffDef>, "…", LookMode.Def)`.
+- **Сохранение дефов**: `Scribe_Defs.Look(ref PawnKindDef?, "…")`, `Scribe_Collections.Look(ref List<HediffDef>, "…",
+  LookMode.Def)`. Элемент старого сейва, который при загрузке никто не читает, ошибки не даёт.
+- **Карточка здоровья**: подпись «Всё тело» рисуется красным для любого хедиффа с `Part == null`
+  (`HealthCardUtility.DrawHediffRow`) — независимо от `isBad`; так выглядит и го-сок. Цвет подписи самого эффекта —
+  `HediffDef.defaultLabelColor` (розовый у эйфорических эффектов, голубой у психосвязи). Чтобы баф не выглядел
+  болезнью, его вешают на часть: `pawn.health.AddHediff(hediff, part)`.
+- **Части тела**: у `BodyPartDefOf` в 1.6 только Leg, Eye, Shoulder, Arm, Hand, Head, Lung, Torso, Heart, Neck —
+  поля `Brain` нет. Мозг — `pawn.health.hediffSet.GetBrain()`: первая имеющаяся часть с тегом
+  `ConsciousnessSource` (у животных и насекомых своя). Отсутствие части — `hediffSet.PartIsMissing(part)`.
+  `HediffDef.defaultInstallPart` сажает хедифф без части на случайную часть этого типа, но для рас без такой части
+  список пуст — надёжнее выбирать часть в коде.
+- **Шанс попадания** — `ShotReport.HitReportFor(caster, verb, target)`: множители стрелка с дистанцией, оружия,
+  слепящего дыма на линии огня (0,7), погоды (`CurWeatherAccuracyMultiplier`, если стрелок или цель не под крышей)
+  и размера цели; темнота — отдельными смещениями точности. Уникальное оружие с
+  `CompUniqueWeapon.IgnoreAccuracyMaluses` уже не получает штрафы дыма и погоды. Поля множителей — private,
+  читаются `AccessTools.StructFieldRefAccess`. Числа для проверки — «T: Lumenlisk: print shot report».
 - **Гибель здания уроном** — `Destroy(DestroyMode.KillFinalize)`: по режиму отличают «убит» от «удалён режимом
   разработчика» (`Vanish`) и «лопнул сам». Эффекты и сообщение — до `base.Destroy`, пока известна карта.
 - **«N часов» в сообщениях** — ванильные ключи `Period1Hour` (без аргумента) и `PeriodHours` (с числом):
@@ -318,6 +337,8 @@ language Russian has N errors` (9 после исправления перево
   папке `ThingDef` (её деф объявлен как `<ThingDef ParentName="BaseFilth">`, поиск идёт по `DefDatabase<ThingDef>`).
 - Строки сообщений с подстановкой названия зверя (`{0}` — именительный падеж) строить так, чтобы падеж не ломался:
   «{0} растворится в коконе», а не «позволить {0} раствориться».
+- Баф без части тела выглядит в карточке здоровья болезнью (красное «Всё тело»): полезные хедиффы мода вешать
+  через `AddHediff(hediff, LumenliskBuffPart.For(pawn))` и давать им `defaultLabelColor`.
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
 - Спрайты не рисовать руками: править `Tools/generate_textures.mjs` и перегенерировать (`node Tools/generate_textures.mjs`).

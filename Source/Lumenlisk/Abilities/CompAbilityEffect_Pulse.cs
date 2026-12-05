@@ -27,7 +27,8 @@ public class CompAbilityEffect_Pulse : CompAbilityEffect_WithDuration
         }
     }
 
-    // Не стакается: уже наложенный заменяется новым.
+    // Не стакается: уже наложенный заменяется новым. Полезный эффект вешается на часть тела,
+    // чтобы в карточке здоровья он не выглядел болезнью (LumenliskBuffPart).
     private static void AddOrReplace(Pawn pawn, HediffDef hediffDef, int ticks)
     {
         Hediff existing = pawn.health.hediffSet.GetFirstHediffOfDef(hediffDef);
@@ -37,7 +38,7 @@ public class CompAbilityEffect_Pulse : CompAbilityEffect_WithDuration
         }
         Hediff hediff = HediffMaker.MakeHediff(hediffDef, pawn);
         hediff.TryGetComp<HediffComp_Disappears>().ticksToDisappear = ticks;
-        pawn.health.AddHediff(hediff);
+        pawn.health.AddHediff(hediff, hediffDef.isBad ? null : LumenliskBuffPart.For(pawn));
     }
 
     // Кольцо и вспышка расходятся от кастера даже без затронутых целей.

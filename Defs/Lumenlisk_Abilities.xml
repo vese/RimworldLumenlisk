@@ -27,7 +27,7 @@
   <AbilityDef ParentName="LumenliskPulseBase">
     <defName>Lumenlisk_Disorientation</defName>
     <label>disorientation pulse</label>
-    <description>Release a pulse in a radius of 8 cells: hostiles lose accuracy and move slower, allies gain accuracy and ignore smoke and weather. Does not affect mechanoids. Also released on its own when the lumenlisk is hurt or an enemy is close.</description>
+    <description>Release a pulse of light in a radius of 8 cells: hostiles are dazzled and lose accuracy and speed, while allies are illuminated for a moment — they gain accuracy and ignore blind smoke and weather. Does not affect mechanoids. Also released on its own when the lumenlisk is hurt or an enemy is close.</description>
     <iconPath>UI/Commands/Lumenlisk_Disorientation</iconPath>
     <!-- Откат 225 секунд — в 2,5 раза длиннее прежних 90. -->
     <cooldownTicksRange>13500</cooldownTicksRange>
@@ -43,7 +43,7 @@
       </li>
       <li Class="Lumenlisk.CompProperties_AbilityPulse">
         <hostileHediff>Lumenlisk_Disoriented</hostileHediff>
-        <allyHediff>Lumenlisk_Echolocation</allyHediff>
+        <allyHediff>Lumenlisk_Illuminated</allyHediff>
         <durationSecondsOverride>10</durationSecondsOverride>
         <ringFleck>Lumenlisk_PulseRing</ringFleck>
         <flashFleck>Lumenlisk_FlashCyan</flashFleck>
@@ -103,10 +103,14 @@
     </stages>
   </HediffDef>
 
+  <!-- Бафы мода (озарение, оба хедиффа света) вешаются на часть тела — LumenliskBuffPart — и имеют
+       свой цвет подписи, как го-сок: карточка здоровья подписывает красным «Всё тело» любой хедифф
+       без части, вредный или полезный. -->
   <HediffDef>
-    <defName>Lumenlisk_Echolocation</defName>
-    <label>echolocation</label>
-    <description>Guided by a lumenlisk's pulse: accuracy is improved, smoke and weather do not hinder shooting.</description>
+    <defName>Lumenlisk_Illuminated</defName>
+    <label>illuminated</label>
+    <description>Lit up by a lumenlisk's pulse: for a few seconds everything stands out clearly. Accuracy is improved, and blind smoke and weather do not hinder shooting.</description>
+    <defaultLabelColor>(0.52, 1, 0.95)</defaultLabelColor>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>
@@ -129,6 +133,7 @@
     <defName>Lumenlisk_Vitality</defName>
     <label>light of vitality</label>
     <description>Bathed in a lumenlisk's light: hunger and tiredness build up slower.</description>
+    <defaultLabelColor>(1, 0.93, 0.72)</defaultLabelColor>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>
@@ -149,6 +154,7 @@
     <defName>Lumenlisk_VitalityGlow</defName>
     <label>radiating vitality</label>
     <description>The lumenlisk is shining with a soft light: allies nearby get hungry and tired slower, and the beast itself glows brighter.</description>
+    <defaultLabelColor>(1, 0.93, 0.72)</defaultLabelColor>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>

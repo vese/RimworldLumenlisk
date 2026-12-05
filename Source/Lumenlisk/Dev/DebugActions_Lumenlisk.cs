@@ -147,6 +147,50 @@ public static class DebugActions_Lumenlisk
         Log.Message(text.ToString());
     }
 
+    // Проверка «озарения» в стрельбе: шанс попадания выбранного стрелка по клетке под курсором —
+    // без эффекта и с ним. Так видно, что эффект снимает ровно штрафы дыма и погоды.
+    [DebugAction("Lumenlisk", "Lumenlisk: print shot report", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void PrintShotReport()
+    {
+        Pawn? shooter = Find.Selector.SingleSelectedThing as Pawn;
+        if (shooter == null || !shooter.Spawned)
+        {
+            Messages.Message("Select a spawned pawn first.", MessageTypeDefOf.RejectInput, false);
+            return;
+        }
+        Verb? verb = null;
+        List<Verb> verbs = shooter.verbTracker.AllVerbs;
+        for (int i = 0; i < verbs.Count && verb == null; i++)
+        {
+            if (verbs[i] is Verb_LaunchProjectile)
+            {
+                verb = verbs[i];
+            }
+        }
+        if (verb == null)
+        {
+            Messages.Message("The pawn has no ranged attack.", MessageTypeDefOf.RejectInput, false);
+            return;
+        }
+        IntVec3 target = UI.MouseCell();
+        StringBuilder text = new StringBuilder();
+        text.AppendLine($"[Lumenlisk] shot report: {shooter}, {verb.verbProps.label}, target {target}, distance {shooter.Position.DistanceTo(target):F1}");
+        text.AppendLine(DescribeShot(shooter, verb, target, "without illumination"));
+        BodyPartRecord? part = LumenliskBuffPart.For(shooter);
+        Hediff hediff = HediffMaker.MakeHediff(Lumenlisk_DefOf.Lumenlisk_Illuminated, shooter);
+        shooter.health.AddHediff(hediff, part);
+        text.AppendLine($"  buff is on: {(part != null ? part.Label : "whole body")}");
+        text.AppendLine(DescribeShot(shooter, verb, target, "with illumination"));
+        shooter.health.RemoveHediff(hediff);
+        Log.Message(text.ToString());
+    }
+
+    private static string DescribeShot(Pawn shooter, Verb verb, IntVec3 target, string state)
+    {
+        ShotReport report = ShotReport.HitReportFor(shooter, verb, target);
+        return $"  {state}: hit chance {report.AimOnTargetChance:P1}, weather x{Patch_ShotReport.FactorFromWeather(ref report):F2}, smoke x{Patch_ShotReport.FactorFromCoveringGas(ref report):F2}\n{report.GetTextReadout()}";
+    }
+
     // Для проверки с Animal Traits System: выдаёт зверю случайную черту этого мода, чтобы увидеть
     // наследование черт через кокон.
     [DebugAction("Lumenlisk", "Lumenlisk: give random animal trait", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
