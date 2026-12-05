@@ -189,7 +189,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **Гизмо у животного**: `ThingComp.CompGetGizmosExtra` + `Command_Action` с `Disabled` и `disabledReason`
   из `AcceptanceReport`; подтверждение — `Dialog_MessageBox.CreateConfirmation(text, action, destructive: true)`.
 - **Сохранение дефов**: `Scribe_Defs.Look(ref PawnKindDef?, "…")`, `Scribe_Collections.Look(ref List<HediffDef>, "…",
-  LookMode.Def)`. Элемент старого сейва, который при загрузке никто не читает, ошибки не даёт.
+  LookMode.Def)`. Убранное поле (так было с `hatchlingFaction`) из старого сейва никто не читает —
+  загрузчик такое пропускает; загрузка старого сейва в игре не проверялась.
 - **Карточка здоровья**: подпись «Всё тело» рисуется красным для любого хедиффа с `Part == null`
   (`HealthCardUtility.DrawHediffRow`) — независимо от `isBad`; так выглядит и го-сок. Цвет подписи самого эффекта —
   `HediffDef.defaultLabelColor` (розовый у эйфорических эффектов, голубой у психосвязи). Чтобы баф не выглядел
