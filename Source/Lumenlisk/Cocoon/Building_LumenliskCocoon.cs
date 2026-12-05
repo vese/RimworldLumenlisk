@@ -143,12 +143,19 @@ public class Building_LumenliskCocoon : Building
     // Убит уроном или огнём: сообщение, эффекты и грязь. Вызывается, пока кокон ещё на карте.
     public override void Destroy(DestroyMode mode = DestroyMode.Vanish)
     {
+        Map map = Map;
         if (mode == DestroyMode.KillFinalize && Spawned)
         {
             LumenliskEffects.CocoonDestroyed(this);
             Messages.Message(LumenliskKeys.CocoonDestroyed.Translate().CapitalizeFirst(), new TargetInfo(Position, Map), MessageTypeDefOf.NegativeEvent);
         }
         base.Destroy(mode);
+        // Письмо-отсчёт пересчитать сразу: его срок — срок ближайшего кокона, и без этого при вылуплении
+        // первого из нескольких коконов письмо на четверть секунды исчезало и приходило заново.
+        if (map != null && Find.Maps.Contains(map))
+        {
+            map.GetComponent<LumenliskCocoonTracker>()?.Refresh();
+        }
     }
 
     // Сдвигает срок вылупления — для гизмо режима бога.
