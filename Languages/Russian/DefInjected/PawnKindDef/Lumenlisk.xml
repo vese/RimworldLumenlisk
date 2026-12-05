@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <Lumenlisk.label>дикий люменлиск</Lumenlisk.label>
-  <Lumenlisk.lifeStages.0.label>детёныш дикого люменлиска</Lumenlisk.lifeStages.0.label>
-  <Lumenlisk.lifeStages.1.label>молодой дикий люменлиск</Lumenlisk.lifeStages.1.label>
+  <Lumenlisk.label>люменлиск</Lumenlisk.label>
+  <Lumenlisk.lifeStages.0.label>детёныш люменлиска</Lumenlisk.lifeStages.0.label>
+  <Lumenlisk.lifeStages.1.label>молодой люменлиск</Lumenlisk.lifeStages.1.label>
   <Lumenlisk_Domestic.label>одомашненный люменлиск</Lumenlisk_Domestic.label>
   <Lumenlisk_Domestic.lifeStages.0.label>детёныш одомашненного люменлиска</Lumenlisk_Domestic.lifeStages.0.label>
   <Lumenlisk_Domestic.lifeStages.1.label>молодой одомашненный люменлиск</Lumenlisk_Domestic.lifeStages.1.label>

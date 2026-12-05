@@ -2,6 +2,8 @@
 <Defs>
 
   <AbilityDef Name="LumenliskPulseBase" Abstract="True">
+    <!-- Свой класс способности: отдельные кнопки сброса кулдауна в режиме бога и применение без дрессировки. -->
+    <abilityClass>Lumenlisk.Ability_Lumenlisk</abilityClass>
     <targetRequired>false</targetRequired>
     <hostile>false</hostile>
     <casterMustBeCapableOfViolence>false</casterMustBeCapableOfViolence>

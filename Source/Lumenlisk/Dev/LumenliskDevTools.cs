@@ -9,92 +9,140 @@ using Verse;
 namespace Lumenlisk;
 
 /// <summary>
-/// Инструменты режима разработчика, категория «Lumenlisk»: ускорить или закончить рост кокона,
-/// свернуть зверя в кокон мимо условий, применить способности без дрессировки, прочитать свет клетки,
-/// атаки зверя, шанс попадания и боевые статы.
-/// Версии «all cocoons…» действуют сразу на все коконы карты.
+/// Инструменты режима бога — гизмо на самих объектах (проходной постфикс Thing.GetGizmos, Patch_ThingGizmos):
+/// срок кокона и вылупление, замеры света, атак, шанса попадания и боевых статов, случайная черта
+/// Animal Traits System и доля люменлиска среди диких животных. Применение способностей без
+/// дрессировки — гизмо способностей (Ability_Lumenlisk). Пунктов в меню действий разработчика у мода нет.
 /// </summary>
-public static class DebugActions_Lumenlisk
+public static class LumenliskDevTools
 {
-    [DebugAction("Lumenlisk", "Lumenlisk: cocoon -1 day", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void CocoonMinusDay()
+    private const string Prefix = "DEV: Lumenlisk: ";
+
+    private const int SixHours = 15000;
+
+    // Эффекты импульса на пешках: «дезориентирован» — врагам, «озарение» — союзникам.
+    private static readonly HediffDef[] PulseEffects = { Lumenlisk_DefOf.Lumenlisk_Disoriented, Lumenlisk_DefOf.Lumenlisk_Illuminated };
+
+    public static bool GodMode => Prefs.DevMode && DebugSettings.ShowDevGizmos;
+
+    public static IEnumerable<Gizmo> GizmosFor(Thing thing)
     {
-        ForEachCocoonAt(UI.MouseCell(), delegate(Building_LumenliskCocoon cocoon)
+        if (!GodMode || !thing.Spawned)
         {
-            cocoon.ShiftHatchTick(-GenDate.TicksPerDay);
-        });
-    }
-
-    [DebugAction("Lumenlisk", "Lumenlisk: cocoon +1 day", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void CocoonPlusDay()
-    {
-        ForEachCocoonAt(UI.MouseCell(), delegate(Building_LumenliskCocoon cocoon)
+            yield break;
+        }
+        if (thing is Building_LumenliskCocoon cocoon)
         {
-            cocoon.ShiftHatchTick(GenDate.TicksPerDay);
-        });
-    }
-
-    [DebugAction("Lumenlisk", "Lumenlisk: cocoon hatches now", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void CocoonHatchNow()
-    {
-        ForEachCocoonAt(UI.MouseCell(), delegate(Building_LumenliskCocoon cocoon)
+            yield return Button("DEV: cocoon -1 day", () => cocoon.ShiftHatchTick(-GenDate.TicksPerDay));
+            yield return Button("DEV: cocoon -6 hours", () => cocoon.ShiftHatchTick(-SixHours));
+            yield return Button("DEV: cocoon +1 day", () => cocoon.ShiftHatchTick(GenDate.TicksPerDay));
+            yield return Button("DEV: cocoon hatches now", cocoon.Hatch);
+            yield return Button("DEV: all cocoons -1 day", () => ForEachCocoon(other => other.ShiftHatchTick(-GenDate.TicksPerDay)));
+            yield return Button("DEV: all cocoons hatches now", () => ForEachCocoon(other => other.Hatch()));
+            yield return Button(Prefix + "glow here", () => PrintGlow(thing.Position, thing.Map));
+            yield break;
+        }
+        if (thing is Pawn pawn)
         {
-            cocoon.Hatch();
-        });
+            yield return Button(Prefix + "melee verbs", () => PrintMeleeVerbs(pawn));
+            yield return Button(Prefix + "combat stats", () => PrintCombatStats(pawn));
+            if (FirstRangedVerb(pawn) != null)
+            {
+                yield return Button(Prefix + "shot report", () => StartShotReport(pawn));
+            }
+            if (pawn.RaceProps.Animal && AnimalTraitsCompat.Loaded)
+            {
+                yield return Button(Prefix + "random animal trait", () => GiveRandomAnimalTrait(pawn));
+            }
+            if (CompLumenlisk.IsLumenlisk(pawn.def))
+            {
+                yield return Button(Prefix + "spawn share", () => PrintSpawnShare(pawn.Map));
+            }
+            yield break;
+        }
+        if (thing.Stuff == Lumenlisk_DefOf.Lumenlisk_Leather || thing.def == Lumenlisk_DefOf.Lumenlisk_Leather)
+        {
+            yield return Button(Prefix + "glow here", () => PrintGlow(thing.Position, thing.Map));
+        }
     }
 
-    [DebugAction("Lumenlisk", "Lumenlisk: form cocoon now", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void FormCocoonNow(Pawn pawn)
+    // Применяет способность без дрессировки и кулдауна — гизмо Ability_Lumenlisk.
+    public static void Cast(Pawn pawn, AbilityDef abilityDef)
     {
-        pawn.TryGetComp<CompLumenlisk>()?.FormCocoon();
+        try
+        {
+            LocalTargetInfo target = pawn;
+            pawn.abilities.GetAbility(abilityDef)?.Activate(target, target);
+        }
+        catch (Exception exception)
+        {
+            Log.Warning($"[Lumenlisk] {abilityDef.defName}: {exception}");
+        }
     }
 
-    [DebugAction("Lumenlisk", "Lumenlisk: cast disorientation now", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void CastDisorientationNow(Pawn pawn)
+    private static Command_Action Button(string label, Action action)
     {
-        Cast(pawn, Lumenlisk_DefOf.Lumenlisk_Disorientation);
+        return new Command_Action
+        {
+            defaultLabel = label,
+            action = () => Safely(action)
+        };
     }
 
-    [DebugAction("Lumenlisk", "Lumenlisk: start vitality light now", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void CastVitalityLightNow(Pawn pawn)
+    // Ошибка инструмента не должна ронять отрисовку гизмо.
+    private static void Safely(Action action)
     {
-        Cast(pawn, Lumenlisk_DefOf.Lumenlisk_VitalityLight);
+        try
+        {
+            action();
+        }
+        catch (Exception exception)
+        {
+            Log.Error($"[Lumenlisk] dev tool failed: {exception}");
+        }
     }
 
-    [DebugAction("Lumenlisk", "Lumenlisk: all cocoons -1 day", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void AllCocoonsMinusDay()
+    // Кокон исчезает при вылуплении, поэтому список копируется.
+    private static void ForEachCocoon(Action<Building_LumenliskCocoon> action)
     {
-        int count = 0;
-        List<Thing> cocoons = AllCocoons();
+        List<Thing> cocoons = new List<Thing>(Find.CurrentMap.listerThings.ThingsOfDef(Lumenlisk_DefOf.Lumenlisk_Cocoon));
         for (int i = 0; i < cocoons.Count; i++)
         {
-            ((Building_LumenliskCocoon)cocoons[i]).ShiftHatchTick(-GenDate.TicksPerDay);
-            count++;
+            action((Building_LumenliskCocoon)cocoons[i]);
         }
-        Report("Lumenlisk: cocoon -1 day", count);
     }
 
-    [DebugAction("Lumenlisk", "Lumenlisk: all cocoons hatches now", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void AllCocoonsHatchNow()
+    // Доля люменлиска среди зверей, которые игра пускает на эту карту в этом сезоне.
+    private static void PrintSpawnShare(Map map)
     {
-        List<Thing> cocoons = AllCocoons();
-        for (int i = 0; i < cocoons.Count; i++)
+        BiomeDef biome = map.Biome;
+        float total = 0f;
+        float own = 0f;
+        int acceptable = 0;
+        foreach (PawnKindDef kind in biome.AllWildAnimals)
         {
-            ((Building_LumenliskCocoon)cocoons[i]).Hatch();
+            if (!map.mapTemperature.SeasonAcceptableFor(kind.race))
+            {
+                continue;
+            }
+            float weight = biome.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average;
+            total += weight;
+            acceptable++;
+            if (CompLumenlisk.IsLumenlisk(kind.race))
+            {
+                own = weight;
+            }
         }
-        Report("Lumenlisk: cocoon hatches now", cocoons.Count);
+        Log.Message($"[Lumenlisk] spawn share in {biome.defName}: setting {WildSpawnShare.CurrentShare:P1}, effective {(total > 0f ? own / total : 0f):P2} ({acceptable} animal kinds acceptable in this season)");
     }
 
     // Свет клетки и её окружения без неба — так видно вклад источников, а не дневного света.
-    // Область 7×7: хватает для обычного света зверя (радиус 3) и почти для усиленного (радиус 5).
+    // Область 7×7: хватает для света зверя, кокона и вещей (радиус 3) и почти для усиленного (радиус 5).
     // Сетка света пересчитывается покадрово, поэтому перед замером обновляется принудительно —
     // иначе без отрисовки (удалённый прогон) соседние клетки показывают старые значения.
-    [DebugAction("Lumenlisk", "Lumenlisk: print cell glow", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void PrintCellGlow()
+    private static void PrintGlow(IntVec3 cell, Map map)
     {
         const int Radius = 3;
-        IntVec3 cell = UI.MouseCell();
-        Map map = Find.CurrentMap;
         GlowGrid glow = map.glowGrid;
         glow.GlowGridUpdate_First();
         List<string> rows = new List<string>();
@@ -119,7 +167,6 @@ public static class DebugActions_Lumenlisk
     }
 
     // Почему зверь может или не может драться: части тела с группами и доступность каждого глагола.
-    [DebugAction("Lumenlisk", "Lumenlisk: print melee verbs", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void PrintMeleeVerbs(Pawn pawn)
     {
         HediffSet hediffSet = pawn.health.hediffSet;
@@ -147,35 +194,41 @@ public static class DebugActions_Lumenlisk
         Log.Message(text.ToString());
     }
 
-    // Эффекты импульса на пешках: «дезориентирован» — врагам, «озарение» — союзникам.
-    private static readonly HediffDef[] PulseEffects = { Lumenlisk_DefOf.Lumenlisk_Disoriented, Lumenlisk_DefOf.Lumenlisk_Illuminated };
-
-    // Проверка эффектов в стрельбе: шанс попадания выбранного стрелка по клетке под курсором —
-    // без эффекта, с «озарением» и с «дезориентирован». Так видно, что «озарение» снимает ровно
-    // штрафы дыма и погоды, а «дезориентирован» режет шанс на 30 %.
-    [DebugAction("Lumenlisk", "Lumenlisk: print shot report", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
-    private static void PrintShotReport()
+    // Отчёт по выбранным вместе со стрелком целям; если стрелок выбран один — клетку выбирает клик по карте.
+    private static void StartShotReport(Pawn shooter)
     {
-        Pawn? shooter = Find.Selector.SingleSelectedThing as Pawn;
-        if (shooter == null || !shooter.Spawned)
+        bool reported = false;
+        IReadOnlyList<object> selected = Find.Selector.SelectedObjectsListForReading;
+        for (int i = 0; i < selected.Count; i++)
         {
-            Messages.Message("Select a spawned pawn first.", MessageTypeDefOf.RejectInput, false);
-            return;
+            if (selected[i] is Thing { Spawned: true } target && target != shooter)
+            {
+                PrintShotReport(shooter, target.Position);
+                reported = true;
+            }
         }
+        if (!reported)
+        {
+            Find.Targeter.BeginTargeting(TargetingParameters.ForCell(), (LocalTargetInfo target) => PrintShotReport(shooter, target.Cell));
+        }
+    }
+
+    // Проверка эффектов в стрельбе: шанс попадания стрелка по клетке — без эффекта, с «озарением» и
+    // с «дезориентирован». Так видно, что «озарение» снимает ровно штрафы дыма и погоды, а
+    // «дезориентирован» режет шанс на 30 %.
+    private static void PrintShotReport(Pawn shooter, IntVec3 target)
+    {
         if (IncapableOfViolence(shooter))
         {
             return;
         }
         // Глаголы пешки лежат в разных списках: оружие, одежда с глаголами и собственные (импланты).
-        Verb? verb = FirstRangedVerb(shooter.equipment?.AllEquipmentVerbs)
-            ?? FirstRangedVerb(shooter.apparel?.AllApparelVerbs)
-            ?? FirstRangedVerb(shooter.verbTracker.AllVerbs);
+        Verb? verb = FirstRangedVerb(shooter);
         if (verb == null)
         {
             Messages.Message("The pawn has no ranged attack.", MessageTypeDefOf.RejectInput, false);
             return;
         }
-        IntVec3 target = UI.MouseCell();
         StringBuilder text = new StringBuilder();
         text.AppendLine($"[Lumenlisk] shot report: {shooter}, {verb.verbProps.label}, target {target}, distance {shooter.Position.DistanceTo(target):F1}");
         WithoutHediffs(shooter, PulseEffects, delegate
@@ -193,6 +246,14 @@ public static class DebugActions_Lumenlisk
             });
         });
         Log.Message(text.ToString());
+    }
+
+    private static Verb? FirstRangedVerb(Pawn pawn)
+    {
+        Verb? verb = FirstRangedVerb(pawn.equipment?.AllEquipmentVerbs)
+            ?? FirstRangedVerb(pawn.apparel?.AllApparelVerbs)
+            ?? FirstRangedVerb(pawn.verbTracker.AllVerbs);
+        return verb;
     }
 
     private static Verb? FirstRangedVerb(IEnumerable<Verb>? verbs)
@@ -220,7 +281,6 @@ public static class DebugActions_Lumenlisk
     // Как эффекты импульса меняют статы пешки: без эффекта, с «дезориентирован», с «озарением».
     // Статы точности игра считает из «очков» навыка через кривую, поэтому эффект задан множителями
     // готового шанса — и проверять надо итоговые числа.
-    [DebugAction("Lumenlisk", "Lumenlisk: print combat stats", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void PrintCombatStats(Pawn pawn)
     {
         if (IncapableOfViolence(pawn))
@@ -307,10 +367,8 @@ public static class DebugActions_Lumenlisk
         pawn.health.RemoveHediff(hediff);
     }
 
-
     // Для проверки с Animal Traits System: выдаёт зверю случайную черту этого мода, чтобы увидеть
     // наследование черт через кокон.
-    [DebugAction("Lumenlisk", "Lumenlisk: give random animal trait", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void GiveRandomAnimalTrait(Pawn pawn)
     {
         List<HediffDef> traits = new List<HediffDef>();
@@ -331,51 +389,5 @@ public static class DebugActions_Lumenlisk
         HediffDef trait = traits.RandomElement();
         pawn.health.AddHediff(trait, null);
         Log.Message($"[Lumenlisk] {pawn} got {trait.defName} ({trait.LabelCap})");
-    }
-
-    private static void Cast(Pawn pawn, AbilityDef abilityDef)
-    {
-        try
-        {
-            LocalTargetInfo target = pawn;
-            pawn.abilities.GetAbility(abilityDef)?.Activate(target, target);
-        }
-        catch (Exception exception)
-        {
-            Log.Warning($"[Lumenlisk] {abilityDef.defName}: {exception}");
-        }
-    }
-
-    private static void ForEachCocoonAt(IntVec3 cell, Action<Building_LumenliskCocoon> action)
-    {
-        // Действие удаляет кокон из списка вещей клетки, поэтому сначала список копируется.
-        List<Building_LumenliskCocoon> cocoons = new List<Building_LumenliskCocoon>();
-        List<Thing> things = cell.GetThingList(Find.CurrentMap);
-        for (int i = 0; i < things.Count; i++)
-        {
-            if (things[i] is Building_LumenliskCocoon cocoon)
-            {
-                cocoons.Add(cocoon);
-            }
-        }
-        for (int j = 0; j < cocoons.Count; j++)
-        {
-            action(cocoons[j]);
-        }
-        Report("Lumenlisk: cocoon here", cocoons.Count);
-    }
-
-    private static List<Thing> AllCocoons()
-    {
-        return new List<Thing>(Find.CurrentMap.listerThings.ThingsOfDef(Lumenlisk_DefOf.Lumenlisk_Cocoon));
-    }
-
-    private static void Report(string label, int count)
-    {
-        Log.Message($"[Lumenlisk] {label}: {count} cocoon(s)");
-        if (count == 0)
-        {
-            Messages.Message("No lumenlisk cocoon here.", MessageTypeDefOf.RejectInput, false);
-        }
     }
 }

@@ -295,48 +295,50 @@ function drawSouth(canvas, s, p)
 
 const DRAWS = { east: drawEast, north: drawNorth, south: drawSouth };
 
-// Прожилки готового спрайта (в пикселях 128×128): вдоль спины и на голове.
-function addGlow(canvas, direction, p)
+// Прожилки готового спрайта (размеры — в пикселях спрайта 128×128, умножаются на scale): вдоль спины и на голове.
+function addGlow(canvas, direction, p, scale = 1)
 {
-    const k = SPRITE / GRID;
+    const k = SPRITE / GRID * scale;
     const dried = p.glow === p.vein;
     const halo = dried ? 0 : 90;
-    const radius = dried ? 0.5 : 0.55;
+    const radius = (dried ? 0.5 : 0.55) * scale;
     const line = (points, spacing) =>
     {
-        for (let i = 0; i < points.length - 1; i++) veins(canvas, points[i], points[i + 1], spacing, radius, p, halo);
+        for (let i = 0; i < points.length - 1; i++) veins(canvas, points[i], points[i + 1], spacing * scale, radius, p, halo);
     };
     if (direction === "east")
     {
         line(dorsalLine(EAST.spine, EAST.radius, -0.55, 0.1, 0.97, 10, k), 2.6);
         line(dorsalLine(EAST.spine, EAST.radius, 0.25, 0.3, 0.95, 7, k), 3.4);
         const [a, b] = [[44.0, 32.5], [49.6, 32.4]].map((point) => point.map((value) => value * k));
-        veins(canvas, a, b, 2.6, radius, p, halo);
+        veins(canvas, a, b, 2.6 * scale, radius, p, halo);
     }
     else if (direction === "north")
     {
         line(dorsalLine(NORTH.spine, NORTH.radius, 0, 0.1, 0.98, 12, k), 2.6);
         const [a, b] = [[32.0, 27.6], [32.0, 30.4]].map((point) => point.map((value) => value * k));
-        veins(canvas, a, b, 2.6, radius, p, halo);
+        veins(canvas, a, b, 2.6 * scale, radius, p, halo);
     }
     else
     {
         line(dorsalLine(SOUTH.spine, SOUTH.radius, 0, 0.08, 0.97, 10, k), 2.6);
         const [a, b] = [[28.6, 38.8], [30.1, 36.6]].map((point) => point.map((value) => value * k));
         const [c, d] = [[35.4, 38.8], [33.9, 36.6]].map((point) => point.map((value) => value * k));
-        veins(canvas, a, b, 2.6, radius, p, halo);
-        veins(canvas, c, d, 2.6, radius, p, halo);
+        veins(canvas, a, b, 2.6 * scale, radius, p, halo);
+        veins(canvas, c, d, 2.6 * scale, radius, p, halo);
     }
 }
 
-// Готовый спрайт 128×128: тело и голова с четырёхкратным запасом, уменьшение, обводка, свечение.
-function renderLizard(direction, palette)
+// Готовый спрайт 128×128 на клетку drawSize 1,1 (scale = 1): тело и голова с четырёхкратным запасом,
+// уменьшение, обводка, свечение. Взрослый зверь рисуется в 2,2 клетки — ему нужен спрайт 256×256
+// (scale = 2), иначе те же пиксели растягиваются вдвое и края становятся крупными.
+function renderLizard(direction, palette, scale = 1)
 {
-    const big = new Canvas(GRID * SUPERSAMPLE, GRID * SUPERSAMPLE);
-    DRAWS[direction](big, SUPERSAMPLE, palette);
+    const big = new Canvas(GRID * SUPERSAMPLE * scale, GRID * SUPERSAMPLE * scale);
+    DRAWS[direction](big, SUPERSAMPLE * scale, palette);
     const sprite = big.downsample(SUPERSAMPLE / 2);
-    sprite.outlineSmooth(rgb(palette.outline));
-    addGlow(sprite, direction, palette);
+    for (let pass = 0; pass < scale; pass++) sprite.outlineSmooth(rgb(palette.outline));
+    addGlow(sprite, direction, palette, scale);
     return sprite;
 }
 
@@ -494,7 +496,8 @@ export function renderAll()
 {
     const textures = [];
 
-    // Иконка мода 128×128: тёмный круг, зверёк в профиль, светящиеся прожилки.
+    // Иконка мода 128×128: тёмный круг, зверёк в профиль, светящиеся прожилки. Путь уникальный — у мода
+    // Animal Slaughter Manager тоже есть UI/Icons/ModIcon, и игра берёт первую найденную иконку.
     const icon = new Canvas(128, 128);
     const inner = rgb("#2a6146").slice(0, 3);
     const outer = rgb("#0a1511").slice(0, 3);
@@ -505,15 +508,16 @@ export function renderAll()
     });
     icon.outline(rgb("#74e9ff", 170), true);
     icon.blit(renderLizard("east", PALETTES.wild), 0, -8);
-    textures.push(["Textures/UI/Icons/ModIcon.png", icon]);
+    textures.push(["Textures/UI/Icons/Lumenlisk_ModIcon.png", icon]);
 
-    // Люменлиск 128×128: три направления (запад — зеркальный восток), два вида, обычный и иссохший.
+    // Люменлиск 256×256 (взрослый — 2,2 клетки): три направления (запад — зеркальный восток), два вида,
+    // обычный и иссохший.
     for (const direction of ["south", "east", "north"])
     {
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.wild)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.dessicated)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domestic)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domesticDessicated)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.wild, 2)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.dessicated, 2)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domestic, 2)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domesticDessicated, 2)]);
     }
 
     textures.push(["Textures/UI/Commands/Lumenlisk_Disorientation.png", disorientationIcon()]);

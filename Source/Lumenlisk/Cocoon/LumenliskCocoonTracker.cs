@@ -5,48 +5,103 @@ using Verse;
 namespace Lumenlisk;
 
 /// <summary>
-/// Собирает сообщения отсчёта последних часов: коконы, чей срок ушёл в один час, показываются
-/// одним сообщением, а не по строке на каждый кокон.
+/// Держит письмо-отсчёт последних часов: одно на карту, по ближайшему из коконов, которым осталось
+/// 6 часов или меньше.
 /// </summary>
 public class LumenliskCocoonTracker : MapComponent
 {
-    // Окно, в котором сообщения с одинаковым числом часов склеиваются.
-    private const int FlushIntervalTicks = 250;
+    // Последние часы перед вылуплением.
+    public const int CountdownTicks = 15000;
 
-    private readonly Dictionary<int, List<Thing>> pending = new Dictionary<int, List<Thing>>();
+    private const int RefreshIntervalTicks = 250;
+
+    // Письмо лежит в стеке писем игры (Letter — ILoadReferenceable), здесь только ссылка.
+    private LumenliskCocoonLetter? letter;
+
+    // Игрок убрал письмо правой кнопкой: не возвращать, пока окно отсчёта не опустеет.
+    private bool dismissed;
+
+    private readonly List<Building_LumenliskCocoon> due = new List<Building_LumenliskCocoon>();
 
     public LumenliskCocoonTracker(Map map) : base(map)
     {
     }
 
+    public override void ExposeData()
+    {
+        base.ExposeData();
+        Scribe_References.Look(ref letter, "countdownLetter");
+        Scribe_Values.Look(ref dismissed, "countdownLetterDismissed", false);
+    }
+
     public override void MapComponentTick()
     {
-        if (pending.Count == 0 || !map.IsHashIntervalTick(FlushIntervalTicks))
+        if (map.IsHashIntervalTick(RefreshIntervalTicks))
         {
+            Refresh();
+        }
+    }
+
+    public void Refresh()
+    {
+        int earliestTick = int.MaxValue;
+        due.Clear();
+        List<Thing> cocoons = map.listerThings.ThingsOfDef(Lumenlisk_DefOf.Lumenlisk_Cocoon);
+        for (int i = 0; i < cocoons.Count; i++)
+        {
+            if (cocoons[i] is Building_LumenliskCocoon cocoon && cocoon.TicksLeft <= CountdownTicks)
+            {
+                due.Add(cocoon);
+                if (cocoon.HatchTick < earliestTick)
+                {
+                    earliestTick = cocoon.HatchTick;
+                }
+            }
+        }
+        // Ссылка есть, а письма в стеке нет: либо оно истекло само (вместе с вылуплением), либо игрок
+        // убрал его правой кнопкой.
+        if (letter != null && !Find.LetterStack.LettersListForReading.Contains(letter))
+        {
+            dismissed = !letter.TimeoutPassed;
+            letter = null;
+        }
+        if (due.Count == 0)
+        {
+            if (letter != null)
+            {
+                Find.LetterStack.RemoveLetter(letter);
+                letter = null;
+            }
+            dismissed = false;
             return;
         }
-        foreach (KeyValuePair<int, List<Thing>> pair in pending)
+        if (letter == null)
         {
-            Send(pair.Key, pair.Value);
+            if (dismissed)
+            {
+                return;
+            }
+            letter = new LumenliskCocoonLetter
+            {
+                ID = Find.UniqueIDsManager.GetNextLetterID(),
+                def = LetterDefOf.NeutralEvent
+            };
+            Fill(earliestTick);
+            Find.LetterStack.ReceiveLetter(letter);
         }
-        pending.Clear();
+        else
+        {
+            Fill(earliestTick);
+        }
     }
 
-    public void Announce(Thing cocoon, int hoursLeft)
+    // Подпись и текст — по числу коконов в окне, срок — ближайший; оставшиеся часы в подпись дописывает игра.
+    private void Fill(int earliestTick)
     {
-        if (!pending.TryGetValue(hoursLeft, out List<Thing>? list))
-        {
-            list = new List<Thing>();
-            pending.Add(hoursLeft, list);
-        }
-        list.Add(cocoon);
-    }
-
-    private static void Send(int hoursLeft, List<Thing> cocoons)
-    {
-        // «1 hour» в ядре — отдельный ключ без числа.
-        string period = hoursLeft == 1 ? "Period1Hour".Translate() : "PeriodHours".Translate(hoursLeft);
-        string key = cocoons.Count == 1 ? LumenliskKeys.CocoonCountdown : LumenliskKeys.CocoonCountdownMany;
-        Messages.Message(key.Translate(period).CapitalizeFirst(), new LookTargets(cocoons), MessageTypeDefOf.NeutralEvent);
+        bool many = due.Count > 1;
+        letter!.Label = (many ? LumenliskKeys.CocoonLetterLabelMany : LumenliskKeys.CocoonLetterLabel).Translate();
+        letter.text = (many ? LumenliskKeys.CocoonLetterTextMany : LumenliskKeys.CocoonLetterText).Translate();
+        letter.lookTargets = new LookTargets(due);
+        letter.disappearAtTick = earliestTick;
     }
 }
