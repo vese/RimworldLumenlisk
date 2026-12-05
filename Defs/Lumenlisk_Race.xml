@@ -14,8 +14,10 @@
       <ArmorRating_Sharp>0.40</ArmorRating_Sharp>
       <ArmorRating_Blunt>0.25</ArmorRating_Blunt>
       <ArmorRating_Heat>0.15</ArmorRating_Heat>
-      <MeatAmount>83</MeatAmount>
-      <LeatherAmount>50</LeatherAmount>
+      <!-- Добыча — база, умноженная на размер тела: 41,67 × 0,6 ≈ 25 мяса, 25 × 0,6 = 15 люмчешуи.
+           При смене размера тела базу менять вместе с ним. -->
+      <MeatAmount>41.67</MeatAmount>
+      <LeatherAmount>25</LeatherAmount>
     </statBases>
     <!-- Укус — основная атака. Удар головой, как у кобры, остаётся, когда рот разрушен: иначе игра
          пишет ошибку «has no available melee attack» — единственная группа частей не годится. -->
@@ -44,9 +46,11 @@
       <body>Snake</body>
       <hasGenders>false</hasGenders>
       <herdMigrationAllowed>false</herdMigrationAllowed>
-      <baseBodySize>0.3</baseBodySize>
+      <!-- Вдвое крупнее прежнего (0,3) — с лису; масштаб здоровья 0,7 — прочнее прежнего 0,3 в 2,3 раза:
+           зверь редкий, поэтому должен выживать. -->
+      <baseBodySize>0.6</baseBodySize>
       <baseHungerRate>0.2</baseHungerRate>
-      <baseHealthScale>0.3</baseHealthScale>
+      <baseHealthScale>0.7</baseHealthScale>
       <foodType>VegetarianRoughAnimal</foodType>
       <leatherDef>Lumenlisk_Leather</leatherDef>
       <bloodDef>Filth_LumenliskFluid</bloodDef>
@@ -60,6 +64,14 @@
         <li>Help</li>
         <li>Work</li>
       </untrainableTags>
+      <!-- Особая дрессировка: список разрешает зверю «особые» навыки (specialTrainable в Lumenlisk_Trainables.xml)
+           и убирает у них колонки таблицы животных — одна галочка в общем столбце, как «Рев трумбо» у трумбо.
+           Игра сверяется со списком только при активном Odyssey. MayRequire не нужен: это список ссылок
+           на дефы, и условие на элементе лишь глушит ошибку отсутствующего дефа. -->
+      <specialTrainables>
+        <li>Lumenlisk_Disorientation</li>
+        <li>Lumenlisk_VitalityLight</li>
+      </specialTrainables>
       <!-- Размножение идёт коконом, а не беременностью. Ноль прячет строку «Срок беременности» в карточке;
            удалить строку нельзя — раса из плоти без срока даёт ошибку конфигурации. -->
       <gestationPeriodDays>0</gestationPeriodDays>
@@ -90,10 +102,10 @@
       <soundMeleeMiss>Pawn_Melee_SmallScratch_Miss</soundMeleeMiss>
       <soundEating>Reptile_Eat</soundEating>
       <headPosPerRotation>
-        <li>(0.0, 0, 0.16)</li>
-        <li>(0.22, 0, 0.03)</li>
-        <li>(0.0, 0, 0.19)</li>
-        <li>(-0.22, 0, 0.03)</li>
+        <li>(0.0, 0, 0.32)</li>
+        <li>(0.44, 0, 0.06)</li>
+        <li>(0.0, 0, 0.38)</li>
+        <li>(-0.44, 0, 0.06)</li>
       </headPosPerRotation>
     </race>
     <comps>
@@ -102,10 +114,16 @@
         <threatRadius>10</threatRadius>
         <wildCocoonChance>0.3</wildCocoonChance>
         <cocoonMtbTicks>15000</cocoonMtbTicks>
-        <!-- Порог дикого зверя: после еды сытость чуть выше 80 %, а есть он начинает ниже 45 % (ваниль).
+        <!-- Бегство: проверка угроз каждые 30 тиков, радиус 14 клеток, дистанция 24. Мелкий хищник страшен,
+             только если охотится на добычу размером с этого зверя (кошка в Core — хищник с добычей до 0,25). -->
+        <fleeCheckIntervalTicks>30</fleeCheckIntervalTicks>
+        <fleeThreatRadius>14</fleeThreatRadius>
+        <fleeDistance>24</fleeDistance>
+        <fleeMinThreatBodySize>1</fleeMinThreatBodySize>
+        <!-- Порог сытости общий — 60 %: после еды она чуть выше 80 %, а есть зверь начинает ниже 45 % (ваниль).
              С порогом 80 % окно готовности — меньше часа в день, и готовые к кокону звери почти не доходили бы до него. -->
         <cocoonMinFoodLevel>0.6</cocoonMinFoodLevel>
-        <tamedCocoonMinFoodLevel>0.3</tamedCocoonMinFoodLevel>
+        <tamedCocoonMinFoodLevel>0.6</tamedCocoonMinFoodLevel>
       </li>
       <li Class="Lumenlisk.CompProperties_MovingGlower">
         <!-- Цвет в пять раз ярче прежнего (12, 26, 30); в клетке зверя и вокруг получается потолок 50%. Расчёт — Specs/glow.md. -->
@@ -115,22 +133,29 @@
     </comps>
   </ThingDef>
 
-  <!-- Дикий вид: приходит в дикой природе, плохо приручается, сворачивается в кокон только с шансом. -->
+  <!-- Дикий вид: приходит в дикой природе, плохо приручается, сворачивается в кокон только с шансом.
+       В игре называется просто «люменлиск» — «одомашненный» есть только у второго вида. -->
   <ThingDef ParentName="BaseLumenlisk">
     <defName>Lumenlisk</defName>
-    <label>wild lumenlisk</label>
+    <label>lumenlisk</label>
     <description>A small, eyeless, legless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only some of these lizards ever seal themselves into a cocoon.</description>
     <statBases>
       <Wildness>0.8</Wildness>
     </statBases>
     <race>
+      <!-- Веса — стартовые: при загрузке мод пересчитывает их под долю из настроек мода (Specs/animal.md, спека 7).
+           Список биомов остаётся таким, как здесь. Биомы Odyssey — с MayRequire: игра читает такую запись только
+           при активном DLC, без него мод грузится без ошибок. -->
       <wildBiomes>
-        <BorealForest>0.12</BorealForest>
-        <TemperateForest>0.12</TemperateForest>
-        <TropicalRainforest>0.12</TropicalRainforest>
-        <AridShrubland>0.1</AridShrubland>
-        <Desert>0.1</Desert>
-        <ExtremeDesert>0.08</ExtremeDesert>
+        <BorealForest>0.07</BorealForest>
+        <TemperateForest>0.08</TemperateForest>
+        <TropicalRainforest>0.05</TropicalRainforest>
+        <AridShrubland>0.08</AridShrubland>
+        <Desert>0.04</Desert>
+        <ExtremeDesert>0.03</ExtremeDesert>
+        <Grasslands MayRequire="Ludeon.RimWorld.Odyssey">0.08</Grasslands>
+        <Glowforest MayRequire="Ludeon.RimWorld.Odyssey">0.05</Glowforest>
+        <LavaField MayRequire="Ludeon.RimWorld.Odyssey">0.04</LavaField>
       </wildBiomes>
     </race>
   </ThingDef>
@@ -150,10 +175,13 @@
 
   <PawnKindDef ParentName="AnimalKindBase">
     <defName>Lumenlisk</defName>
-    <label>wild lumenlisk</label>
+    <label>lumenlisk</label>
     <race>Lumenlisk</race>
-    <combatPower>25</combatPower>
+    <combatPower>40</combatPower>
     <ecoSystemWeight>0.3</ecoSystemWeight>
+    <!-- Пришедший зверь всегда младше продолжительности жизни (4 года): без ограничения игра даёт возраст
+         по кривой до 1,25 продолжительности жизни. -->
+    <maxGenerationAge>3</maxGenerationAge>
     <canArriveManhunter>false</canArriveManhunter>
     <abilities>
       <li>Lumenlisk_Disorientation</li>
@@ -161,39 +189,39 @@
     </abilities>
     <lifeStages>
       <li>
-        <label>wild lumenlisk hatchling</label>
+        <label>lumenlisk hatchling</label>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
-          <drawSize>0.6</drawSize>
+          <drawSize>1.2</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk</texPath>
-          <drawSize>0.6</drawSize>
+          <drawSize>1.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
-        <label>young wild lumenlisk</label>
+        <label>young lumenlisk</label>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
-          <drawSize>0.85</drawSize>
+          <drawSize>1.7</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk</texPath>
-          <drawSize>0.85</drawSize>
+          <drawSize>1.7</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
-          <drawSize>1.1</drawSize>
+          <drawSize>2.2</drawSize>
           <shadowData>
-            <volume>(0.25, 0.3, 0.25)</volume>
+            <volume>(0.4, 0.45, 0.4)</volume>
             <offset>(0,0,0)</offset>
           </shadowData>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk</texPath>
-          <drawSize>1.1</drawSize>
+          <drawSize>2.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>
     </lifeStages>
@@ -203,8 +231,9 @@
     <defName>Lumenlisk_Domestic</defName>
     <label>domestic lumenlisk</label>
     <race>Lumenlisk_Domestic</race>
-    <combatPower>25</combatPower>
+    <combatPower>40</combatPower>
     <canArriveManhunter>false</canArriveManhunter>
+    <maxGenerationAge>3</maxGenerationAge>
     <abilities>
       <li>Lumenlisk_Disorientation</li>
       <li>Lumenlisk_VitalityLight</li>
@@ -214,36 +243,36 @@
         <label>domestic lumenlisk hatchling</label>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
-          <drawSize>0.6</drawSize>
+          <drawSize>1.2</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
-          <drawSize>0.6</drawSize>
+          <drawSize>1.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
         <label>young domestic lumenlisk</label>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
-          <drawSize>0.85</drawSize>
+          <drawSize>1.7</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
-          <drawSize>0.85</drawSize>
+          <drawSize>1.7</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
         <bodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
-          <drawSize>1.1</drawSize>
+          <drawSize>2.2</drawSize>
           <shadowData>
-            <volume>(0.25, 0.3, 0.25)</volume>
+            <volume>(0.4, 0.45, 0.4)</volume>
             <offset>(0,0,0)</offset>
           </shadowData>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
           <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
-          <drawSize>1.1</drawSize>
+          <drawSize>2.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>
     </lifeStages>
