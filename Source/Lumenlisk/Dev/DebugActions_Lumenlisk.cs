@@ -162,6 +162,10 @@ public static class DebugActions_Lumenlisk
             Messages.Message("Select a spawned pawn first.", MessageTypeDefOf.RejectInput, false);
             return;
         }
+        if (IncapableOfViolence(shooter))
+        {
+            return;
+        }
         // Глаголы пешки лежат в разных списках: оружие, одежда с глаголами и собственные (импланты).
         Verb? verb = FirstRangedVerb(shooter.equipment?.AllEquipmentVerbs)
             ?? FirstRangedVerb(shooter.apparel?.AllApparelVerbs)
@@ -219,6 +223,10 @@ public static class DebugActions_Lumenlisk
     [DebugAction("Lumenlisk", "Lumenlisk: print combat stats", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void PrintCombatStats(Pawn pawn)
     {
+        if (IncapableOfViolence(pawn))
+        {
+            return;
+        }
         StatDef[] stats =
         {
             StatDefOf.ShootingAccuracyFactor_Touch, StatDefOf.ShootingAccuracyFactor_Short,
@@ -252,6 +260,18 @@ public static class DebugActions_Lumenlisk
             text.AppendLine($"  {stats[i].defName,-34} {values[0, i],8:F2} {values[1, i],13:F2} {values[2, i],12:F2}");
         }
         Log.Message(text.ToString());
+    }
+
+    // Пешке, неспособной к насилию, игра не считает шанс попадания и в режиме разработчика пишет
+    // в лог ошибку «disabled stat» — замер для неё отменяется с сообщением.
+    private static bool IncapableOfViolence(Pawn pawn)
+    {
+        if (!pawn.WorkTagIsDisabled(WorkTags.Violent))
+        {
+            return false;
+        }
+        Messages.Message("The pawn is incapable of violence.", MessageTypeDefOf.RejectInput, false);
+        return true;
     }
 
     // Выполняет действие без эффектов импульса: уже наложенные снимаются на время и возвращаются после,
