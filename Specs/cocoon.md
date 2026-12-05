@@ -282,6 +282,8 @@ Rule: Черты детёнышам
 - Вылупление («Lumenlisk: all cocoons hatches now», 1 кокон): два `Lumenlisk_Domestic` — «Domestic lumenlisk
   hatchling», **без фракции** (`factionIsPlayer false`), стадия `AnimalBaby`, возраст 0, «Newly hatched (2d)».
 - Ошибок в логе нет.
+- То же на итоговой сборке `06458ca`: приручённый → кокон → «The lumenlisk cocoon has split open: two hatchlings
+  crawl out.» — два `Lumenlisk_Domestic` без фракции, строк ошибок в `Player.log` — 0.
 
 Ниже — сборка `8e1da3c`; там детёныши из кокона приручённого получали фракцию игрока.
 
