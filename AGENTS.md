@@ -302,6 +302,9 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   класса, и `Scribe_Collections.Look(..., LookMode.Deep, pawn)` ищет конструктор по нему. Без конструктора
   после загрузки способности теряются, а пешка бросает исключение на каждом тике (сортировка по `def` в
   `Pawn_AbilityTracker.AllAbilitiesForReading`). Так же устроены ванильные `Psycast` и `Ability_RandomEffect`.
+- **Запись, зависимая от DLC, в дефе мода** — атрибут `MayRequire="Ludeon.RimWorld.Odyssey"` на узле списка
+  (так же в ванили сделаны погода и растения биомов): `DirectXmlToObject` пропускает элемент, когда мод не активен.
+  Так в `wildBiomes` добавлены луга, светящийся лес и лавовые поля — без Odyssey ссылок на несуществующие биомы нет.
 - **Возраст пешки без явного диапазона** — `Rand.ByCurve(DefaultAgeGenerationCurve) × lifeExpectancy`, кривая
   идёт до 1,25 продолжительности жизни; `PawnKindDef.maxGenerationAge` ограничивает сверху
   (`PawnGenerator.GenerateRandomAge`). Смерти от старости у животных в ванили нет.
