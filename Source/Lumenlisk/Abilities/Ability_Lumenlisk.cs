@@ -13,6 +13,12 @@ namespace Lumenlisk;
 /// </summary>
 public class Ability_Lumenlisk : Ability
 {
+    // По этому конструктору загрузчик сейва восстанавливает способности: в сейве лежит имя класса,
+    // а конструктор игра ищет с одним аргументом — пешкой. Без него после загрузки способности теряются.
+    public Ability_Lumenlisk(Pawn pawn) : base(pawn)
+    {
+    }
+
     public Ability_Lumenlisk(Pawn pawn, AbilityDef def) : base(pawn, def)
     {
     }

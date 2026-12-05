@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 
 namespace Lumenlisk;
@@ -18,8 +19,13 @@ public class LumenliskCocoonTracker : MapComponent
     // Письмо лежит в стеке писем игры (Letter — ILoadReferenceable), здесь только ссылка.
     private LumenliskCocoonLetter? letter;
 
-    // Игрок убрал письмо правой кнопкой: не возвращать, пока окно отсчёта не опустеет.
-    private bool dismissed;
+    // Сроки коконов, о которых игрок уже получил письмо и убрал его: о них не напоминать, пока окно
+    // не опустеет. О коконе, который войдёт в окно позже, письмо приходит снова. Сроки, а не ссылки:
+    // коконы к этому моменту обычно уже исчезли. Не readonly: загрузчик сейва вправе обнулить список.
+    private List<int> dismissedTicks = new List<int>();
+
+    // Сейв сборки, помнившей только «письмо убрано» без сроков: один раз считать текущее окно оповещённым.
+    private bool legacyDismissed;
 
     private readonly List<Building_LumenliskCocoon> due = new List<Building_LumenliskCocoon>();
 
@@ -31,7 +37,8 @@ public class LumenliskCocoonTracker : MapComponent
     {
         base.ExposeData();
         Scribe_References.Look(ref letter, "countdownLetter");
-        Scribe_Values.Look(ref dismissed, "countdownLetterDismissed", false);
+        Scribe_Collections.Look(ref dismissedTicks, "countdownLetterDismissedTicks");
+        Scribe_Values.Look(ref legacyDismissed, "countdownLetterDismissed", false);
     }
 
     public override void MapComponentTick()
@@ -42,8 +49,11 @@ public class LumenliskCocoonTracker : MapComponent
         }
     }
 
+    // Вызывается и самим коконом при исчезновении (Building_LumenliskCocoon.Destroy): письмо обновляется
+    // сразу, а не в следующий цикл — до 250 тиков письмо висело бы с ушедшим коконом среди целей.
     public void Refresh()
     {
+        dismissedTicks ??= new List<int>();
         int earliestTick = int.MaxValue;
         due.Clear();
         List<Thing> cocoons = map.listerThings.ThingsOfDef(Lumenlisk_DefOf.Lumenlisk_Cocoon);
@@ -59,11 +69,19 @@ public class LumenliskCocoonTracker : MapComponent
             }
         }
         // Ссылка есть, а письма в стеке нет: либо оно истекло само (вместе с вылуплением), либо игрок
-        // убрал его правой кнопкой.
+        // убрал его правой кнопкой — тогда запомнить, о ком оно было.
         if (letter != null && !Find.LetterStack.LettersListForReading.Contains(letter))
         {
-            dismissed = !letter.TimeoutPassed;
+            if (!letter.TimeoutPassed)
+            {
+                RememberDismissed();
+            }
             letter = null;
+        }
+        if (legacyDismissed)
+        {
+            legacyDismissed = false;
+            RememberTicks(due);
         }
         if (due.Count == 0)
         {
@@ -72,15 +90,17 @@ public class LumenliskCocoonTracker : MapComponent
                 Find.LetterStack.RemoveLetter(letter);
                 letter = null;
             }
-            dismissed = false;
+            dismissedTicks.Clear();
             return;
         }
         if (letter == null)
         {
-            if (dismissed)
+            // Новый в окне — тот, о котором письма ещё не было.
+            if (!HasNewCocoon())
             {
                 return;
             }
+            dismissedTicks.Clear();
             letter = new LumenliskCocoonLetter
             {
                 ID = Find.UniqueIDsManager.GetNextLetterID(),
@@ -93,6 +113,56 @@ public class LumenliskCocoonTracker : MapComponent
         {
             Fill(earliestTick);
         }
+    }
+
+    // Показанным считается то, что было целями письма: между его появлением и проверкой в окно мог
+    // войти кокон, о котором игрок письма ещё не видел. Целей нет (письмо почему-то пустое) — текущее окно.
+    private void RememberDismissed()
+    {
+        RememberTargets(letter!.lookTargets.targets);
+        if (dismissedTicks.Count == 0)
+        {
+            RememberTicks(due);
+        }
+    }
+
+    private void RememberTargets(List<GlobalTargetInfo> targets)
+    {
+        for (int i = 0; i < targets.Count; i++)
+        {
+            if (targets[i].Thing is Building_LumenliskCocoon cocoon)
+            {
+                RememberTick(cocoon.HatchTick);
+            }
+        }
+    }
+
+    private void RememberTicks(List<Building_LumenliskCocoon> cocoons)
+    {
+        for (int i = 0; i < cocoons.Count; i++)
+        {
+            RememberTick(cocoons[i].HatchTick);
+        }
+    }
+
+    private void RememberTick(int tick)
+    {
+        if (!dismissedTicks.Contains(tick))
+        {
+            dismissedTicks.Add(tick);
+        }
+    }
+
+    private bool HasNewCocoon()
+    {
+        for (int i = 0; i < due.Count; i++)
+        {
+            if (!dismissedTicks.Contains(due[i].HatchTick))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Подпись и текст — по числу коконов в окне, срок — ближайший; оставшиеся часы в подпись дописывает игра.

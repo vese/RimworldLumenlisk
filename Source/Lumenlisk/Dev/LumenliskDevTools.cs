@@ -133,7 +133,19 @@ public static class LumenliskDevTools
                 own = weight;
             }
         }
-        Log.Message($"[Lumenlisk] spawn share in {biome.defName}: setting {WildSpawnShare.CurrentShare:P1}, effective {(total > 0f ? own / total : 0f):P2} ({acceptable} animal kinds acceptable in this season)");
+        // В чужом биоме доля всегда ноль — говорить об этом прямо, а не оставлять читающему догадываться.
+        bool livesHere = false;
+        List<AnimalBiomeRecord> wildBiomes = Lumenlisk_DefOf.Lumenlisk.race.wildBiomes;
+        for (int i = 0; i < wildBiomes.Count; i++)
+        {
+            if (wildBiomes[i].biome == biome)
+            {
+                livesHere = true;
+                break;
+            }
+        }
+        string note = livesHere ? "" : " — the lumenlisk does not live in this biome";
+        Log.Message($"[Lumenlisk] spawn share in {biome.defName}: setting {WildSpawnShare.CurrentShare:P1}, effective {(total > 0f ? own / total : 0f):P2} ({acceptable} animal kinds acceptable in this season){note}");
     }
 
     // Свет клетки и её окружения без неба — так видно вклад источников, а не дневного света.
