@@ -6,10 +6,10 @@ using Verse;
 namespace Lumenlisk;
 
 /// <summary>
-/// Способность люменлиска. В режиме бога кнопка сброса кулдауна подписывается именем способности
-/// и появляется кнопка применения без дрессировки. Ванильные кнопки двух способностей называются
-/// одинаково («DEV: Reset cooldown»), а одинаковые гизмо игра склеивает в одно — одной кнопкой
-/// сбрасывались обе способности.
+/// Способность люменлиска. В режиме бога кнопка сброса кулдауна подписывается именем способности.
+/// Ванильные кнопки двух способностей называются одинаково («DEV: Reset cooldown»), а одинаковые гизмо
+/// игра склеивает в одно — одной кнопкой сбрасывались обе способности. Своей кнопки применения мод
+/// не добавляет: обычные гизмо способностей в режиме бога работают и без дрессировки.
 /// </summary>
 public class Ability_Lumenlisk : Ability
 {
@@ -33,14 +33,6 @@ public class Ability_Lumenlisk : Ability
                 command.defaultLabel = "DEV: Reset cooldown: " + def.LabelCap;
             }
             yield return command;
-        }
-        if (DebugSettings.ShowDevGizmos)
-        {
-            yield return new Command_Action
-            {
-                defaultLabel = "DEV: Lumenlisk: cast now: " + def.LabelCap,
-                action = () => LumenliskDevTools.Cast(pawn, def)
-            };
         }
     }
 }

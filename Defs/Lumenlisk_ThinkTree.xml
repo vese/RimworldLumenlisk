@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Экономный режим бегства (настройка мода): вставляется в дерево Animal перед кормёжкой и блужданием —
+       испуганный зверь убегает, когда дерево подбирает ему новую работу. Радиус, дистанция и размер угрозы —
+       те же, что у проверки тиком: узел читает их из comps расы (CompProperties_Lumenlisk).
+       В режиме по умолчанию узел ничего не выдаёт. -->
+  <ThinkTreeDef>
+    <defName>Lumenlisk_FleeLargePawns</defName>
+    <insertTag>Animal_PreMain</insertTag>
+    <thinkRoot Class="Lumenlisk.JobGiver_FleeLargePawns" />
+  </ThinkTreeDef>
+
+</Defs>

@@ -19,7 +19,7 @@ TRAINABLE ABILITIES
 - Light of Vitality (requires Obedience): allies around the animal get hungry and tired slower for a short time.
 
 REPRODUCTION
-- A well-fed adult lumenlisk forms a cocoon. Three days later two hatchlings emerge. Destroying the cocoon kills them.
+- A well-fed adult tame lumenlisk forms a cocoon on command; a wild one does so rarely, on its own. Three days later two hatchlings emerge. Destroying the cocoon kills them.
 
 Source: https://github.com/vese/RimworldLumenlisk
 
@@ -37,12 +37,13 @@ Source: https://github.com/vese/RimworldLumenlisk
 - Свет живучести (требует «Следовать»): союзники рядом с животным медленнее голодают и устают в течение короткого времени.
 
 РАЗМНОЖЕНИЕ
-- Сытый взрослый люменлиск образует кокон. Через три дня из него выходят два детёныша. Уничтожение кокона убивает их.
+- Сытый взрослый приручённый люменлиск образует кокон по приказу, дикий — изредка сам. Через три дня из него выходят два детёныша. Уничтожение кокона убивает их.
 
 Исходный код: https://github.com/vese/RimworldLumenlisk</description>
-  <!-- Путь уникальный: у мода Animal Slaughter Manager тоже была иконка UI/Icons/ModIcon, и игра брала
-       первую найденную — иконка одного мода подменяла другую. -->
-  <modIconPath>UI/Icons/Lumenlisk_ModIcon</modIconPath>
+  <!-- Все текстуры мода названы Lumenlisk_<имя>_3b7817: игра ищет текстуру по пути во всех модах и берёт
+       первую найденную, поэтому совпавший путь отдал бы двум модам одну картинку — так подменялась иконка
+       мода с одинаковым UI/Icons/ModIcon. -->
+  <modIconPath>UI/Icons/Lumenlisk_ModIcon_3b7817</modIconPath>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

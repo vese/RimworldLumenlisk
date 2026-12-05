@@ -53,7 +53,8 @@ Rule: Формат 1.1+
 
 ## Проверка
 
-- `node Tools/check_translations.mjs` — «translations consistent»: 13 ключей, 33 строки дефов.
+- `node Tools/check_translations.mjs` — «translations consistent»: 22 ключа, 34 строки дефов
+  (в v0.3 добавлены ключи письма-отсчёта, настройки доли и настройки режима бегства).
   На файлы старого формата — 66 замечаний (33 «префикс типа» и 33 «не переведено»).
 - В игре 1.7.5028 (RimBridgeServer, русский язык через `switch_language` в главном меню), сборка
   `8e1da3c` с исправленными файлами:

@@ -16,5 +16,10 @@
   <Lumenlisk.CommandFormCocoonHungry>Too hungry: the animal needs to be more than 60% fed.</Lumenlisk.CommandFormCocoonHungry>
   <Lumenlisk.CommandFormCocoonCellBlocked>No room nearby: needs a free cell without buildings next to the animal.</Lumenlisk.CommandFormCocoonCellBlocked>
   <Lumenlisk.SettingsSpawnChance>Share of lumenlisks among wild animals: {0} %</Lumenlisk.SettingsSpawnChance>
-  <Lumenlisk.SettingsSpawnChanceDesc>Among the wild animals that wander onto the map, this share will be lumenlisks. 1 % means about one lumenlisk per hundred animals; 0 % means none at all. The overall number of wild animals does not change. On cold maps warm-loving animals never come, so without this setting the share there is many times higher.</Lumenlisk.SettingsSpawnChanceDesc>
+  <Lumenlisk.SettingsSpawnChanceDesc>Among the wild animals that wander onto the map, this share will be lumenlisks. The default is 0.1 % — about one lumenlisk per thousand animals: the beast is rare. 0 % means none at all. The share is the same in every biome where the lumenlisk lives. The overall number of wild animals does not change. On cold maps warm-loving animals never come, so without this setting the share there is many times higher.</Lumenlisk.SettingsSpawnChanceDesc>
+  <Lumenlisk.SettingsFleeTitle>How lumenlisks notice threats:</Lumenlisk.SettingsFleeTitle>
+  <Lumenlisk.SettingsFleeConstant>Check every half second</Lumenlisk.SettingsFleeConstant>
+  <Lumenlisk.SettingsFleeConstantDesc>Every half second the animal looks around on its own and, seeing a large creature, drops whatever it is doing and runs. Slightly more work: one pass over the map's pawn list per animal per half second — imperceptible on a normal map.</Lumenlisk.SettingsFleeConstantDesc>
+  <Lumenlisk.SettingsFleeOnDecision>Only when picking a new action</Lumenlisk.SettingsFleeOnDecision>
+  <Lumenlisk.SettingsFleeOnDecisionDesc>Cheaper: the animal notices threats only when it decides what to do next. It does not drop its current action — it may come close to danger and start fleeing late.</Lumenlisk.SettingsFleeOnDecisionDesc>
 </LanguageData>
