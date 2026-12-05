@@ -61,8 +61,8 @@ flowchart LR
     end
 
     PL -->|"добавляет CompGlower вещам из люмчешуи"| TWC
-    PS -->|"эхолокация: множители погоды и дыма = 1"| SR
-    DEFOF -.->|"Lumenlisk_Leather · Lumenlisk_Echolocation"| P
+    PS -->|"озарение: множители погоды и дыма = 1"| SR
+    DEFOF -.->|"Lumenlisk_Leather · Lumenlisk_Illuminated"| P
     DEFOF -.-> COMP
     DEV -.->|"FormCocoon · ShiftHatchTick · Hatch"| COMP
 
@@ -106,7 +106,9 @@ flowchart LR
 
 Обе способности — один класс эффекта `CompAbilityEffect_Pulse`; различаются дефами: радиусом,
 кулдауном и хедиффами. Цели отбирает сама игра по радиусу `Ability_EffectRadius`. «Свет живучести»
-кладёт эффект только на зверя, а союзников вокруг освежает компонент этого хедиффа.
+кладёт эффект только на зверя, а союзников вокруг освежает компонент этого хедиффа. Полезные
+эффекты вешаются на часть тела (`LumenliskBuffPart`), чтобы в карточке здоровья они не выглядели
+болезнью.
 
 ```mermaid
 flowchart LR
@@ -115,7 +117,7 @@ flowchart LR
     AB["Ability"]:::vanilla
     V["Verb_CastAbility<br/>nonInterruptingSelfCast"]:::vanilla
     E["Abilities/CompAbilityEffect_Pulse<br/>Apply · HediffFor(pawn)"]:::ability
-    H["HediffDef<br/>Lumenlisk_Disoriented · Lumenlisk_Echolocation · Lumenlisk_Vitality"]:::ability
+    H["HediffDef<br/>Lumenlisk_Disoriented · Lumenlisk_Illuminated · Lumenlisk_Vitality"]:::ability
     GLOW["HediffDef Lumenlisk_VitalityGlow<br/>на звере, 24 часа"]:::ability
     AURA["Abilities/HediffComp_VitalityAura<br/>каждые 120 тиков освежает союзников в радиусе 6"]
     FX["LumenliskEffects.CastPulse<br/>вспышка, кольцо, искры, пылинки, звук"]
@@ -132,7 +134,10 @@ flowchart LR
     GLOW -->|"компонент хедиффа"| AURA
     AURA -->|"AddHediff союзникам — IsAllyOf из CompAbilityEffect_Pulse"| H
     E -->|"дикая особь: кто враг — решает"| CL["Race/CompLumenlisk.TreatsAsEnemy"]
-    PS["Abilities/Patch_ShotReport"] -.->|"эхолокация игнорирует погоду и дым"| SR["ShotReport"]:::vanilla
+    BP["Abilities/LumenliskBuffPart<br/>глаз → мозг → туловище: часть тела для бафов"]
+    PS["Abilities/Patch_ShotReport"] -.->|"озарение игнорирует погоду и дым"| SR["ShotReport"]:::vanilla
+    E -.->|"AddHediff(баф, часть)"| BP
+    AURA -.->|"AddHediff(баф, часть)"| BP
 
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
     classDef ability fill:#e8f0fe,stroke:#4285f4,color:#174ea6;
@@ -141,11 +146,12 @@ flowchart LR
 ## Кокон
 
 `Cocoon/Building_LumenliskCocoon` — не здание в грунте, растёт и лопается по своему тику.
-Кокон помнит, кого выпустить: вид, фракцию и черты родителя — они хранятся в сейве.
+Кокон помнит, кого выпустить: вид и черты родителя — они хранятся в сейве. Детёныши всегда
+выходят без фракции: из кокона приручённого — вид «одомашненный», который легко приручить.
 
 ```mermaid
 flowchart LR
-    B["Cocoon/Building_LumenliskCocoon<br/>hatchTick · announcedHour<br/>hatchlingKind · hatchlingFaction · parentTraits<br/>Progress · DrawAt (4 ступени роста)"]
+    B["Cocoon/Building_LumenliskCocoon<br/>hatchTick · announcedHour<br/>hatchlingKind · parentTraits<br/>Progress · DrawAt (4 ступени роста)"]
     TRK["Cocoon/LumenliskCocoonTracker<br/>MapComponent: коконы с одним сроком — одно сообщение"]
     HAT["Hatch"]
     SP["PawnUtility.TrySpawnHatchedOrBornPawn"]:::vanilla
@@ -162,7 +168,7 @@ flowchart LR
     B -->|"GetInspectString: CocoonHatchesIn"| KEYS
     B -->|"Destroy(KillFinalize): звук, брызги, кляксы, грязь"| FX
     B -->|"CocoonDestroyed → NegativeEvent"| MSG
-    HAT -->|"PawnGenerator ×2: вид и фракция родителя, Newborn"| SP
+    HAT -->|"PawnGenerator ×2: вид родителя (приручённый → одомашненный),<br/>без фракции, Newborn"| SP
     SP -->|"AddHediff"| HED
     HAT -->|"черты родителя — детёнышам"| ATS
     HAT -->|"TryMakeFilth"| FILTH
@@ -227,7 +233,7 @@ flowchart LR
 flowchart LR
     SYS["System/<br/>LumenliskMod · Lumenlisk_DefOf · Lumenlisk_HarmonyInit<br/>AnimalTraitsCompat"]:::entry
     RACE["Race/<br/>CompLumenlisk · JobGiver_FleeLargePawns<br/>CompGlower_Moving · CompProperties_*"]
-    ABIL["Abilities/<br/>CompAbilityEffect_Pulse · HediffComp_VitalityAura<br/>Patch_ShotReport"]
+    ABIL["Abilities/<br/>CompAbilityEffect_Pulse · HediffComp_VitalityAura<br/>Patch_ShotReport · LumenliskBuffPart"]
     COC["Cocoon/<br/>Building_LumenliskCocoon · LumenliskCocoonTracker"]
     LEA["Leather/<br/>Patch_LeatherGlower"]
     DEV["Dev/<br/>DebugActions_Lumenlisk"]:::entry

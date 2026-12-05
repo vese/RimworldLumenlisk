@@ -13,7 +13,7 @@ public static class Lumenlisk_DefOf
     public static ThingDef Filth_LumenliskFluid = null!;
     public static AbilityDef Lumenlisk_Disorientation = null!;
     public static AbilityDef Lumenlisk_VitalityLight = null!;
-    public static HediffDef Lumenlisk_Echolocation = null!;
+    public static HediffDef Lumenlisk_Illuminated = null!;
     public static HediffDef Lumenlisk_VitalityGlow = null!;
     public static HediffDef Lumenlisk_Hatchling = null!;
     public static FleckDef Lumenlisk_PulseRing = null!;

@@ -54,7 +54,8 @@ public class HediffComp_VitalityAura : HediffComp
         if (hediff == null)
         {
             hediff = HediffMaker.MakeHediff(Props.allyHediff, pawn);
-            pawn.health.AddHediff(hediff);
+            // Баф числится на части тела — иначе карточка здоровья подписывает его красным «Всё тело».
+            pawn.health.AddHediff(hediff, LumenliskBuffPart.For(pawn));
         }
         hediff.TryGetComp<HediffComp_Disappears>().ticksToDisappear = Props.allyHediffTicks;
     }

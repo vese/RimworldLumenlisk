@@ -241,7 +241,7 @@ public class CompLumenlisk : ThingComp
         return best;
     }
 
-    // Зверь растворяется в коконе; тот помнит вид и фракцию детёнышей.
+    // Зверь растворяется в коконе; тот помнит вид детёнышей и черты родителя.
     public void FormCocoon()
     {
         Pawn pawn = Pawn;
@@ -258,9 +258,9 @@ public class CompLumenlisk : ThingComp
         }
         string label = pawn.LabelShort;
         bool tamed = pawn.Faction != null;
-        // Из кокона приручённого зверя — любого вида — выходят одомашненные детёныши его фракции.
+        // Из кокона приручённого зверя — любого вида — выходят одомашненные детёныши, но без хозяина:
+        // их нужно приручить, а этот вид приручается легко.
         PawnKindDef kind = (tamed ? Lumenlisk_DefOf.Lumenlisk_Domestic : pawn.def).race.AnyPawnKind;
-        Faction? faction = pawn.Faction;
         List<HediffDef> parentTraits = AnimalTraitsCompat.GetTraitDefs(pawn);
 
         // Без трупа, мысли и письма о смерти.
@@ -272,7 +272,7 @@ public class CompLumenlisk : ThingComp
         pawn.Discard(silentlyRemoveReferences: true);
 
         Building_LumenliskCocoon cocoon = (Building_LumenliskCocoon)ThingMaker.MakeThing(Lumenlisk_DefOf.Lumenlisk_Cocoon);
-        cocoon.SetupHatchlings(kind, faction, parentTraits);
+        cocoon.SetupHatchlings(kind, parentTraits);
         GenSpawn.Spawn(cocoon, cell, map, WipeMode.Vanish);
         string text = (tamed ? LumenliskKeys.CocoonFormedTamed : LumenliskKeys.CocoonFormed).Translate(label).CapitalizeFirst();
         Messages.Message(text, cocoon, MessageTypeDefOf.NeutralEvent);
