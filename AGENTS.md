@@ -6,18 +6,23 @@
 About/About.xml                — метаданные; версии 1.6 и 1.7, зависимость brrainz.harmony
 1.6/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.6 (коммитится; в ветку 1.7 приходит вливаниями ветки 1.6, main или release/1.6)
 1.7/Assemblies/Lumenlisk.dll   — DLL для RimWorld 1.7 (коммитится)
-Defs/                          — раса + вид, кожа, навыки, способности и хедиффы, кокон, think tree
+Defs/                          — два вида расы, кожа, грязь, навыки, способности, хедиффы и флеки, кокон, think tree
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом)
 Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
-  System/         LumenliskMod (Mod), Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки)
-  Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование);
+  System/         LumenliskMod (Mod), Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
+                  AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
+  Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона);
                   CompProperties_MovingGlower + CompGlower_Moving (свет зверя); JobGiver_FleeLargePawns
-  Abilities/      CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса); Patch_ShotReport
-  Cocoon/         Building_LumenliskCocoon
+  Abilities/      CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса, свет на кастере);
+                  HediffComp_VitalityAura (аура света); Patch_ShotReport
+  Cocoon/         Building_LumenliskCocoon (рост, отсчёт, вылупление, гибель), LumenliskCocoonTracker (сообщения отсчёта)
+  Dev/            DebugActions_Lumenlisk — инструменты режима разработчика
   Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
+  LumenliskEffects.cs — вспышки, кольца, искры, брызги и звуки (общие для способностей и кокона)
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
-Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода)
+Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода),
+                                 check_translations.mjs (переводы: ключи, формат DefInjected, полнота)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
 Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
 Specs/                        — критерии приёмки по фичам; индекс — Specs/README.md
@@ -103,30 +108,58 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 ## Проверка через мост (RimBridgeServer + GABS)
 
 Опыт этой машины в 1.7.5028. Данные игры — `%LocalLow%\Ludeon Studios\RimWorld by Ludeon Studios` (`Config\`, `Logs\Player.log`,
-`Saves\`). Оба конфига править только на выключенной игре, с резервной копией, и восстановить после теста.
+`Saves\`). Оба конфига править только на выключенной игре, с резервной копией, и восстановить после теста; контроль —
+отпечатки `sha256` исходников до и после. Язык игры лежит в `Prefs.xml` (`langFolderName`) — восстановление `Prefs.xml`
+возвращает и его.
 
 1. Скопировать мод в игру так же, как `CopyToGame.bat`, но сам `.bat` не запускать (он удаляет `DEST` и стартует игру).
-2. `ModsConfig.xml`: `brrainz.harmony`, официальные моды, `brrainz.rimbridgeserver`, `vesilya.lumenlisk`. `Prefs.xml`:
-   `runInBackground` и `devMode` — `True` (после обновления игры до 1.7 они сброшены, а без `devMode` мост не выполняет
-   команды разработчика), `autosaveIntervalDays` — `30` (почему — в «Ограничениях»).
-3. `games_start {"gameId":"rimworld"}` → `games_connect`; в `Player.log` ждущая строка — `[RimBridge] GABP server connected`.
-4. `rimworld/start_debug_game_ready {"readiness":"playable","pauseIfNeeded":true}`, затем сразу
+2. `ModsConfig.xml`: `brrainz.harmony`, официальные моды, `brrainz.rimbridgeserver`, `vesilya.lumenlisk`; для проверки
+   совместимости — ещё `luved.animaltraits`. `Prefs.xml`: `runInBackground` и `devMode` — `True` (без `devMode` мост не
+   выполняет команды разработчика), `autosaveIntervalDays` — `30` (почему — в «Ограничениях»).
+3. `games_start {"gameId":"rimworld","timeout":240}` → в `Player.log` ждущая строка `[RimBridge] GABP server connected`
+   (около секунды) → `games_connect` (инструменты появляются только у запущенной игры).
+4. `start_debug_game_ready {"readiness":"playable","pauseIfNeeded":true}`, затем `pause_game` и сразу
    `set_debug_setting {"path":"Settings\\Enable Storyteller","enabled":false}`.
-5. Инструменты главного потока: `spawn_thing {"defName","x","z"}` (раса или вид; пешка, вещь, стопка с `stackCount`),
-   `get_pawn_details {"pawnId"}` (хедиффы, нужды, job; у человека ответ большой), `list_buildings {"defName"}`,
-   `list_messages`, `execute_debug_action` (`Actions\\T: Tame Animal` с `pawnId`; `Actions\\T: 10 damage` с `x`/`z` —
-   зверя такие 10 урона часто убивают), `save_game` / `load_game_ready`. Действия искать через
-   `search_debug_actions {"query","limit"}`.
-6. Время: `step_game_ticks {"ticks":N}` — тик на кадр (около 30 тиков/с); `play_for {"durationMs":≤15000,"speed":"Ultrafast"}`
-   — около 10 000 тиков/с. После загрузки сейва игра идёт сама — поставить `pause_game`.
+5. Инструменты главного потока: `spawn_thing {"defName","x","z"}` (раса или вид; пешка, вещь, стопка с `stackCount`;
+   вещи в клетке не удаляет), `get_pawn_details {"pawnId"}` (хедиффы, нужды, стадия; у человека ответ большой; имён
+   детёнышей много одинаковых — искать по id `Thing_<вид><N>`), `list_pawns`, `list_buildings {"defName"}`,
+   `list_messages {"limit"}`, `get_cells_info {"x","z","width","height"}` (до 1024 клеток: грунт, вещи, проходимость —
+   проверять клетки перед спавном: в горе зверь появляется внутри камня), `get_ui_state`, `close_window`,
+   `select_pawn {"pawnId"}` → `list_selected_gizmos` (кэш на выборке — пересоздавать) →
+   `execute_gizmo {"gizmoId"}`, `press_accept` (закрывает подтверждение `Dialog_MessageBox`), `save_game {"saveName"}`
+   и `load_game_ready {"saveName","readiness":"playable","pauseIfNeeded":true}`, `go_to_main_menu`,
+   `switch_language {"language":"Russian"}` (только в главном меню; после — `wait_for_long_event_idle`).
+6. Действия разработчика: `search_debug_actions {"query"}` → `execute_debug_action {"path", "pawnId" | "x","z"}`. Пути
+   инструментов с целями начинаются с «T: »: `Actions\T: Tame Animal`, `Actions\T: Progress life stage` (ставит рост 1 —
+   взрослая стадия при возрасте 1 год, несогласованное состояние, только для теста), `Actions\T: Damage To Death`,
+   `Actions\T: 10 damage` / `300 damage` (по клетке). Инструменты мода: `Actions\T: Lumenlisk: form cocoon now`,
+   `cast disorientation now`, `start vitality light now`, `print melee verbs`, `give random animal trait` (с `pawnId`);
+   `cocoon -1 day`, `+1 day`, `hatches now`, `print cell glow` (с `x`, `z`); `Actions\Lumenlisk: all cocoons -1 day`,
+   `all cocoons hatches now` (без цели).
+7. Время: `play_for {"durationMs":…, "speed":"Ultrafast", "forceRequestedSpeed":true}` — от 4 000 тиков/с с Animal
+   Traits System до 16 000 без него, скорость скачет: когда важен точный тик, идти короткими шагами и смотреть `endTick`.
+   Без `forceRequestedSpeed` ванильные `TimeSlower.SignalForceNormalSpeed` (бой, каст со `CausesTimeSlowdown`, жар)
+   роняют игру до нормальной скорости. Критические тревоги сами ставят паузу — «paused externally». Диалог переименования
+   фракции открывается каждые 1000 тиков, когда у фракции игрока появляется второй человек: `press_accept` его не берёт,
+   `close_window` — да.
 
 **Ограничения этой машины** (RDP без GPU, Vulkan — Mesa lavapipe): движок 1.7 не выводит кадры на экран, поэтому
 `take_screenshot`, `get_ui_layout`, `click_ui_target` и `set_text_field` ждут кадр до таймаута — проверять только состояние
-игры, всё видимое глазами остаётся непроверенным. Любое синхронное «долгое событие» (автосейв каждые сутки, инциденты
-рассказчика) ждёт показа своего окна и вешает игру до перезапуска — отсюда выключенный рассказчик и автосейв раз в 30 суток;
-«Increment time» тики карты не считает. В конфиге GABS `stopProcessName` — `RimWorldWin64.exe`, но запуск и остановка
-1.7 работают и с ним. Ванильные ошибки тестовой колонии (`Faction … contains ideo … which was removed!`) мост превращает
-в attention — `games_get_attention` → `games_ack_attention`.
+игры, всё видимое глазами и слышимое остаётся непроверенным. Сетка света без отрисовки обновляется покадрово и соседние
+клетки отдают старые значения — замер сам вызывает `GlowGrid.GlowGridUpdate_First()`. Любое синхронное «долгое событие»
+(автосейв каждые сутки, инциденты рассказчика) ждёт показа своего окна и вешает игру до перезапуска — отсюда выключенный
+рассказчик и автосейв раз в 30 суток; «Increment time» тики карты не считает. В конфиге GABS `stopProcessName` —
+`RimWorldWin64.exe`, но запуск и остановка 1.7 работают и с ним.
+
+**Attention.** Каждая ошибка в `Player.log` становится у моста «вниманием», и до подтверждения инструменты не выполняются:
+`games_get_attention` → `games_ack_attention` (прямые инструменты `mcp__gabs__…`, не `games_call_tool`). В игре на паузе
+ошибок почти нет, а на ходу они могут сыпаться сотнями за секунды.
+
+**Русский язык.** Сам русский перевод (Workshop) в 1.7 с ошибками, к моду отношения не имеющими: `Translation data for
+language Russian has N errors` (9 после исправления переводов мода) и ошибки грамматики при генерации мира и имён
+(`Bad string pass when reading rule…`, `Failed to resolve text`). Второе переключение языка за сеанс ломает декодирование
+звука — все ванильные `.ogg` падают с `miniaudio could not decode the sound (-1)`, и каждое воспроизведение звука даёт
+ошибку и внимание: для проверки русского — свежий запуск или одно переключение.
 
 **Свёрнутое окно.** Движок 1.7 не рендерит, пока окно игры свёрнуто, — в `Player.log` это видно по строке
 `[Vulkan] Rendering resumed after N s minimized`. Не проверено, но возможно, что «нет кадров» в прошлых прогонах был
@@ -136,12 +169,7 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 **Игра общая.** Ей пользуются несколько сессий GABS и сам пользователь, поэтому перед `games_start` убедиться у пользователя,
 что игра свободна, — и всё равно посмотреть `games_status` и список процессов (в 1.7 процесс называется `RimWorld.exe`,
 а не `RimWorldWin64.exe`). Запущенную игру не трогать, `ModsConfig.xml` и `Prefs.xml` не менять: они читаются при старте,
-переключать их можно только на выключенной игре.
-
-Второй запуск той же копии рядом с первой не работает (4 декабря 2026): в `Player.log` было `SteamAPI.Init() failed`,
-моды не поднялись (`Could not load type 'HarmonyLib.HarmonyPatch'`), и игра сама сбросила список модов (`Resetting mods
-config`), после чего не нашла даже ванильные текстуры. После такого запуска остановить игру и вернуть `ModsConfig.xml`
-из резервной копии.
+переключать их можно только на выключенной игре. Тестовые сейвы удалять после проверки.
 
 ## Устройство мода
 
