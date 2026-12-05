@@ -129,7 +129,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     K["PawnKindDef Lumenlisk · Lumenlisk_Domestic<br/>abilities: Disorientation · VitalityLight"]
-    TR["TrainableDef ×2<br/>CompProperties_AbilityRequiresTrainable<br/>гизмо только после обучения"]
+    TR["TrainableDef ×2 — особая дрессировка<br/>CompProperties_AbilityRequiresTrainable<br/>гизмо только после обучения"]
     AB["Ability"]:::vanilla
     AL["Abilities/Ability_Lumenlisk : Ability<br/>в режиме бога: сброс кулдауна и применение — по кнопке на способность"]
     V["Verb_CastAbility<br/>nonInterruptingSelfCast"]:::vanilla

@@ -190,6 +190,11 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   (компоненты, кулдаун, заряды) и `CanApplyOn`. Площадь: `def.HasAreaOfEffect && def.canUseAoeToGetTargets`.
 - **Обучение без патчей**: `race.trainableTags` (элемент равен `defName` навыка), `race.untrainableTags`
   (`Combat`, `Help`, `Work` прячут «Атаковать», «Спасать», «Перевозить»), `race.trainability`.
+  Особая дрессировка — тоже без патчей: `TrainableDef.specialTrainable` убирает у навыка колонку таблицы
+  животных (`PawnColumnDefGenerator` обходит такие навыки), а `race.specialTrainables` перечисляет, какие
+  особые навыки разрешены виду. Столбец «Особая дрессировка» и галочка в нём — ванильные, только с Odyssey;
+  галочка одна на зверя и заказывает все перечисленные навыки сразу. Без Odyssey столбца нет, навыки
+  обучаются из карточки зверя (`TrainingCardUtility` рисует строку каждому видимому навыку).
 - **Хедиффы**: только `HediffStage.hungerRateFactor`; `HediffCompProperties_Disappears.ticksToDisappear` — public.
   Скорость и усталость — статы `MoveSpeed`, `RestFallRateFactor`, множителями: `statFactors` — множители,
   `statOffsets` — слагаемые (`StatWorker.cs`: `num *= GetStatFactorForSeverity`, `num += GetStatOffsetForSeverity`).
@@ -302,9 +307,12 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   класса, и `Scribe_Collections.Look(..., LookMode.Deep, pawn)` ищет конструктор по нему. Без конструктора
   после загрузки способности теряются, а пешка бросает исключение на каждом тике (сортировка по `def` в
   `Pawn_AbilityTracker.AllAbilitiesForReading`). Так же устроены ванильные `Psycast` и `Ability_RandomEffect`.
-- **Запись, зависимая от DLC, в дефе мода** — атрибут `MayRequire="Ludeon.RimWorld.Odyssey"` на узле списка
-  (так же в ванили сделаны погода и растения биомов): `DirectXmlToObject` пропускает элемент, когда мод не активен.
-  Так в `wildBiomes` добавлены луга, светящийся лес и лавовые поля — без Odyssey ссылок на несуществующие биомы нет.
+- **Запись, зависимая от DLC, в дефе мода** — атрибут `MayRequire="Ludeon.RimWorld.Odyssey"` на элементе
+  списка (так же в ванили сделаны погода и растения биомов). Для списков объектов — `wildBiomes` с его
+  `AnimalBiomeRecord` — загрузчик пропускает элемент, когда мод не активен: без Odyssey ссылок на несуществующие
+  биомы нет. Для списков ссылок на дефы — например, `race/specialTrainables` — условие только глушит ошибку
+  отсутствующего дефа (`DirectXmlCrossRefLoader.WantedRefForList`: `FailMode.Silent`), а существующий деф попадает
+  в список в любой конфигурации: у трумбо `ThrumboRoar` без Odyssey просто нет, а свои дефы мода есть всегда.
 - **Возраст пешки без явного диапазона** — `Rand.ByCurve(DefaultAgeGenerationCurve) × lifeExpectancy`, кривая
   идёт до 1,25 продолжительности жизни; `PawnKindDef.maxGenerationAge` ограничивает сверху
   (`PawnGenerator.GenerateRandomAge`). Смерти от старости у животных в ванили нет.

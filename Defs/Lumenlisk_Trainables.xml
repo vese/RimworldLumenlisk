@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
+  <!-- specialTrainable — навык не получает своей колонки в таблице животных. С активным Odyssey это
+       «особая дрессировка»: галочка в общем столбце (Lumenlisk_Race.xml, specialTrainables); без Odyssey
+       навык обучается только из карточки зверя. -->
   <TrainableDef>
     <defName>Lumenlisk_Disorientation</defName>
     <label>disorientation pulse</label>
@@ -9,6 +12,7 @@
     <listPriority>900</listPriority>
     <difficulty>200</difficulty>
     <steps>2</steps>
+    <specialTrainable>true</specialTrainable>
     <prerequisites>
       <li>Obedience</li>
     </prerequisites>
@@ -22,6 +26,7 @@
     <listPriority>850</listPriority>
     <difficulty>200</difficulty>
     <steps>2</steps>
+    <specialTrainable>true</specialTrainable>
     <prerequisites>
       <li>Obedience</li>
     </prerequisites>
