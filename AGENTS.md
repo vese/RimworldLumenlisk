@@ -133,8 +133,9 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   (оба в `ExposeData`; кокон из старого сейва лопается дикими). Фракции у детёнышей нет никогда. Отсчёт последних 6 часов —
   письмо `LumenliskCocoonLetter` (`LetterWithTimeout`): одно на карту, `LumenliskCocoonTracker` (MapComponent)
   держит на него ссылку (`Scribe_References`); подпись «Кокон люменлиска» / «Коконы люменлисков», оставшиеся
-  часы в подпись дописывает игра, клик — камера к кокону, убранное правой кнопкой не возвращается, пока окно
-  отсчёта не опустеет. Вылупление — два новорождённых с `Lumenlisk_Hatchling`, черты через `AnimalTraitsCompat.AssignTraits`.
+  часы в подпись дописывает игра, клик — камера к кокону; убранное правой кнопкой не возвращается, пока окно
+  отсчёта не опустеет (помнятся сроки оповещённых коконов, `countdownLetterDismissedTicks`), о вошедшем
+  в окно позже — приходит снова; кокон при исчезновении сам вызывает `Refresh()`, письмо обновляется тем же тиком. Вылупление — два новорождённых с `Lumenlisk_Hatchling`, черты через `AnimalTraitsCompat.AssignTraits`.
   Гибель — `Destroy(DestroyMode.KillFinalize)`: эффекты и сообщение до `base.Destroy`, пока известна карта.
   Спека — `Specs/cocoon.md`.
 - **`AnimalTraitsCompat`** — только reflection по именам классов и членов мода `luved.animaltraits`; наследование —
@@ -157,7 +158,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   −1 день / −6 часов / +1 день и вылупление сразу (по одному и по всем коконам карты), «glow here» (свет клетки
   7×7); у любой пешки — замеры (атаки зверя, шанс попадания без эффектов импульса и с каждым из них, боевые
   статы без эффектов и с ними), случайная черта Animal Traits System (когда мод загружен); у люменлиска — его
-  доля среди диких животных биома карты; у вещей из люмчешуи — «glow here». Способности — `Ability_Lumenlisk`
+  доля среди диких животных биома карты (в чужом биоме пишет об этом прямо); у вещей из люмчешуи — «glow here». Способности — `Ability_Lumenlisk`
   (`AbilityDef.abilityClass`): «DEV: Reset cooldown: <способность>» (ванильные подписи одинаковы, а
   `Command.GroupsWith` склеивает одинаковые гизмо в одну кнопку на обе) и «cast now» — применение без
   дрессировки. Полный список — `Specs/cocoon.md`, спека 8.
@@ -296,7 +297,11 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   `LetterWithTimeout` (поле `disappearAtTick`, свойство `TimeoutPassed`) дописывает в подпись оставшиеся часы
   («LetterHour», в русском «ч») и сам уходит из стека по истечении; `Find.LetterStack.ReceiveLetter(letter)` /
   `RemoveLetter(letter)`, `LettersListForReading`. `Letter.lookTargets` — `LookTargets`, клик — `OpenLetter()`,
-  правая кнопка убирает письмо из стека.
+  правая кнопка убирает письмо из стека. `LookTargets.targets` — `List<GlobalTargetInfo>` (`RimWorld.Planet`).
+- **Наследник `Ability`** обязан иметь конструктор `(Pawn)`: способности лежат в сейве как объекты с именем
+  класса, и `Scribe_Collections.Look(..., LookMode.Deep, pawn)` ищет конструктор по нему. Без конструктора
+  после загрузки способности теряются, а пешка бросает исключение на каждом тике (сортировка по `def` в
+  `Pawn_AbilityTracker.AllAbilitiesForReading`). Так же устроены ванильные `Psycast` и `Ability_RandomEffect`.
 - **Возраст пешки без явного диапазона** — `Rand.ByCurve(DefaultAgeGenerationCurve) × lifeExpectancy`, кривая
   идёт до 1,25 продолжительности жизни; `PawnKindDef.maxGenerationAge` ограничивает сверху
   (`PawnGenerator.GenerateRandomAge`). Смерти от старости у животных в ванили нет.

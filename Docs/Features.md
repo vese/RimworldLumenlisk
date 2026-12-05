@@ -176,7 +176,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     B["Cocoon/Building_LumenliskCocoon<br/>hatchTick · HatchTick · TicksLeft<br/>hatchlingKind · parentTraits<br/>Progress · DrawAt (4 ступени роста)"]
-    TRK["Cocoon/LumenliskCocoonTracker<br/>MapComponent: письмо-отсчёт по ближайшему кокону"]
+    TRK["Cocoon/LumenliskCocoonTracker<br/>MapComponent: письмо-отсчёт по ближайшему кокону<br/>сроки оповещённых коконов"]
     LTR["Cocoon/LumenliskCocoonLetter : LetterWithTimeout<br/>срок в подписи дописывает игра"]:::entry
     LS["LetterStack<br/>ReceiveLetter · RemoveLetter"]:::vanilla
     HAT["Hatch"]
@@ -190,6 +190,7 @@ flowchart LR
 
     B -->|"Tick: TicksGame не меньше hatchTick (180 000)"| HAT
     TRK -->|"раз в 250 тиков: осталось не больше 6 часов"| B
+    B -->|"Destroy: пересчёт письма сразу"| TRK
     TRK -->|"Label · lookTargets · disappearAtTick"| LTR
     TRK --> LS
     TRK -.->|"CocoonLetterLabel · CocoonLetterText"| KEYS
