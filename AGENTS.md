@@ -16,7 +16,10 @@ Source/Lumenlisk/              — проект net472
   Cocoon/         Building_LumenliskCocoon
   Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
-Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода)
+  Dev/            DebugActions_Lumenlisk — инструменты режима разработчика
+  System/         AnimalTraitsCompat — мягкая интеграция с Animal Traits System
+Tools/                         — png.mjs (холст → PNG), generate_textures.mjs (все спрайты мода),
+                                 check_translations.mjs (переводы: ключи, формат DefInjected, полнота)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
 Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
 Specs/                        — критерии приёмки по фичам; индекс — Specs/README.md
@@ -182,7 +185,13 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - Новый ключ сообщения — константа в `LumenliskKeys` + строка в обоих `Languages/*/Keyed/Lumenlisk.xml`; без строки в
   файле в интерфейсе появится сырой ключ.
 - Новая строка дефа (`label`, `description`, подписи стадий) — перевод в `Languages/Russian/DefInjected/<Тип дефа>/`;
-  путь — `<Тип>.<defName>.<поле>`, для стадий — `<Тип>.<defName>.lifeStages.<N>.label`.
+  элемент — `<defName>.<поле>`, для стадий — `<defName>.lifeStages.<N>.label`. Тип задаёт только папка: **без префикса
+  типа** в имени элемента. `<PawnKindDef.Lumenlisk.label>` — формат 1.0: игра ищет деф «PawnKindDef», перевод не применяет
+  и пишет «Found no … named …» в ошибки языка (`Translation data for language Russian has N errors`). В английской игре
+  этого не видно — ключи сообщений работают, а названия дефов остаются английскими только в русской. Грязь лежит в
+  папке `ThingDef` (её деф объявлен как `<ThingDef ParentName="BaseFilth">`, поиск идёт по `DefDatabase<ThingDef>`).
+- Строки сообщений с подстановкой названия зверя (`{0}` — именительный падеж) строить так, чтобы падеж не ломался:
+  «{0} растворится в коконе», а не «позволить {0} раствориться».
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
 - Спрайты не рисовать руками: править `Tools/generate_textures.mjs` и перегенерировать (`node Tools/generate_textures.mjs`).
@@ -193,8 +202,10 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 2. Все XML well-formed (`About`, `Defs`, `Languages`).
 3. Ссылки в дефах разрешаются: `ParentName`, расы, хедиффы, статы, звуки, классы мода — есть в `Data/*/Defs` игры,
    в `Defs` мода или в собранной DLL; текстуры по `texPath` / `iconPath` существуют.
-4. Переводы полные: у каждой строки дефа есть русский перевод, ключи `LumenliskKeys` совпадают с обоими Keyed-файлами,
-   плейсхолдеры `{0}` в EN и RU совпадают.
+4. `node Tools/check_translations.mjs` — 0 проблем: ключи `LumenliskKeys` совпадают с обоими Keyed-файлами, плейсхолдеры
+   `{0}` в EN и RU совпадаются, у каждой строки дефа есть русский перевод, DefInjected без префикса типа и только
+   для существующих дефов. Статика не видит того, что видно в игре: после правки переводов — русский язык в игре
+   (`switch_language` в главном меню, затем «Translation data … has N errors» в `Player.log` и названия в сообщениях).
 5. Правки поведения — прогнать в игре, смотреть `Player.log`, обновлять раздел «Чего нет и что не
    проверено» в README.
 6. Спеки и доки актуальны: изменённое поведение описано в `Specs/`, новые типы и патчи — на схемах
