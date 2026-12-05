@@ -5,18 +5,21 @@
 ```
 About/About.xml                — метаданные; зависимость brrainz.harmony
 1.6/Assemblies/Lumenlisk.dll   — собранная DLL (коммитится)
-Defs/                          — два вида расы, кожа, грязь, навыки, способности, хедиффы и флеки, кокон
+Defs/                          — два вида расы, кожа, грязь, навыки, способности, хедиффы и флеки, кокон,
+                                 узел дерева мыслей (бегство в экономном режиме)
 Patches/                       — XML-патч: стат-множитель в postProcessStatFactors стата MeleeHitChance
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
-Textures/                      — временные спрайты (генерируются скриптом)
+Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект net472
-  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings, LumenliskStartup + WildSpawnShare
-                  (доля среди диких животных), LumenliskWildlifeTracker (сезонный пересчёт веса),
+  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (доля среди диких животных,
+                  режим бегства), LumenliskStartup + WildSpawnShare (вес вида в биомах),
+                  LumenliskWildlifeTracker (пересчёт веса для карты — при создании и сезонный),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
-                  бегство — TryFlee); CompProperties_MovingGlower + CompGlower_Moving (свет зверя)
-  Abilities/      Ability_Lumenlisk (класс способностей: гизмо режима бога);
+                  бегство — TryFlee в режиме по умолчанию); JobGiver_FleeLargePawns (бегство в экономном
+                  режиме — узел дерева мыслей); CompProperties_MovingGlower + CompGlower_Moving (свет зверя)
+  Abilities/      Ability_Lumenlisk (класс способностей: сброс кулдауна в режиме бога);
                   CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса, свет на кастере);
                   HediffComp_VitalityAura (аура света); Patch_ShotReport; LumenliskBuffPart (часть тела для бафов)
   Cocoon/         Building_LumenliskCocoon (рост, вылупление, гибель), LumenliskCocoonTracker (письмо-отсчёт),
@@ -64,7 +67,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 
 `CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `Defs`, `Patches`, `Languages`, `Textures` в `DEST` из `.env` и запускает игру;
 `BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST` целиком** — запускать только когда это
-действительно папка мода в игре, и только если проверка в игре нужна.
+действительно папка мода в игре. Сборку в папку игры кладут **только перед запуском игры для проверки**: после каждого
+коммита копировать не нужно — мод проверяется на другом компьютере.
 
 ## Работа с репозиторием
 
@@ -102,12 +106,14 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   дыма) и `Thing.GetGizmos` («проходной» постфикс итератора — гизмо режима бога у любой вещи);
   плюс один XML-патч `Patches/Lumenlisk_Patches.xml` — стат `Lumenlisk_MeleeHitChanceFactor` в
   `postProcessStatFactors` стата `MeleeHitChance`, чтобы множители хедиффов умножали готовый шанс в ближнем бою.
-- **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). Каждые `fleeCheckIntervalTicks` (30) —
-  бегство `TryFlee` (см. ниже); раз в `checkIntervalTicks` — авто-импульс «Дезориентации», если навык выучен (признак —
-  `ability.GizmosVisible()`) и в радиусе `threatRadius` есть враг; коконирование — только дикий (`Faction == null`),
-  взрослый (последняя стадия жизни вида), сытость выше
-  `cocoonMinFoodLevel`, с шансом `wildCocoonChance` (решение один раз, хранится в сейве), при свободной клетке,
-  `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`. Приручённому зверю фракции игрока — гизмо в
+- **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). В режиме по умолчанию каждые
+  `fleeCheckIntervalTicks` (30) — бегство `TryFlee` (см. ниже); раз в `checkIntervalTicks` — авто-импульс «Дезориентации»,
+  если навык выучен (признак — `ability.GizmosVisible()`) и в радиусе `threatRadius` есть враг; коконирование — только
+  дикий (`Faction == null`) и взрослый (последняя стадия жизни вида). Дикий взрослый раз в игровые сутки решает
+  (`DecideAboutCocoon`: срок хранится в `nextCocoonDecisionTick`, отказ не запоминается), с шансом
+  `wildCocoonDailyChance` (0,03) становится готовым — `willFormCocoon`, хранится в сейве до конца жизни. Готовый ждёт
+  условий: сытость выше `cocoonMinFoodLevel`, свободная клетка, `Rand.MTBEventOccurs(cocoonMtbTicks, 1f, checkIntervalTicks)`.
+  Приручённому зверю фракции игрока — гизмо в
   `CompGetGizmosExtra`: взрослый, сытость выше `tamedCocoonMinFoodLevel` (0,6 — как у дикого), есть свободная
   клетка; клик по погашенному гизмо показывает причину (`disabledReason`) сообщением — ваниль. Подтверждение —
   `Dialog_MessageBox.CreateConfirmation(…, destructive: true)`; в режиме бога (`DebugSettings.ShowDevGizmos`)
@@ -133,7 +139,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   (оба в `ExposeData`; кокон из старого сейва лопается дикими). Фракции у детёнышей нет никогда. Отсчёт последних 6 часов —
   письмо `LumenliskCocoonLetter` (`LetterWithTimeout`): одно на карту, `LumenliskCocoonTracker` (MapComponent)
   держит на него ссылку (`Scribe_References`); подпись «Кокон люменлиска» / «Коконы люменлисков», оставшиеся
-  часы в подпись дописывает игра, клик — камера к кокону; убранное правой кнопкой не возвращается, пока окно
+  часы в подпись дописывает игра, клик — камера к кокону, само письмо не открывается
+  (`ShouldAutomaticallyOpenLetter => false` — почему, в «Письмах»); убранное правой кнопкой не возвращается, пока окно
   отсчёта не опустеет (помнятся сроки оповещённых коконов, `countdownLetterDismissedTicks`), о вошедшем
   в окно позже — приходит снова; кокон при исчезновении сам вызывает `Refresh()`, письмо обновляется тем же тиком. Вылупление — два новорождённых с `Lumenlisk_Hatchling`, черты через `AnimalTraitsCompat.AssignTraits`.
   Гибель — `Destroy(DestroyMode.KillFinalize)`: эффекты и сообщение до `base.Destroy`, пока известна карта.
@@ -141,34 +148,43 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **`AnimalTraitsCompat`** — только reflection по именам классов и членов мода `luved.animaltraits`; наследование —
   через пустую пешку-«носителя» с чертами родителя, переданную как мать. Любая ошибка глушится с одним
   предупреждением, вылупление продолжается. Спека — `Specs/cocoon.md`, спека 9.
-- **`CompLumenlisk.TryFlee`** — бегство тиком компа, не деревом мыслей: каждые `fleeCheckIntervalTicks`
-  (30 тиков — полсекунды) зверь ищет угрозу в радиусе `fleeThreatRadius` (14) по прямой видимости и, найдя,
-  бросает любую работу (`JobCondition.InterruptForced`) и бежит на `fleeDistance` (24) клеток —
-  `FleeUtility.FleeJob` с `LocomotionUrgency.Sprint`. Дерево мыслей опрашивается, только когда кончается текущая
-  работа, а блуждание до цели не прерывается — зверь выходил прямо к колонисту и срывался на бег лишь изредка.
-  Не убегает: от своей фракции, пока следует за хозяином или в строю, по приказу игрока; детёныш с
-  `Lumenlisk_Hatchling` не боится колонистов. Угроза — пешка размером не меньше `fleeMinThreatBodySize` либо
+- **Бегство — два режима, одна проверка угрозы** (`CompLumenlisk.FindThreat(pawn, props)`, `internal static`; числа
+  читаются из `CompProperties_Lumenlisk` — общие для обоих режимов). Режим задаёт настройка мода
+  `LumenliskSettings.fleeCheckEveryHalfSecond`. **Режим по умолчанию — тиком компа**, `CompLumenlisk.TryFlee`:
+  каждые `fleeCheckIntervalTicks` (30 тиков — полсекунды) зверь ищет угрозу в радиусе `fleeThreatRadius` (14)
+  по прямой видимости и, найдя, бросает любую работу (`JobCondition.InterruptForced`) и бежит на `fleeDistance` (24)
+  клеток — `FleeUtility.FleeJob` с `LocomotionUrgency.Sprint`. Дерево мыслей опрашивается, только когда кончается
+  текущая работа, а блуждание до цели не прерывается — зверь выходил прямо к колонисту и срывался на бег лишь изредка;
+  поэтому узел дерева — не режим по умолчанию. **Экономный режим — узел дерева мыслей** `JobGiver_FleeLargePawns`
+  (`Defs/Lumenlisk_ThinkTree.xml`, `insertTag Animal_PreMain`): тот же поиск угрозы, работа от `FleeJob` без спринта,
+  выдаётся только когда зверь выбирает новое занятие; при включённой проверке тиком узел возвращает `null`.
+  Не убегает: от своей фракции, пока следует за хозяином или в строю, по приказу игрока (в узле — хозяин и строй);
+  детёныш с `Lumenlisk_Hatchling` не боится колонистов. Угроза — пешка размером не меньше `fleeMinThreatBodySize` либо
   хищник, чей `maxPreyBodySize` не меньше `BodySize` зверя: в Core кошка — `predator`, но её добыча не больше
-  0,25, поэтому от неё зверь не убегает. Спека — `Specs/fleeing.md`.
+  0,25, поэтому от неё зверь не убегает. Цена проверки тиком — один проход по `mapPawns.AllPawnsSpawned` на зверя
+  за полсекунды, прямая видимость — только для пешек в радиусе. Спека — `Specs/fleeing.md`.
 - **`CompGlower_Moving`** — перерегистрирует источник в сетке света при смене клетки; следит за
   `Lumenlisk_VitalityGlow` (раз в 60 тиков) и на время эффекта меняет радиус 3 → 5. Свет зверя, кокона и вещей
   (постфикс `Patch_LeatherGlower`) — спека `Specs/glow.md`, с расчётом яркости.
 - **`Dev/LumenliskDevTools`** — инструменты режима бога, гизмо на самих объектах (добавляет постфикс
-  `Thing.GetGizmos` — `Patch_ThingGizmos`); пунктов в меню действий разработчика у мода нет. У кокона — срок
-  −1 день / −6 часов / +1 день и вылупление сразу (по одному и по всем коконам карты), «glow here» (свет клетки
-  7×7); у любой пешки — замеры (атаки зверя, шанс попадания без эффектов импульса и с каждым из них, боевые
-  статы без эффектов и с ними), случайная черта Animal Traits System (когда мод загружен); у люменлиска — его
-  доля среди диких животных биома карты (в чужом биоме пишет об этом прямо); у вещей из люмчешуи — «glow here». Способности — `Ability_Lumenlisk`
-  (`AbilityDef.abilityClass`): «DEV: Reset cooldown: <способность>» (ванильные подписи одинаковы, а
-  `Command.GroupsWith` склеивает одинаковые гизмо в одну кнопку на обе) и «cast now» — применение без
-  дрессировки. Полный список — `Specs/cocoon.md`, спека 8.
+  `Thing.GetGizmos` — `Patch_ThingGizmos`); пунктов в меню действий разработчика у мода нет. Их немного, по
+  просьбе владельца мода: у кокона — срок −1 день / −6 часов / +1 день и вылупление сразу (по одному кокону);
+  у пешки с дальнобойной атакой — замер шанса попадания без эффектов импульса и с каждым из них
+  («DEV: Lumenlisk: shot report»). Замеров света, атак и статов, доли спавна, случайной черты и кнопок «все коконы»
+  нет — обратно не добавлять. Способности — `Ability_Lumenlisk` (`AbilityDef.abilityClass`): «DEV: Reset cooldown:
+  <способность>» (ванильные подписи одинаковы, а `Command.GroupsWith` склеивает одинаковые гизмо в одну кнопку на обе).
+  Своей кнопки применения нет: обычные гизмо способностей в режиме бога работают и без дрессировки.
+  Полный список — `Specs/cocoon.md`, спека 8.
 - **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: ползунок «Доля люменлисков среди диких животных»
-  (0–5 %, шаг 0,1 %, по умолчанию 1 %), применяется сразу и хранится в настройках игры. `WildSpawnShare`
-  пересчитывает вес вида в каждом биоме под долю D: вес = D / (1 − D) × сумма весов остальных зверей
-  (`BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`), приватный кэш `cachedAnimalCommonalities`
-  сбрасывается рефлексией. Пересчёт — при загрузке (`LumenliskStartup`), при смене настройки и раз в игровой час
-  для биома карты (`LumenliskWildlifeTracker` — исключает зверей, которых сезон не пускает на карту). Спека —
-  `Specs/animal.md`, спека 7.
+  (0–5 %, шаг 0,1 %, по умолчанию 0,1 % — зверь редкий) и переключатель «Как люменлиск замечает угрозы» — две
+  radio-кнопки с пояснением в подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`). Применяются
+  сразу и хранятся в настройках игры. `WildSpawnShare` пересчитывает вес вида в каждом биоме под долю D:
+  вес = D / (1 − D) × сумма весов остальных зверей (`BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`),
+  приватный кэш `cachedAnimalCommonalities` сбрасывается рефлексией. Пересчёт — при загрузке (`LumenliskStartup`),
+  при создании и загрузке карты (конструктор `LumenliskWildlifeTracker`: смена языка в главном меню пересоздаёт
+  все дефы, а статический конструктор повторно не выполняется), при смене настройки и раз в игровой час для биома
+  карты (`LumenliskWildlifeTracker` — исключает зверей, которых сезон не пускает на карту). Спеки —
+  `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*`
   с значением по умолчанию в C# и явным значением в XML.
 
@@ -272,17 +288,16 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   дробной части; d = 1 для клетки источника (множитель 0,7 при радиусе 2 и 0,4 при радиусе 1), 2 — для соседней по прямой,
   а по диагонали при радиусе 2 света нет. Поэтому «30 % в центре» — это канал 30 при радиусе 2, а «20 %» — канал 35
   при радиусе 1 (расчёт — в `Specs/glow.md`).
-- **Дерево мыслей** (мод сам больше не использует — бегство перенесено в тик `CompLumenlisk.TryFlee`):
-  `ThinkTreeDef` с `insertTag` вставляет свой `thinkRoot` во все деревья, где есть
-  `ThinkNode_SubtreesByTag` с тем же тегом (порядок — по `insertPriority`). Хук `Animal_PreMain` общий для всех
-  животных — внутри проверять расу. По приоритету он ниже `Downed`, `BurningResponse`, `MentalState*`,
-  `JobGiver_ReactToCloseMeleeThreat`, `QueuedJob`, `LordDuty` и выше кормёжки, блуждания и следования за хозяином.
-- **Бегство** (у мода — тиком `CompLumenlisk.TryFlee`, не деревом мыслей): `FleeUtility.FleeJob(pawn, danger,
-  int fleeDistance)` (может вернуть `null`), `pawn.Awake()`, `ThinkNode_ConditionalShouldFollowMaster.ShouldFollowMaster(pawn)`,
-  `map.mapPawns.AllPawnsSpawned` (`IReadOnlyList<Pawn>`), `GenSight.LineOfSight(a, b, map)`. Работа `JobDefOf.Flee`
-  без `locomotionUrgency` — задать `LocomotionUrgency.Sprint`; прерывание — `pawn.jobs.StartJob(job,
-  JobCondition.InterruptForced, null, resumeCurJobAfterwards: false, cancelBusyStances: true)`;
-  `PawnUtility.PlayerForcedJobNowOrSoon(pawn)` — приказ игрока не перебивать.
+- **Дерево мыслей** (экономный режим бегства): `ThinkTreeDef` с `insertTag` вставляет свой `thinkRoot` во все
+  деревья, где есть `ThinkNode_SubtreesByTag` с тем же тегом (порядок — по `insertPriority`; тег `Animal_PreMain`
+  есть в дереве `Animal` и в 1.6, и в 1.7). Хук общий для всех животных — внутри проверять расу. По приоритету он ниже
+  `Downed`, `BurningResponse`, `MentalState*`, `JobGiver_ReactToCloseMeleeThreat`, `QueuedJob`, `LordDuty` и выше
+  кормёжки, блуждания и следования за хозяином. Узел опрашивается, только когда пешка выбирает новую работу.
+- **Бегство**: `FleeUtility.FleeJob(pawn, danger, int fleeDistance)` (может вернуть `null`), `pawn.Awake()`,
+  `ThinkNode_ConditionalShouldFollowMaster.ShouldFollowMaster(pawn)`, `map.mapPawns.AllPawnsSpawned` (`IReadOnlyList<Pawn>`),
+  `GenSight.LineOfSight(a, b, map)`. Работа `JobDefOf.Flee` без `locomotionUrgency` — задать `LocomotionUrgency.Sprint`;
+  прерывание — `pawn.jobs.StartJob(job, JobCondition.InterruptForced, null, resumeCurJobAfterwards: false,
+  cancelBusyStances: true)`; `PawnUtility.PlayerForcedJobNowOrSoon(pawn)` — приказ игрока не перебивать.
 - **`ShotReport.HitReportFor(caster, verb, target)`** возвращает struct; шансы попадания — ленивые свойства, поэтому
   постфикс с `ref __result` успевает до их чтения. `factorFromWeather`, `factorFromCoveringGas` — private `float`.
 - **Harmony 2.4**: `FieldRef<T, F>` вложен в `AccessTools`. Для поля struct —
@@ -303,6 +318,10 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   («LetterHour», в русском «ч») и сам уходит из стека по истечении; `Find.LetterStack.ReceiveLetter(letter)` /
   `RemoveLetter(letter)`, `LettersListForReading`. `Letter.lookTargets` — `LookTargets`, клик — `OpenLetter()`,
   правая кнопка убирает письмо из стека. `LookTargets.targets` — `List<GlobalTargetInfo>` (`RimWorld.Planet`).
+  `LetterStack.OpenAutomaticLetters` каждый тик зовёт `OpenLetter()` у письма с `ShouldAutomaticallyOpenLetter`:
+  у `Letter` оно `false`, а у `LetterWithTimeout` — `LastTickBeforeTimeout`, то есть за тик до срока игра сама
+  открывает письмо (1.6 и 1.7). Для уведомления, чей `OpenLetter` переносит камеру, это лишнее — переопределить
+  в `false`.
 - **Наследник `Ability`** обязан иметь конструктор `(Pawn)`: способности лежат в сейве как объекты с именем
   класса, и `Scribe_Collections.Look(..., LookMode.Deep, pawn)` ищет конструктор по нему. Без конструктора
   после загрузки способности теряются, а пешка бросает исключение на каждом тике (сортировка по `def` в
@@ -322,7 +341,11 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   `CommonalityOfAnimal` отвечает из приватного кэша `cachedAnimalCommonalities`, построенного при первом
   обращении. Спавнер проверяет каждые 1213 тиков; сезонный фильтр — `map.mapTemperature.SeasonAcceptableFor(race)`.
 - **Настройки мода**: `Mod.GetSettings<T>()`, `SettingsCategory()`, `DoSettingsWindowContents(Rect)`,
-  `Listing_Standard.Slider`; `MapComponent` без `ExposeData` в сейв ничего не пишет.
+  `Listing_Standard.Slider`; `Listing_Standard.RadioButton(label, active, tabIn = 0, tooltip = null, …)` возвращает
+  `true` при клике и сам рисует подсказку (1.6 и 1.7); `Scribe_Values.Look` не записывает значение по умолчанию —
+  в файле настроек только отличные от него поля. Число в аргумент перевода — `ToString("0.0",
+  CultureInfo.InvariantCulture)`: в русской локали `ToString("0.0")` даёт запятую. `MapComponent` без `ExposeData`
+  в сейв ничего не пишет; конструктор компонента вызывается при создании и загрузке карты.
 - **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
   размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
@@ -346,14 +369,21 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - Баф без части тела выглядит в карточке здоровья болезнью (красное «Всё тело»): полезные хедиффы мода вешать
   через `AddHediff(hediff, LumenliskBuffPart.For(pawn))` и давать им `defaultLabelColor`.
 - Множитель хедиффа на стат с `postProcessCurve` (`ShootingAccuracyPawn`, `MeleeHitChance`) почти не действует.
-  Шанс умножают `ShootingAccuracyFactor_*` и `Lumenlisk_MeleeHitChanceFactor`; проверка — «DEV: Lumenlisk: combat stats».
+  Шанс умножают `ShootingAccuracyFactor_*` и `Lumenlisk_MeleeHitChanceFactor`; проверка в игре — «DEV: Lumenlisk: shot
+  report» (отдельный замер статов убран — те же множители видно в отчёте по стрельбе).
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
-- Путь иконки мода и текстур — уникальный для мода: у Animal Slaughter Manager тоже была `UI/Icons/ModIcon`,
-  и игра берёт первую найденную текстуру — иконки модов подменяли друг друга.
+- **Имена текстур** — `Lumenlisk_<имя>_3b7817`, суффикс один на мод (константа `SUFFIX` в `Tools/generate_textures.mjs`).
+  Игра ищет текстуру по пути во всех загруженных модах, с конца списка к началу, и берёт первую найденную: путь,
+  совпавший с чужим модом, отдаст обоим одну картинку — так подменялась иконка мода (`UI/Icons/ModIcon` был и у
+  Animal Slaughter Manager). Каталоги при этом можно не менять. Новую текстуру называть по схеме и обновить дефы,
+  `About/About.xml`, генератор, `Lumenlisk.sln` и README; ванильные пути (`Things/Mote/MicroSparks`,
+  `Things/Filth/Spatter*`) не трогать — это текстуры игры.
 - Спрайты зверя — 256×256 (`renderLizard(direction, palette, 2)` в `Tools/generate_textures.mjs`); при смене
   `drawSize` пересчитывать `headPosPerRotation`.
-- Спрайты не рисовать руками: править `Tools/generate_textures.mjs` и перегенерировать (`node Tools/generate_textures.mjs`).
+- Спрайты временные и рисуются скриптом; перерисовка — в TODO README. Зверь не безногий: на новых спрайтах лапы
+  обозначить частично и без деталей, как у ванильных животных, — в описании и документах зверя безногим не называть.
+  Новые PNG класть с теми же именами; после этого генератор не запускать — перезапишет.
 
 ## Проверка перед коммитом
 

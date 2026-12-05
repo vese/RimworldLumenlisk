@@ -30,7 +30,7 @@
     <defName>Lumenlisk_Disorientation</defName>
     <label>disorientation pulse</label>
     <description>Release a pulse of light in a radius of 8 cells: hostiles are dazzled and lose accuracy and speed, while allies are illuminated for a moment — they gain accuracy and ignore blind smoke and weather. Does not affect mechanoids. Also released on its own when the lumenlisk is hurt or an enemy is close.</description>
-    <iconPath>UI/Commands/Lumenlisk_Disorientation</iconPath>
+    <iconPath>UI/Commands/Lumenlisk_Disorientation_3b7817</iconPath>
     <!-- Откат 225 секунд — в 2,5 раза длиннее прежних 90. -->
     <cooldownTicksRange>13500</cooldownTicksRange>
     <statBases>
@@ -59,7 +59,7 @@
     <defName>Lumenlisk_VitalityLight</defName>
     <label>light of vitality</label>
     <description>The lumenlisk shines with a soft light for 24 hours. Allies within 6 cells get hungry 40% slower and tired 50% slower for as long as they stay in the light.</description>
-    <iconPath>UI/Commands/Lumenlisk_VitalityLight</iconPath>
+    <iconPath>UI/Commands/Lumenlisk_VitalityLight_3b7817</iconPath>
     <!-- Откат 300 секунд — в 2,5 раза длиннее прежних 120. -->
     <cooldownTicksRange>18000</cooldownTicksRange>
     <statBases>
@@ -239,7 +239,7 @@
     <fadeOutTime>0.5</fadeOutTime>
     <growthRate>1</growthRate>
     <graphicData>
-      <texPath>Things/Fleck/Lumenlisk_PulseRing</texPath>
+      <texPath>Things/Fleck/Lumenlisk_PulseRing_3b7817</texPath>
       <shaderType>MoteGlow</shaderType>
     </graphicData>
   </FleckDef>
@@ -275,7 +275,7 @@
     <solidTime>0.2</solidTime>
     <fadeOutTime>0.5</fadeOutTime>
     <graphicData>
-      <texPath>Things/Fleck/Lumenlisk_SoftGlow</texPath>
+      <texPath>Things/Fleck/Lumenlisk_SoftGlow_3b7817</texPath>
       <shaderType>MoteGlow</shaderType>
     </graphicData>
   </FleckDef>
@@ -337,7 +337,7 @@
     <solidTime>0.6</solidTime>
     <fadeOutTime>0.7</fadeOutTime>
     <graphicData>
-      <texPath>Things/Fleck/Lumenlisk_SoftGlow</texPath>
+      <texPath>Things/Fleck/Lumenlisk_SoftGlow_3b7817</texPath>
       <shaderType>MoteGlow</shaderType>
       <color>(255,236,180,255)</color>
     </graphicData>
@@ -350,7 +350,7 @@
     <solidTime>0.5</solidTime>
     <fadeOutTime>0.6</fadeOutTime>
     <graphicData>
-      <texPath>Things/Fleck/Lumenlisk_SoftGlow</texPath>
+      <texPath>Things/Fleck/Lumenlisk_SoftGlow_3b7817</texPath>
       <shaderType>MoteGlow</shaderType>
       <color>(150,255,170,255)</color>
     </graphicData>

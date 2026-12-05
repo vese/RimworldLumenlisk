@@ -18,20 +18,22 @@ public class CompLumenlisk : ThingComp
     // Как далеко от зверя ищется свободная клетка для кокона.
     private const int CocoonSearchRadius = 4;
 
-    private const string CocoonGizmoIcon = "UI/Commands/Lumenlisk_FormCocoon";
+    private const string CocoonGizmoIcon = "UI/Commands/Lumenlisk_FormCocoon_3b7817";
 
     private Pawn Pawn => (Pawn)parent;
 
-    private CompProperties_Lumenlisk Props => (CompProperties_Lumenlisk)props;
+    // Параметры читает и экономный режим бегства (JobGiver_FleeLargePawns): числа одни для обоих режимов.
+    internal CompProperties_Lumenlisk Props => (CompProperties_Lumenlisk)props;
 
     private Thing? lastAttacker;
 
     private int lastAttackerTick;
 
-    // Решение дикого зверя о коконе принимается один раз и хранится в сейве.
-    private bool cocoonRollMade;
-
+    // Решил ли дикий зверь свернуться в кокон. Хранится в сейве: решивший ждёт сытости сколько нужно.
     private bool willFormCocoon;
+
+    // До какого тика зверь не принимает новое решение о коконе.
+    private int nextCocoonDecisionTick;
 
     // Все виды люменлисков. Новый вид в дефах добавляется и сюда — иначе для него не работает
     // бегство и гизмо кокона.
@@ -45,13 +47,13 @@ public class CompLumenlisk : ThingComp
         base.PostExposeData();
         Scribe_Values.Look(ref lastAttackerTick, "lastAttackerTick", 0);
         Scribe_References.Look(ref lastAttacker, "lastAttacker");
-        Scribe_Values.Look(ref cocoonRollMade, "cocoonRollMade", false);
         Scribe_Values.Look(ref willFormCocoon, "willFormCocoon", false);
+        Scribe_Values.Look(ref nextCocoonDecisionTick, "nextCocoonDecisionTick", 0);
     }
 
     public override void CompTick()
     {
-        if (parent.IsHashIntervalTick(Props.fleeCheckIntervalTicks))
+        if (LumenliskMod.Settings.fleeCheckEveryHalfSecond && parent.IsHashIntervalTick(Props.fleeCheckIntervalTicks))
         {
             TryFlee();
         }
@@ -67,9 +69,10 @@ public class CompLumenlisk : ThingComp
         TryFormCocoon();
     }
 
-    // Зверь замечает угрозу сам, каждые fleeCheckIntervalTicks, и бросает любую работу. Проверка только
-    // в дереве мыслей запаздывала: дерево опрашивается, когда кончается текущая работа, а блуждание
-    // до цели не прерывается — зверь выходил прямо к колонисту и срывался на бег лишь изредка.
+    // Режим по умолчанию: зверь замечает угрозу сам, каждые fleeCheckIntervalTicks, и бросает любую работу.
+    // Проверка только в дереве мыслей запаздывала: дерево опрашивается, когда кончается текущая работа,
+    // а блуждание до цели не прерывается — зверь выходил прямо к колонисту и срывался на бег лишь изредка.
+    // В экономном режиме (настройка мода) этот метод не вызывается — работает JobGiver_FleeLargePawns.
     private void TryFlee()
     {
         Pawn pawn = Pawn;
@@ -81,7 +84,7 @@ public class CompLumenlisk : ThingComp
         {
             return;
         }
-        Pawn? threat = FindThreat(pawn);
+        Pawn? threat = FindThreat(pawn, Props);
         if (threat == null)
         {
             return;
@@ -98,14 +101,14 @@ public class CompLumenlisk : ThingComp
 
     // Угроза — ближайшая пешка размером не меньше fleeMinThreatBodySize либо хищник, способный охотиться
     // на добычу размером с этого зверя, в радиусе fleeThreatRadius и по прямой видимости.
-    private Pawn? FindThreat(Pawn pawn)
+    internal static Pawn? FindThreat(Pawn pawn, CompProperties_Lumenlisk props)
     {
         // Только что вылупившиеся детёныши не боятся колонистов — их можно приручить без погони.
         bool trustsColonists = pawn.health.hediffSet.HasHediff(Lumenlisk_DefOf.Lumenlisk_Hatchling);
         Faction? ownFaction = pawn.Faction;
         IReadOnlyList<Pawn> pawns = pawn.Map.mapPawns.AllPawnsSpawned;
         Pawn? threat = null;
-        float bestDist = Props.fleeThreatRadius;
+        float bestDist = props.fleeThreatRadius;
         for (int i = 0; i < pawns.Count; i++)
         {
             Pawn other = pawns[i];
@@ -115,7 +118,7 @@ public class CompLumenlisk : ThingComp
             }
             // Мелкий хищник страшен, только если способен охотиться на добычу размером с этого зверя:
             // кошка в Core — хищник, но её добыча не больше 0,25.
-            bool large = other.BodySize >= Props.fleeMinThreatBodySize;
+            bool large = other.BodySize >= props.fleeMinThreatBodySize;
             bool huntsUs = other.RaceProps.predator && other.RaceProps.maxPreyBodySize >= pawn.BodySize;
             if (!large && !huntsUs)
             {
@@ -258,21 +261,34 @@ public class CompLumenlisk : ThingComp
     private void TryFormCocoon()
     {
         Pawn pawn = Pawn;
-        if (pawn.Faction != null || !IsAdult(pawn) || pawn.needs.food.CurLevelPercentage <= Props.cocoonMinFoodLevel)
+        if (pawn.Faction != null || !IsAdult(pawn))
         {
             return;
         }
-        if (!cocoonRollMade)
+        if (!willFormCocoon && !DecideAboutCocoon())
         {
-            // Не всякий дикий зверь сворачивается: решение принимается при первом выполнении условий.
-            cocoonRollMade = true;
-            willFormCocoon = Rand.Chance(Props.wildCocoonChance);
+            return;
         }
-        if (!willFormCocoon || !FindCocoonCell(pawn).IsValid || !Rand.MTBEventOccurs(Props.cocoonMtbTicks, 1f, Props.checkIntervalTicks))
+        // Решивший ждёт условий: сытости выше порога и свободной клетки рядом.
+        if (pawn.needs.food.CurLevelPercentage <= Props.cocoonMinFoodLevel || !FindCocoonCell(pawn).IsValid || !Rand.MTBEventOccurs(Props.cocoonMtbTicks, 1f, Props.checkIntervalTicks))
         {
             return;
         }
         FormCocoon();
+    }
+
+    // Дикий зверь решает раз в игровые сутки, и каждый раз отказ не окончательный: за два года
+    // взрослой жизни шанс хотя бы раз решиться — около 84 %. Решивший запоминается до конца жизни.
+    private bool DecideAboutCocoon()
+    {
+        int now = Find.TickManager.TicksGame;
+        if (now < nextCocoonDecisionTick)
+        {
+            return false;
+        }
+        nextCocoonDecisionTick = now + GenDate.TicksPerDay;
+        willFormCocoon = Rand.Chance(Props.wildCocoonDailyChance);
+        return willFormCocoon;
     }
 
     // Взрослый — зверь в последней стадии жизни своего вида: она считается от роста и совпадает

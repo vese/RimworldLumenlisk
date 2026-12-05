@@ -16,5 +16,10 @@
   <Lumenlisk.CommandFormCocoonHungry>Слишком голоден: нужна сытость выше 60%.</Lumenlisk.CommandFormCocoonHungry>
   <Lumenlisk.CommandFormCocoonCellBlocked>Рядом нет места: возле зверя нужна свободная клетка без зданий.</Lumenlisk.CommandFormCocoonCellBlocked>
   <Lumenlisk.SettingsSpawnChance>Доля люменлисков среди диких животных: {0} %</Lumenlisk.SettingsSpawnChance>
-  <Lumenlisk.SettingsSpawnChanceDesc>Такая доля диких животных, забредающих на карту, — люменлиски. 1 % — примерно один люменлиск на сотню зверей, 0 % — не приходят вовсе. Общее число диких животных не меняется. На холодных картах тёплолюбивые звери не появляются вовсе, поэтому без этой настройки доля люменлисков там в разы выше.</Lumenlisk.SettingsSpawnChanceDesc>
+  <Lumenlisk.SettingsSpawnChanceDesc>Такая доля диких животных, забредающих на карту, — люменлиски. По умолчанию 0,1 % — примерно один люменлиск на тысячу зверей: зверь редкий. 0 % — не приходят вовсе. Доля одна и та же в каждом биоме, где живёт люменлиск. Общее число диких животных не меняется. На холодных картах тёплолюбивые звери не появляются вовсе, поэтому без этой настройки доля люменлисков там в разы выше.</Lumenlisk.SettingsSpawnChanceDesc>
+  <Lumenlisk.SettingsFleeTitle>Как люменлиск замечает угрозы:</Lumenlisk.SettingsFleeTitle>
+  <Lumenlisk.SettingsFleeConstant>Проверять каждые полсекунды</Lumenlisk.SettingsFleeConstant>
+  <Lumenlisk.SettingsFleeConstantDesc>Зверь каждые полсекунды сам осматривается и, заметив крупное существо, бросает любое занятие и убегает бегом. Нагрузка чуть выше: один просмотр списка пешек карты на зверя за полсекунды — на обычной карте это незаметно.</Lumenlisk.SettingsFleeConstantDesc>
+  <Lumenlisk.SettingsFleeOnDecision>Только при выборе нового занятия</Lumenlisk.SettingsFleeOnDecision>
+  <Lumenlisk.SettingsFleeOnDecisionDesc>Экономнее: угрозу зверь замечает, только когда решает, чем заняться дальше. Текущее занятие он не бросает — может подойти к опасности близко и опоздать с бегством.</Lumenlisk.SettingsFleeOnDecisionDesc>
 </LanguageData>

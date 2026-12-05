@@ -5,7 +5,7 @@
        проверки «это люменлиск» — CompLumenlisk.IsLumenlisk. -->
   <ThingDef Name="BaseLumenlisk" ParentName="AnimalThingBase" Abstract="True">
     <label>lumenlisk</label>
-    <description>A small, eyeless, legless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
+    <description>A small, eyeless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
     <statBases>
       <MoveSpeed>5.2</MoveSpeed>
       <MarketValue>700</MarketValue>
@@ -42,7 +42,8 @@
       </li>
     </tools>
     <race>
-      <!-- Тело без ног: спрайты рисуются без конечностей, чтобы не было лап, которые «едут» по земле. -->
+      <!-- Тело Snake: рот и голова — единственные инструменты атаки, без когтей. Лапы на спрайтах
+           обозначены частично и без деталей — так рисуют конечности ванильные животные. -->
       <body>Snake</body>
       <hasGenders>false</hasGenders>
       <herdMigrationAllowed>false</herdMigrationAllowed>
@@ -112,10 +113,14 @@
       <li Class="Lumenlisk.CompProperties_Lumenlisk">
         <checkIntervalTicks>250</checkIntervalTicks>
         <threatRadius>10</threatRadius>
-        <wildCocoonChance>0.3</wildCocoonChance>
+        <!-- Дикий кокон: взрослый зверь раз в игровые сутки решается с шансом 3 %; решивший ждёт сытости
+             и сворачивается в среднем через 6 часов. Отказ не окончательный — на следующий день всё снова. -->
+        <wildCocoonDailyChance>0.03</wildCocoonDailyChance>
         <cocoonMtbTicks>15000</cocoonMtbTicks>
-        <!-- Бегство: проверка угроз каждые 30 тиков, радиус 14 клеток, дистанция 24. Мелкий хищник страшен,
-             только если охотится на добычу размером с этого зверя (кошка в Core — хищник с добычей до 0,25). -->
+        <!-- Бегство: радиус 14 клеток и дистанция 24 — для обоих режимов; проверка каждые 30 тиков — только
+             для режима по умолчанию (экономный режим — узел дерева мыслей в Lumenlisk_ThinkTree.xml).
+             Мелкий хищник страшен, только если охотится на добычу размером с этого зверя
+             (кошка в Core — хищник с добычей до 0,25). -->
         <fleeCheckIntervalTicks>30</fleeCheckIntervalTicks>
         <fleeThreatRadius>14</fleeThreatRadius>
         <fleeDistance>24</fleeDistance>
@@ -133,12 +138,13 @@
     </comps>
   </ThingDef>
 
-  <!-- Дикий вид: приходит в дикой природе, плохо приручается, сворачивается в кокон только с шансом.
-       В игре называется просто «люменлиск» — «одомашненный» есть только у второго вида. -->
+  <!-- Дикий вид: приходит в дикой природе, плохо приручается; взрослый зверь изредка — не каждый день
+       решается — сворачивается в кокон. В игре называется просто «люменлиск» — «одомашненный» есть
+       только у второго вида. -->
   <ThingDef ParentName="BaseLumenlisk">
     <defName>Lumenlisk</defName>
     <label>lumenlisk</label>
-    <description>A small, eyeless, legless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only some of these lizards ever seal themselves into a cocoon.</description>
+    <description>A small, eyeless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only on rare days does a wild lumenlisk decide to seal itself into a cocoon.</description>
     <statBases>
       <Wildness>0.8</Wildness>
     </statBases>
@@ -164,7 +170,7 @@
   <ThingDef ParentName="BaseLumenlisk">
     <defName>Lumenlisk_Domestic</defName>
     <label>domestic lumenlisk</label>
-    <description>A small, eyeless, legless lizard bred from the cocoons of tame lumenlisks: pale teal scales with bright glowing veins and a calm temperament. Domestic lumenlisks do not live in the wild and are easy to tame.</description>
+    <description>A small, eyeless lizard bred from the cocoons of tame lumenlisks: pale teal scales with bright glowing veins and a calm temperament. Domestic lumenlisks do not live in the wild and are easy to tame.</description>
     <statBases>
       <Wildness>0.05</Wildness>
     </statBases>
@@ -191,28 +197,28 @@
       <li>
         <label>lumenlisk hatchling</label>
         <bodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_3b7817</texPath>
           <drawSize>1.2</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_3b7817</texPath>
           <drawSize>1.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
         <label>young lumenlisk</label>
         <bodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_3b7817</texPath>
           <drawSize>1.7</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_3b7817</texPath>
           <drawSize>1.7</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
         <bodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Lumenlisk</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_3b7817</texPath>
           <drawSize>2.2</drawSize>
           <shadowData>
             <volume>(0.4, 0.45, 0.4)</volume>
@@ -220,7 +226,7 @@
           </shadowData>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_3b7817</texPath>
           <drawSize>2.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>
@@ -242,28 +248,28 @@
       <li>
         <label>domestic lumenlisk hatchling</label>
         <bodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic_3b7817</texPath>
           <drawSize>1.2</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_3b7817</texPath>
           <drawSize>1.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
         <label>young domestic lumenlisk</label>
         <bodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic_3b7817</texPath>
           <drawSize>1.7</drawSize>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_3b7817</texPath>
           <drawSize>1.7</drawSize>
         </dessicatedBodyGraphicData>
       </li>
       <li>
         <bodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Lumenlisk_Domestic_3b7817</texPath>
           <drawSize>2.2</drawSize>
           <shadowData>
             <volume>(0.4, 0.45, 0.4)</volume>
@@ -271,7 +277,7 @@
           </shadowData>
         </bodyGraphicData>
         <dessicatedBodyGraphicData>
-          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic</texPath>
+          <texPath>Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_3b7817</texPath>
           <drawSize>2.2</drawSize>
         </dessicatedBodyGraphicData>
       </li>

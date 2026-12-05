@@ -24,9 +24,6 @@ public class LumenliskCocoonTracker : MapComponent
     // коконы к этому моменту обычно уже исчезли. Не readonly: загрузчик сейва вправе обнулить список.
     private List<int> dismissedTicks = new List<int>();
 
-    // Сейв сборки, помнившей только «письмо убрано» без сроков: один раз считать текущее окно оповещённым.
-    private bool legacyDismissed;
-
     private readonly List<Building_LumenliskCocoon> due = new List<Building_LumenliskCocoon>();
 
     public LumenliskCocoonTracker(Map map) : base(map)
@@ -38,7 +35,6 @@ public class LumenliskCocoonTracker : MapComponent
         base.ExposeData();
         Scribe_References.Look(ref letter, "countdownLetter");
         Scribe_Collections.Look(ref dismissedTicks, "countdownLetterDismissedTicks");
-        Scribe_Values.Look(ref legacyDismissed, "countdownLetterDismissed", false);
     }
 
     public override void MapComponentTick()
@@ -77,11 +73,6 @@ public class LumenliskCocoonTracker : MapComponent
                 RememberDismissed();
             }
             letter = null;
-        }
-        if (legacyDismissed)
-        {
-            legacyDismissed = false;
-            RememberTicks(due);
         }
         if (due.Count == 0)
         {

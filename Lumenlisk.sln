@@ -51,17 +51,25 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DefInjected", "DefInjected"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Textures", "Textures", "{BD9F21EA-17F2-4BB7-9F92-5521F5FCD817}"
 	ProjectSection(SolutionItems) = preProject
-		Textures\Things\Building\Lumenlisk\Cocoon.png = Textures\Things\Building\Lumenlisk\Cocoon.png
-		Textures\Things\Fleck\Lumenlisk_PulseRing.png = Textures\Things\Fleck\Lumenlisk_PulseRing.png
-		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_east.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_east.png
-		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_north.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_north.png
-		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_south.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_south.png
-		Textures\Things\Pawn\Lumenlisk\Lumenlisk_east.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_east.png
-		Textures\Things\Pawn\Lumenlisk\Lumenlisk_north.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_north.png
-		Textures\Things\Pawn\Lumenlisk\Lumenlisk_south.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_south.png
-		Textures\UI\Commands\Lumenlisk_Disorientation.png = Textures\UI\Commands\Lumenlisk_Disorientation.png
-		Textures\UI\Commands\Lumenlisk_VitalityLight.png = Textures\UI\Commands\Lumenlisk_VitalityLight.png
-		Textures\UI\Icons\ModIcon.png = Textures\UI\Icons\ModIcon.png
+		Textures\Things\Building\Lumenlisk\Lumenlisk_Cocoon_3b7817.png = Textures\Things\Building\Lumenlisk\Lumenlisk_Cocoon_3b7817.png
+		Textures\Things\Fleck\Lumenlisk_PulseRing_3b7817.png = Textures\Things\Fleck\Lumenlisk_PulseRing_3b7817.png
+		Textures\Things\Fleck\Lumenlisk_SoftGlow_3b7817.png = Textures\Things\Fleck\Lumenlisk_SoftGlow_3b7817.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_3b7817_east.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_3b7817_east.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_3b7817_north.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_3b7817_north.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_3b7817_south.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_3b7817_south.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_Domestic_3b7817_east.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_Domestic_3b7817_east.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_Domestic_3b7817_north.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_Domestic_3b7817_north.png
+		Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_Domestic_3b7817_south.png = Textures\Things\Pawn\Lumenlisk\Dessicated_Lumenlisk_Domestic_3b7817_south.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_3b7817_east.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_3b7817_east.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_3b7817_north.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_3b7817_north.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_3b7817_south.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_3b7817_south.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_Domestic_3b7817_east.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_Domestic_3b7817_east.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_Domestic_3b7817_north.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_Domestic_3b7817_north.png
+		Textures\Things\Pawn\Lumenlisk\Lumenlisk_Domestic_3b7817_south.png = Textures\Things\Pawn\Lumenlisk\Lumenlisk_Domestic_3b7817_south.png
+		Textures\UI\Commands\Lumenlisk_Disorientation_3b7817.png = Textures\UI\Commands\Lumenlisk_Disorientation_3b7817.png
+		Textures\UI\Commands\Lumenlisk_FormCocoon_3b7817.png = Textures\UI\Commands\Lumenlisk_FormCocoon_3b7817.png
+		Textures\UI\Commands\Lumenlisk_VitalityLight_3b7817.png = Textures\UI\Commands\Lumenlisk_VitalityLight_3b7817.png
+		Textures\UI\Icons\Lumenlisk_ModIcon_3b7817.png = Textures\UI\Icons\Lumenlisk_ModIcon_3b7817.png
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tools", "Tools", "{66EE4924-B756-449D-A74F-829DCDB212EF}"

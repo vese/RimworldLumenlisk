@@ -1,4 +1,4 @@
-// Генератор спрайтов мода: безногая светящаяся ящерица в трёх ракурсах (два вида и иссохшая туша),
+// Генератор спрайтов мода: светящаяся ящерица в трёх ракурсах (два вида и иссохшая туша),
 // кокон, иконки способностей и гизмо, текстуры для флеков. Промпты нейросетей не используются.
 // Запуск: node Tools/generate_textures.mjs — пишет PNG в Textures/ относительно корня репозитория.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 import { Canvas, mix } from "./png.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Суффикс мода в именах всех его текстур: Lumenlisk_<имя>_3b7817. Игра ищет текстуру по пути во всех
+// загруженных модах и берёт первую найденную, поэтому путь должен быть уникальным среди модов.
+// Те же пути — в дефах, About/About.xml и CompLumenlisk.CocoonGizmoIcon.
+const SUFFIX = "3b7817";
 
 const PALETTES = {
     wild: {
@@ -496,8 +501,7 @@ export function renderAll()
 {
     const textures = [];
 
-    // Иконка мода 128×128: тёмный круг, зверёк в профиль, светящиеся прожилки. Путь уникальный — у мода
-    // Animal Slaughter Manager тоже есть UI/Icons/ModIcon, и игра берёт первую найденную иконку.
+    // Иконка мода 128×128: тёмный круг, зверёк в профиль, светящиеся прожилки.
     const icon = new Canvas(128, 128);
     const inner = rgb("#2a6146").slice(0, 3);
     const outer = rgb("#0a1511").slice(0, 3);
@@ -508,24 +512,24 @@ export function renderAll()
     });
     icon.outline(rgb("#74e9ff", 170), true);
     icon.blit(renderLizard("east", PALETTES.wild), 0, -8);
-    textures.push(["Textures/UI/Icons/Lumenlisk_ModIcon.png", icon]);
+    textures.push([`Textures/UI/Icons/Lumenlisk_ModIcon_${SUFFIX}.png`, icon]);
 
     // Люменлиск 256×256 (взрослый — 2,2 клетки): три направления (запад — зеркальный восток), два вида,
     // обычный и иссохший.
     for (const direction of ["south", "east", "north"])
     {
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.wild, 2)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${direction}.png`, renderLizard(direction, PALETTES.dessicated, 2)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domestic, 2)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_${direction}.png`, renderLizard(direction, PALETTES.domesticDessicated, 2)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.wild, 2)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.dessicated, 2)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_Domestic_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.domestic, 2)]);
+        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.domesticDessicated, 2)]);
     }
 
-    textures.push(["Textures/UI/Commands/Lumenlisk_Disorientation.png", disorientationIcon()]);
-    textures.push(["Textures/UI/Commands/Lumenlisk_VitalityLight.png", vitalityIcon()]);
-    textures.push(["Textures/UI/Commands/Lumenlisk_FormCocoon.png", formCocoonIcon()]);
-    textures.push(["Textures/Things/Fleck/Lumenlisk_PulseRing.png", pulseRing()]);
-    textures.push(["Textures/Things/Fleck/Lumenlisk_SoftGlow.png", softGlow()]);
-    textures.push(["Textures/Things/Building/Lumenlisk/Cocoon.png", cocoon()]);
+    textures.push([`Textures/UI/Commands/Lumenlisk_Disorientation_${SUFFIX}.png`, disorientationIcon()]);
+    textures.push([`Textures/UI/Commands/Lumenlisk_VitalityLight_${SUFFIX}.png`, vitalityIcon()]);
+    textures.push([`Textures/UI/Commands/Lumenlisk_FormCocoon_${SUFFIX}.png`, formCocoonIcon()]);
+    textures.push([`Textures/Things/Fleck/Lumenlisk_PulseRing_${SUFFIX}.png`, pulseRing()]);
+    textures.push([`Textures/Things/Fleck/Lumenlisk_SoftGlow_${SUFFIX}.png`, softGlow()]);
+    textures.push([`Textures/Things/Building/Lumenlisk/Lumenlisk_Cocoon_${SUFFIX}.png`, cocoon()]);
 
     return textures;
 }

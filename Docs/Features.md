@@ -38,11 +38,12 @@ flowchart LR
 
 Все Harmony-патчи лежат в сборке мода; применяет их один статический конструктор —
 `System/Lumenlisk_HarmonyInit`. Класс мода `LumenliskMod` — окно настроек (`System/LumenliskSettings`:
-доля люменлисков среди диких животных); `System/LumenliskStartup` — статический конструктор, который
-пересчитывает вес зверя в биомах под эту настройку (`System/WildSpawnShare`).
+доля люменлисков среди диких животных и режим бегства); `System/LumenliskStartup` — статический конструктор, который
+пересчитывает вес зверя в биомах под эту настройку (`System/WildSpawnShare`). Компонент карты
+`System/LumenliskWildlifeTracker` повторяет пересчёт для новой карты и раз в игровой час.
 Один XML-патч — `Patches/Lumenlisk_Patches.xml`: добавляет стату `MeleeHitChance` поле
 `postProcessStatFactors`, чтобы множители хедиффов умножали готовый шанс попадания в ближнем бою.
-Остальные точки входа — компоненты и гизмо режима бога.
+Остальные точки входа — компоненты, узел дерева мыслей (экономный режим бегства) и гизмо режима бога.
 
 ```mermaid
 flowchart LR
@@ -77,7 +78,11 @@ flowchart LR
     DEV -.-> PG
     DEFOF -.-> COMP
     STARTUP -.->|"WildSpawnShare.ApplyAll"| COMP
-    DEV -.->|"ShiftHatchTick · Hatch · Cast · замеры"| COMP
+    TRACKER["System/LumenliskWildlifeTracker<br/>MapComponent: веса для карты — при создании и раз в час"]:::entry
+    THINK["Defs/Lumenlisk_ThinkTree.xml<br/>ThinkTreeDef Lumenlisk_FleeLargePawns<br/>insertTag Animal_PreMain"]:::entry
+
+    TRACKER -.->|"WildSpawnShare.Apply"| COMP
+    THINK -.->|"thinkRoot: JobGiver_FleeLargePawns"| COMP
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
@@ -86,8 +91,8 @@ flowchart LR
 ## Зверь: автоматика и урон
 
 `Race/CompLumenlisk` — компонент на `ThingDef Lumenlisk` и `Lumenlisk_Domestic`. Тик ведёт
-две проверки раз в 250 тиков и бегство — каждые 30 тиков; урон обрабатывается отдельно, в момент
-ранения; кокон приручённому зверю приказывает игрок через гизмо.
+две проверки раз в 250 тиков и бегство — каждые 30 тиков в режиме по умолчанию; урон обрабатывается
+отдельно, в момент ранения; кокон приручённому зверю приказывает игрок через гизмо.
 
 ```mermaid
 flowchart LR
@@ -95,16 +100,20 @@ flowchart LR
         T["CompTick<br/>только бодрый, живой, не лежачий, без психоза"]
         D["PostPostApplyDamage"]
         G["CompGetGizmosExtra<br/>гизмо «Свернуться в кокон» — зверь фракции игрока,<br/>в режиме бога любой и всегда доступное"]
-        FLEE["TryFlee<br/>раз в 30 тиков: угроза в радиусе 14 — бросить работу"]
+        FLEE["TryFlee<br/>режим по умолчанию, раз в 30 тиков: угроза в радиусе 14 — бросить работу"]
         MEM["lastAttacker · lastAttackerTick<br/>память 600 тиков"]
         TREAT["TreatsAsEnemy(thing)<br/>кто враг дикой особи"]
+        DECIDE["DecideAboutCocoon<br/>willFormCocoon · nextCocoonDecisionTick"]
         COCOON["FormCocoon<br/>клетка — ближайшая свободная в радиусе 4"]
     end
+    SET["System/LumenliskSettings<br/>fleeCheckEveryHalfSecond"]:::entry
 
     T -->|"навык «Дезориентация» выучен,<br/>враг в радиусе 10"| CAST["Ability.QueueCastingJob(зверь)"]:::ability
-    T -->|"дикий, взрослый, сытость выше 60 %, шанс 30 % один раз,<br/>MTB 15000"| COCOON
+    T -->|"дикий и взрослый: раз в игровые сутки решение с шансом 3 %"| DECIDE
+    DECIDE -->|"готов: сытость выше 60 %, свободная клетка,<br/>MTB 15000"| COCOON
     G -->|"взрослый, сытость выше 60 %, рядом есть свободная клетка<br/>→ подтверждение игрока"| COCOON
     FLEE -->|"FleeUtility.FleeJob(зверь, угроза, 24), бегом,<br/>JobCondition.InterruptForced"| FLEEJOB["JobDriver_Flee"]:::vanilla
+    SET -.->|"включено — проверка тиком"| FLEE
     D -->|"урон больше 0 и зверь выжил"| CAST
     D -->|"запоминает Instigator"| MEM
     MEM --> TREAT
@@ -131,7 +140,7 @@ flowchart LR
     K["PawnKindDef Lumenlisk · Lumenlisk_Domestic<br/>abilities: Disorientation · VitalityLight"]
     TR["TrainableDef ×2 — особая дрессировка<br/>CompProperties_AbilityRequiresTrainable<br/>гизмо только после обучения"]
     AB["Ability"]:::vanilla
-    AL["Abilities/Ability_Lumenlisk : Ability<br/>в режиме бога: сброс кулдауна и применение — по кнопке на способность"]
+    AL["Abilities/Ability_Lumenlisk : Ability<br/>в режиме бога: сброс кулдауна — по кнопке на каждую способность"]
     V["Verb_CastAbility<br/>nonInterruptingSelfCast"]:::vanilla
     E["Abilities/CompAbilityEffect_Pulse<br/>Apply · HediffFor(pawn)"]:::ability
     H["HediffDef<br/>Lumenlisk_Disoriented · Lumenlisk_Illuminated · Lumenlisk_Vitality"]:::ability
@@ -177,7 +186,7 @@ flowchart LR
 flowchart LR
     B["Cocoon/Building_LumenliskCocoon<br/>hatchTick · HatchTick · TicksLeft<br/>hatchlingKind · parentTraits<br/>Progress · DrawAt (4 ступени роста)"]
     TRK["Cocoon/LumenliskCocoonTracker<br/>MapComponent: письмо-отсчёт по ближайшему кокону<br/>сроки оповещённых коконов"]
-    LTR["Cocoon/LumenliskCocoonLetter : LetterWithTimeout<br/>срок в подписи дописывает игра"]:::entry
+    LTR["Cocoon/LumenliskCocoonLetter : LetterWithTimeout<br/>срок в подписи дописывает игра; сама не открывается"]:::entry
     LS["LetterStack<br/>ReceiveLetter · RemoveLetter"]:::vanilla
     HAT["Hatch"]
     SP["PawnUtility.TrySpawnHatchedOrBornPawn"]:::vanilla
@@ -186,7 +195,7 @@ flowchart LR
     FX["LumenliskEffects<br/>CocoonHatched · CocoonDestroyed"]
     KEYS["Translations/LumenliskKeys"]
     FILTH["Filth_LumenliskFluid"]
-    DEV["Dev/LumenliskDevTools<br/>−1 день · −6 часов · +1 день · вылупление сейчас<br/>все коконы · glow here"]:::entry
+    DEV["Dev/LumenliskDevTools<br/>−1 день · −6 часов · +1 день · вылупление сейчас"]:::entry
 
     B -->|"Tick: TicksGame не меньше hatchTick (180 000)"| HAT
     TRK -->|"раз в 250 тиков: осталось не больше 6 часов"| B
@@ -235,23 +244,31 @@ flowchart LR
 
 ## Бегство
 
-Проверка идёт тиком компонента зверя: зверь сам оглядывается на угрозы и бросает любую работу.
-Дерева мыслей у мода нет — дерево опрашивается только когда кончается текущая работа.
+Два режима, одна проверка угроз (`CompLumenlisk.FindThreat`). По умолчанию зверь сам оглядывается
+тиком компонента и бросает любую работу. В экономном режиме (настройка мода) проверка тиком
+отключена, и угрозу замечает узел дерева мыслей — когда зверь выбирает следующую работу.
 
 ```mermaid
 flowchart LR
-    JG["Race/CompLumenlisk.TryFlee · FindThreat<br/>раз в 30 тиков"]:::entry
-    JOBS["Pawn_JobsTracker.StartJob"]:::vanilla
-    F["FindThreat<br/>BodySize не меньше 1 или хищник, способный охотиться на зверя<br/>радиус 14, прямая видимость"]
+    SET["System/LumenliskSettings<br/>fleeCheckEveryHalfSecond"]:::entry
+    JG["Race/CompLumenlisk.TryFlee<br/>режим по умолчанию, раз в 30 тиков"]
+    TREE["Race/JobGiver_FleeLargePawns : ThinkNode_JobGiver<br/>экономный режим — из ThinkTreeDef Lumenlisk_FleeLargePawns"]:::entry
+    F["CompLumenlisk.FindThreat<br/>BodySize не меньше 1 или хищник, способный охотиться на зверя<br/>радиус 14, прямая видимость"]
     FU["FleeUtility.FleeJob(зверь, угроза, 24)"]:::vanilla
+    JOBS["Pawn_JobsTracker.StartJob"]:::vanilla
     HED["Hediff Lumenlisk_Hatchling<br/>детёныш не боится колонистов"]:::ability
 
-    JG -->|"CompLumenlisk.IsLumenlisk — оба вида;<br/>бодрый, не в строю, не за хозяином, не в психозе, без приказа игрока"| F
+    SET -.->|"включено"| JG
+    SET -.->|"выключено"| TREE
+    JG --> F
+    TREE -->|"CompLumenlisk.IsLumenlisk — оба вида;<br/>бодрый, не в строю, не за хозяином"| F
     F -->|"есть угроза"| FU
-    FU -->|"locomotionUrgency Sprint"| JOBS
+    FU -->|"обычная работа"| JOBS
+    FU -->|"от TryFlee: locomotionUrgency Sprint, JobCondition.InterruptForced"| JOBS
     HED -.-> F
 
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
+    classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef ability fill:#e8f0fe,stroke:#4285f4,color:#174ea6;
 ```
 
@@ -259,8 +276,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    SYS["System/<br/>LumenliskMod · LumenliskSettings · LumenliskStartup · WildSpawnShare<br/>Lumenlisk_DefOf · Lumenlisk_HarmonyInit<br/>AnimalTraitsCompat"]:::entry
-    RACE["Race/<br/>CompLumenlisk · CompGlower_Moving<br/>CompProperties_*"]
+    SYS["System/<br/>LumenliskMod · LumenliskSettings · LumenliskStartup · LumenliskWildlifeTracker · WildSpawnShare<br/>Lumenlisk_DefOf · Lumenlisk_HarmonyInit<br/>AnimalTraitsCompat"]:::entry
+    RACE["Race/<br/>CompLumenlisk · CompGlower_Moving<br/>JobGiver_FleeLargePawns<br/>CompProperties_*"]
     ABIL["Abilities/<br/>Ability_Lumenlisk · CompAbilityEffect_Pulse<br/>HediffComp_VitalityAura · Patch_ShotReport<br/>LumenliskBuffPart"]
     COC["Cocoon/<br/>Building_LumenliskCocoon · LumenliskCocoonTracker<br/>LumenliskCocoonLetter"]
     LEA["Leather/<br/>Patch_LeatherGlower"]
@@ -272,6 +289,7 @@ flowchart LR
     SYS -->|"PatchAll"| LEA
     SYS -->|"PatchAll"| DEV
     SYS -.->|"веса вида в биомах под настройку"| RACE
+    SYS -.->|"fleeCheckEveryHalfSecond: какой режим бегства действует"| RACE
     RACE -->|"каст Lumenlisk_Disorientation"| ABIL
     RACE -.->|"CompGlower_Moving следит за хедиффом<br/>Lumenlisk_VitalityGlow из Lumenlisk_Abilities.xml"| ABIL
     ABIL -->|"Pulse спрашивает CompLumenlisk.TreatsAsEnemy"| RACE
@@ -281,12 +299,11 @@ flowchart LR
     RACE -->|"CastPulse"| FX
     ABIL -->|"CastPulse"| FX
     COC -->|"CocoonHatched · CocoonDestroyed"| FX
-    ABIL -.->|"Cast без дрессировки (режим бога)"| DEV
     DEV -.->|"гизмо режима бога: FormCocoon"| RACE
     DEV -.->|"ShiftHatchTick · Hatch"| COC
     RACE -->|"CocoonFormed · CommandFormCocoon"| KEYS
     COC -->|"CocoonHatchesIn · CocoonLetter* · CocoonHatched · CocoonDestroyed"| KEYS
-    SYS -->|"SettingsSpawnChance · SettingsSpawnChanceDesc"| KEYS
+    SYS -->|"SettingsSpawnChance* · SettingsFlee*"| KEYS
     RACE & ABIL & COC & LEA & FX -.->|"имена дефов"| SYS
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;

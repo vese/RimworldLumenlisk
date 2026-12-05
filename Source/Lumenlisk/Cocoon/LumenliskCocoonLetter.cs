@@ -22,6 +22,10 @@ public class LumenliskCocoonLetter : LetterWithTimeout
         CameraJumper.TryJumpAndSelect(lookTargets.PrimaryTarget);
     }
 
+    // Письмо с таймаутом игра сама открывает в последний тик перед истечением — то есть камера сама
+    // прыгала бы к кокону в момент вылупления. Отсчёт — уведомление, а не новость: открывается только кликом.
+    public override bool ShouldAutomaticallyOpenLetter => false;
+
     protected override string GetMouseoverText()
     {
         return text;
