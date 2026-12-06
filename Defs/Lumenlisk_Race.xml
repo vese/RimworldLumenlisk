@@ -5,7 +5,7 @@
        проверки «это люменлиск» — CompLumenlisk.IsLumenlisk. -->
   <ThingDef Name="BaseLumenlisk" ParentName="AnimalThingBase" Abstract="True">
     <label>lumenlisk</label>
-    <description>A small, eyeless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
+    <description>A small lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
     <statBases>
       <MoveSpeed>5.2</MoveSpeed>
       <MarketValue>700</MarketValue>
@@ -149,7 +149,7 @@
   <ThingDef ParentName="BaseLumenlisk">
     <defName>Lumenlisk</defName>
     <label>lumenlisk</label>
-    <description>A small, eyeless lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only on rare days does a wild lumenlisk decide to seal itself into a cocoon.</description>
+    <description>A small lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only on rare days does a wild lumenlisk decide to seal itself into a cocoon.</description>
     <statBases>
       <Wildness>0.8</Wildness>
     </statBases>
@@ -175,7 +175,7 @@
   <ThingDef ParentName="BaseLumenlisk">
     <defName>Lumenlisk_Domestic</defName>
     <label>domestic lumenlisk</label>
-    <description>A small, eyeless lizard bred from the cocoons of tame lumenlisks: pale teal scales with bright glowing veins and a calm temperament. Domestic lumenlisks do not live in the wild and are easy to tame.</description>
+    <description>A small lizard bred from the cocoons of tame lumenlisks: pale teal scales with bright glowing veins and a calm temperament. Domestic lumenlisks do not live in the wild and are easy to tame.</description>
     <statBases>
       <Wildness>0.05</Wildness>
     </statBases>

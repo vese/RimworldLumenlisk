@@ -26,10 +26,10 @@ flowchart LR
     MOD["Lumenlisk.dll<br/>Source/Lumenlisk<br/>раса и автоматика · способности · кокон · свет · бегство"]
     HARM["Harmony<br/>мод brrainz.harmony"]
     ATS["Animal Traits System<br/>мод luved.animaltraits (необязателен)"]
-    RW["RimWorld 1.6 и 1.7<br/>животные · способности · сетка света · ShotReport · чтение хедиффов"]:::vanilla
+    RW["RimWorld 1.6 и 1.7<br/>животные · способности · сетка света · ShotReport"]:::vanilla
 
     MOD -->|"только на компиляции:<br/>атрибуты патчей"| HARM
-    MOD -.->|"четыре Harmony-постфикса и один XML-патч"| RW
+    MOD -.->|"три Harmony-постфикса и один XML-патч"| RW
     MOD -.->|"назначение черт детёнышам из кокона"| ATS
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
@@ -44,8 +44,6 @@ flowchart LR
 Один XML-патч — `Patches/Lumenlisk_Patches.xml`: добавляет стату `MeleeHitChance` поле
 `postProcessStatFactors`, чтобы множители хедиффов умножали готовый шанс попадания в ближнем бою.
 Остальные точки входа — компоненты, узел дерева мыслей (экономный режим бегства) и гизмо режима бога.
-Патч `Race/Patch_OldBodyWounds` отвечает за совместимость сейвов: раны из сборки с прежним телом зверя
-(тело змеи) при загрузке перевешиваются на одноимённые части нынешнего тела (`Race/LumenliskBodyWounds`).
 
 ```mermaid
 flowchart LR
@@ -61,8 +59,6 @@ flowchart LR
         PL["Leather/Patch_LeatherGlower<br/>постфикс ThingWithComps.InitializeComps"]
         PS["Abilities/Patch_ShotReport<br/>постфикс ShotReport.HitReportFor"]
         PG["Dev/Patch_ThingGizmos<br/>проходной постфикс Thing.GetGizmos"]
-        PW["Race/Patch_OldBodyWounds<br/>постфикс HediffSet.ExposeData"]
-        BW["Race/LumenliskBodyWounds<br/>раны с частей прежнего тела — на одноимённые части нынешнего"]
     end
 
     subgraph RW["RimWorld"]
@@ -70,7 +66,6 @@ flowchart LR
         SR["ShotReport.HitReportFor"]:::vanilla
         MHC["StatDef MeleeHitChance"]:::vanilla
         TG["Thing.GetGizmos"]:::vanilla
-        HS["HediffSet.ExposeData"]:::vanilla
     end
 
     PX["Patches/Lumenlisk_Patches.xml<br/>PatchOperationConditional"]:::entry
@@ -80,9 +75,6 @@ flowchart LR
     DEFOF -.->|"Lumenlisk_Leather · Lumenlisk_Illuminated"| P
     PX -.->|"postProcessStatFactors:<br/>Lumenlisk_MeleeHitChanceFactor"| MHC
     PG -->|"добавляет гизмо мода к гизмо игры"| TG
-    PW -->|"патчит: перенос после второго прохода чтения (ResolvingCrossRefs)"| HS
-    PW -->|"вызывает Adopt — только при загрузке и только у люменлисков"| BW
-    BW -.->|"CompLumenlisk.IsLumenlisk"| COMP
     DEV -.-> PG
     DEFOF -.-> COMP
     STARTUP -.->|"WildSpawnShare.ApplyAll"| COMP
@@ -285,7 +277,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     SYS["System/<br/>LumenliskMod · LumenliskSettings · LumenliskStartup · LumenliskWildlifeTracker · WildSpawnShare<br/>Lumenlisk_DefOf · Lumenlisk_HarmonyInit<br/>AnimalTraitsCompat"]:::entry
-    RACE["Race/<br/>CompLumenlisk · CompGlower_Moving<br/>JobGiver_FleeLargePawns<br/>LumenliskBodyWounds · Patch_OldBodyWounds<br/>CompProperties_*"]
+    RACE["Race/<br/>CompLumenlisk · CompGlower_Moving<br/>JobGiver_FleeLargePawns<br/>CompProperties_*"]
     ABIL["Abilities/<br/>Ability_Lumenlisk · CompAbilityEffect_Pulse<br/>HediffComp_VitalityAura · Patch_ShotReport<br/>LumenliskBuffPart"]
     COC["Cocoon/<br/>Building_LumenliskCocoon · LumenliskCocoonTracker<br/>LumenliskCocoonLetter"]
     LEA["Leather/<br/>Patch_LeatherGlower"]
@@ -296,7 +288,6 @@ flowchart LR
     SYS -->|"PatchAll"| ABIL
     SYS -->|"PatchAll"| LEA
     SYS -->|"PatchAll"| DEV
-    SYS -->|"PatchAll"| RACE
     SYS -.->|"веса вида в биомах под настройку"| RACE
     SYS -.->|"fleeCheckEveryHalfSecond: какой режим бегства действует"| RACE
     RACE -->|"каст Lumenlisk_Disorientation"| ABIL

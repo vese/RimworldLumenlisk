@@ -18,8 +18,7 @@ Source/Lumenlisk/              — проект net472
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
                   бегство — TryFlee в режиме по умолчанию); JobGiver_FleeLargePawns (бегство в экономном
-                  режиме — узел дерева мыслей); CompProperties_MovingGlower + CompGlower_Moving (свет зверя);
-                  LumenliskBodyWounds + Patch_OldBodyWounds (раны из сейвов прежнего тела — на части нынешнего)
+                  режиме — узел дерева мыслей); CompProperties_MovingGlower + CompGlower_Moving (свет зверя)
   Abilities/      Ability_Lumenlisk (класс способностей: сброс кулдауна в режиме бога);
                   CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса, свет на кастере);
                   HediffComp_VitalityAura (аура света); Patch_ShotReport; LumenliskBuffPart (часть тела для бафов)
@@ -104,11 +103,10 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 
 ## Устройство мода
 
-- **Расшивка по дефам, не по патчам.** Четыре Harmony-патча, все постфиксы: `ThingWithComps.InitializeComps`
+- **Расшивка по дефам, не по патчам.** Три Harmony-патча, все постфиксы: `ThingWithComps.InitializeComps`
   (комп света вещам из люмчешуи), `ShotReport.HitReportFor` («озарение» снимает со стрелка штрафы погоды и слепящего
-  дыма), `Thing.GetGizmos` («проходной» постфикс итератора — гизмо режима бога у любой вещи) и `HediffSet.ExposeData`
-  (раны из сейвов сборки с телом змеи перевешиваются на части нынешнего тела — только у люменлисков и только
-  при загрузке); плюс один XML-патч `Patches/Lumenlisk_Patches.xml` — стат `Lumenlisk_MeleeHitChanceFactor` в
+  дыма) и `Thing.GetGizmos` («проходной» постфикс итератора — гизмо режима бога у любой вещи);
+  плюс один XML-патч `Patches/Lumenlisk_Patches.xml` — стат `Lumenlisk_MeleeHitChanceFactor` в
   `postProcessStatFactors` стата `MeleeHitChance`, чтобы множители хедиффов умножали готовый шанс в ближнем бою.
 - **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). В режиме по умолчанию каждые
   `fleeCheckIntervalTicks` (30) — бегство `TryFlee` (см. ниже); раз в `checkIntervalTicks` — авто-импульс «Дезориентации»,
@@ -255,8 +253,9 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   восстанавливается из сохранённого `BodyDef`, а не из тела пешки — после смены тела расы старые раны остаются
   на частях прежнего тела. Вне тела рана не снижает прочность нынешних частей, а `HediffSet.AddDirect` пишет
   ошибку «Tried to add health diff to missing part» на любой новый хедифф такой части (например, инфекцию).
-  Перенос ран — `Patch_OldBodyWounds`. `HediffSet.ExposeData` при загрузке зовётся дважды: в `LoadingVars`
-  хедиффы прочитаны, но `hediff.pawn` ещё не присвоен (сеттер `Hediff.Part` требует пешку), а в
+  Сейвы сборки с телом змеи не поддерживаются — мод не опубликован; перенос ран был сделан (постфикс
+  `HediffSet.ExposeData`), проверен и убран за ненадобностью. `HediffSet.ExposeData` при загрузке зовётся дважды:
+  в `LoadingVars` хедиффы прочитаны, но `hediff.pawn` ещё не присвоен (сеттер `Hediff.Part` требует пешку), а в
   `ResolvingCrossRefs` ванильный код сам привязывает хедиффы к пешке, убирает хедиффы без дефа и зовёт
   `DirtyCache()` — постфикс ставится после этого прохода. В постфиксе на `Pawn_HealthTracker.ExposeData`
   поле `pawn.health` ещё пустое: его игра присваивает после чтения трекера. Закрытое поле патчуемого класса
@@ -404,9 +403,10 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **Смена тела расы** (`race/body`): атаки заданы в `tools` дефа вида и связаны с телом только группой частей —
   сверить `linkedBodyPartsGroup` каждого инструмента с `groups` частей нового тела (у змеи нет `Teeth`, у
   четвероногих нет `Mouth`; несуществующая группа молча лишает зверя атаки). Раны в старых сейвах хранят части
-  прежнего тела — при смене тела обновить таблицу соответствия в `LumenliskBodyWounds` и прогнать старый сейв в
-  игре. Живучесть мерить отладочным действием «Show more actions → T: 10 damage until dead» (число попаданий — в
-  логе): расчёт по одной карте покрытия расходится с игрой, потому что удары приходят и по внутренним органам.
+  прежнего тела, поэтому после смены тела такие сейвы несовместимы (см. «Проверенный API»); поддержка старых
+  сейвов пока не нужна — мод не опубликован. Живучесть мерить отладочным действием «Show more actions → T: 10 damage
+  until dead» (число попаданий — в логе): расчёт по одной карте покрытия расходится с игрой, потому что удары
+  приходят и по внутренним органам.
 - **Имена текстур** — `Lumenlisk_<имя>_3b7817`, суффикс один на мод (константа `SUFFIX` в `Tools/generate_textures.mjs`).
   Игра ищет текстуру по пути во всех загруженных модах, с конца списка к началу, и берёт первую найденную: путь,
   совпавший с чужим модом, отдаст обоим одну картинку — так подменялась иконка мода (`UI/Icons/ModIcon` был и у
