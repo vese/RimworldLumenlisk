@@ -7,7 +7,7 @@
     <description>A pale, leathery cocoon spun from a lumenlisk's own hide. The beast inside dissolves; after three days the cocoon splits and two hatchlings crawl out.</description>
     <thingClass>Lumenlisk.Building_LumenliskCocoon</thingClass>
     <graphicData>
-      <texPath>Things/Building/Lumenlisk/Cocoon</texPath>
+      <texPath>Things/Building/Lumenlisk/Lumenlisk_Cocoon_3b7817</texPath>
       <graphicClass>Graphic_Single</graphicClass>
       <shaderType>Cutout</shaderType>
       <drawSize>(1,1)</drawSize>
