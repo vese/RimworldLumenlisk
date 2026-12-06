@@ -19,7 +19,8 @@ Source/Lumenlisk/              — проект мода (в этой ветке
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
                   бегство — TryFlee в режиме по умолчанию); JobGiver_FleeLargePawns (бегство в экономном
-                  режиме — узел дерева мыслей); CompProperties_MovingGlower + CompGlower_Moving (свет зверя)
+                  режиме — узел дерева мыслей); CompProperties_MovingGlower + CompGlower_Moving (свет зверя);
+                  LumenliskBodyWounds + Patch_OldBodyWounds (раны из сейвов прежнего тела — на части нынешнего)
   Abilities/      Ability_Lumenlisk (класс способностей: сброс кулдауна в режиме бога);
                   CompProperties_AbilityPulse + CompAbilityEffect_Pulse (эффект импульса, свет на кастере);
                   HediffComp_VitalityAura (аура света); Patch_ShotReport; LumenliskBuffPart (часть тела для бафов)
@@ -160,7 +161,12 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    для этих замеров: `Actions\Equip primary (selected)...\Gun_BoltActionRifle` (оружие выбранной пешке),
    `Actions\Add gas...\Blind smoke` (5 единиц в клетку), `Actions\Clear All Gas`, `Actions\Change weather...\Fog`
    (множитель точности 0,5; переход занимает пару секунд игры), `Actions\Save Translation Report` (только в главном
-   меню; пишет `TranslationReport.txt` на рабочий стол — удалить после проверки).
+   меню; пишет `TranslationReport.txt` на рабочий стол — удалить после проверки). Замер живучести —
+   `Actions\Show more actions\T: 10 damage until dead`: бьёт цель ударами по 10 до гибели и пишет в лог
+   «Took N hits (причина)» — по одной пешке на вызов, среднее считать по десятку пешек. Инструмент с выбором цели кликом
+   («T: Melee Attack Target»: сначала пешка, затем клетка) без кадров непригоден — открытый инструмент закрывает
+   `press_cancel`. Сейв прежней сборки (тело змеи) для проверки переноса ран на этой машине — `_scratch/lum_oldbody.rws`
+   (вне репозитория: 14 раненых, 40 трупов).
 7. Время: `play_for {"durationMs":…, "speed":"Ultrafast", "forceRequestedSpeed":true}` — от 4 000 тиков/с с Animal
    Traits System до 16 000 без него, скорость скачет: когда важен точный тик, идти короткими шагами и смотреть `endTick`.
    Без `forceRequestedSpeed` ванильные `TimeSlower.SignalForceNormalSpeed` (бой, каст со `CausesTimeSlowdown`, жар)
@@ -186,15 +192,18 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    (`write:false` — ничего не пишется в `Config`; без него пишется `Mod_Lumenlisk_LumenliskMod.xml` — удалить после
    прогона). Режим бегства `{"fleeCheckEveryHalfSecond":false}` действует сразу, доля — часовой проверкой карты
    в течение 2500 тиков хода игры.
-9. Ограничения и приёмы `run_lua` (подмножество v1): параметр исходника — `luaSource`; определений функций нет,
-   циклы — только `for … in ipairs(…)`, `local x = rb.call(…)` не принимается — вызовы отдельными операторами,
-   а результат читать прямым вызовом инструмента. Состояние дефов без кадров читается отладочными таблицами:
+9. Ограничения и приёмы `run_lua` (подмножество v1): параметр исходника — `luaSource`; определений функций нет.
+   Вызов отдельным оператором читается в переменную: `local x = rb.call("rimworld/<инструмент>", {…})`, ответ —
+   `x.success`, `x.message`, данные — `x.result.<поле>` (полей `x.effects` и `x.state` нет; логи отладочного действия —
+   `x.result.effects.logs`). Работают `for i, v in ipairs(…)`, numeric `for`, `while`, `if/elseif/else`, конкатенация
+   чисел через `..`, литералы таблиц (`{ {x=150,z=143}, … }`) и поля в аргументах (`c.x`). Не работают `tostring` и
+   динамическая индексация `arr[i]`. Состояние дефов без кадров читается отладочными таблицами:
    `execute_debug_action {"path":"Outputs\Animal Special Trainables"}` печатает таблицу в лог — текст приходит
    в `effects.logs` ответа. Состояние обучения пешки мост не отдаёт: `save_game`, затем читать `.rws` — это обычный
    XML в UTF-8 с BOM; id пешки в сейве без `Thing_` (`Lumenlisk44118`), обучение — `DefMap` списками `<vals>`
    в порядке `DefDatabase<TrainableDef>` (с Odyssey: 5 навылов Core, 9 Odyssey, дальше моды). «T: Train Animal»
    завершает только уже заказанные навыки — доступность навыка так не проверить.
-   До CLR из `run_lua` не достать: `Type.Member`, индексация и `local x = rb.call(…)` в выражении отклоняются
+   До CLR из `run_lua` не достать: `Type.Member` и индексация (`arr[i]`) отклоняются
    компилятором подмножества — только свои переменные и поля ответов (`snap.result.pawns`, `p.kindDef`); работают
    `while` с условием, `numeric for`, `for … in ipairs`, `if` и `rb.call` внутри цикла — так гоняется
    «закрыть окно → играть → проверить письмо». Справка по подмножеству — `get_lua_reference`. Поля мода в сейве 1.7:
@@ -243,10 +252,11 @@ language Russian has N errors` — 9, все в самом переводе по
 
 ## Устройство мода
 
-- **Расшивка по дефам, не по патчам.** Три Harmony-патча, все постфиксы: `ThingWithComps.InitializeComps`
+- **Расшивка по дефам, не по патчам.** Четыре Harmony-патча, все постфиксы: `ThingWithComps.InitializeComps`
   (комп света вещам из люмчешуи), `ShotReport.HitReportFor` («озарение» снимает со стрелка штрафы погоды и слепящего
-  дыма) и `Thing.GetGizmos` («проходной» постфикс итератора — гизмо режима бога у любой вещи);
-  плюс один XML-патч `Patches/Lumenlisk_Patches.xml` — стат `Lumenlisk_MeleeHitChanceFactor` в
+  дыма), `Thing.GetGizmos` («проходной» постфикс итератора — гизмо режима бога у любой вещи) и `HediffSet.ExposeData`
+  (раны из сейвов сборки с телом змеи перевешиваются на части нынешнего тела — только у люменлисков и только
+  при загрузке); плюс один XML-патч `Patches/Lumenlisk_Patches.xml` — стат `Lumenlisk_MeleeHitChanceFactor` в
   `postProcessStatFactors` стата `MeleeHitChance`, чтобы множители хедиффов умножали готовый шанс в ближнем бою.
 - **`CompLumenlisk`** (на ThingDef обоих видов; список видов — `IsLumenlisk`). В режиме по умолчанию каждые
   `fleeCheckIntervalTicks` (30) — бегство `TryFlee` (см. ниже); раз в `checkIntervalTicks` — авто-импульс «Дезориентации»,
@@ -372,9 +382,33 @@ language Russian has N errors` — 9, все в самом переводе по
   «Взрослый зверь» — `CurLifeStageIndex >= MaxRaceLifeStageIndex`. Флаг Adult у стадии не годится: у ванильных
   `AnimalJuvenile` и `AnimalBaby` он стоит по умолчанию. У `LifeStageDef` нет полей `def` и `adult`.
 - **Атака без частей тела**: `Pawn_MeleeVerbs.ChooseMeleeVerb` пишет ошибку «has no available melee attack», когда
-  ни один глагол не проходит `IsStillUsableBy` — например, единственная группа частей (`Mouth` у тела `Snake`)
-  разрушена и `GetDamageFactorFor` равен 0. Лечится вторым инструментом с
+  ни один глагол не проходит `IsStillUsableBy` — например, единственная группа частей (пасть — `Teeth` у тела
+  игуаны; раньше `Mouth` у тела змеи) разрушена и `GetDamageFactorFor` равен 0. Лечится вторым инструментом с
   `ensureLinkedBodyPartsGroupAlwaysUsable` (как у кобры — удар головой).
+- **Тело и атаки расы**: атаки задаёт `tools` дефа вида, тело — только перечень частей и их `coverage`; связь
+  между ними — `linkedBodyPartsGroup` инструмента и `groups` части в теле. Группы у тел разные: у змеи нет `Teeth`,
+  у четвероногих нет `Mouth`. `Verb.IsStillUsableBy` — это `GetDamageFactorFor != 0`: средняя эффективность
+  непотерянных частей группы (у инструмента с `ensureLinkedBodyPartsGroupAlwaysUsable` — минимум 0,4). Из
+  доступных глаголов игра выбирает по весу `DPS × chanceFactor`, делит их на категории относительно лучшего
+  (Best — от 0,95 лучшего, Mid — от 0,25, Worst — ниже 0,25 не выбирается никогда) и раздаёт 75 % лучшим и 25 %
+  средним: укус (вес 3) и удар головой с `chanceFactor` 0,2 (вес 0,4) — удар головой не выбирается, пока доступен
+  укус, и служит только запасной атакой. Урон инструмента — `power × эффективность группы частей ×
+  meleeDamageFactor стадии` (1.6 и 1.7).
+- **Прочность частей**: `BodyPartDef.GetMaxHealth` = `ceil(hitPoints × HealthScale)`, `HealthScale` =
+  `healthScaleFactor стадии × baseHealthScale` (у молодых животных 0,6, у детёнышей 0,25). Часть под попадание
+  выбирается по `coverageAbs` среди непотерянных частей (`HediffSet.GetRandomNotMissingPart`, фильтры высоты и
+  глубины), порог смертельных травм — `150 × HealthScale`. Встроенный замер живучести — отладочное действие
+  «T: 10 damage until dead»: пишет в лог «Took N hits (причина)», попадания идут и по внутренним органам.
+- **Ссылка на часть в сейве** — `Scribe_BodyParts`: `<part body="ИмяBodyDef" index="N" />`; при загрузке
+  восстанавливается из сохранённого `BodyDef`, а не из тела пешки — после смены тела расы старые раны остаются
+  на частях прежнего тела. Вне тела рана не снижает прочность нынешних частей, а `HediffSet.AddDirect` пишет
+  ошибку «Tried to add health diff to missing part» на любой новый хедифф такой части (например, инфекцию).
+  Перенос ран — `Patch_OldBodyWounds`. `HediffSet.ExposeData` при загрузке зовётся дважды: в `LoadingVars`
+  хедиффы прочитаны, но `hediff.pawn` ещё не присвоен (сеттер `Hediff.Part` требует пешку), а в
+  `ResolvingCrossRefs` ванильный код сам привязывает хедиффы к пешке, убирает хедиффы без дефа и зовёт
+  `DirtyCache()` — постфикс ставится после этого прохода. В постфиксе на `Pawn_HealthTracker.ExposeData`
+  поле `pawn.health` ещё пустое: его игра присваивает после чтения трекера. Закрытое поле патчуемого класса
+  подставляется аргументом `___имяПоля` (`Pawn ___pawn`).
 - **Гизмо у животного**: `ThingComp.CompGetGizmosExtra` + `Command_Action` с `Disabled` и `disabledReason`
   из `AcceptanceReport`; подтверждение — `Dialog_MessageBox.CreateConfirmation(text, action, destructive: true)`.
 - **Сохранение дефов**: `Scribe_Defs.Look(ref PawnKindDef?, "…")`, `Scribe_Collections.Look(ref List<HediffDef>, "…",
@@ -515,6 +549,12 @@ language Russian has N errors` — 9, все в самом переводе по
   report» (отдельный замер статов убран — те же множители видно в отчёте по стрельбе).
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
+- **Смена тела расы** (`race/body`): атаки заданы в `tools` дефа вида и связаны с телом только группой частей —
+  сверить `linkedBodyPartsGroup` каждого инструмента с `groups` частей нового тела (у змеи нет `Teeth`, у
+  четвероногих нет `Mouth`; несуществующая группа молча лишает зверя атаки). Раны в старых сейвах хранят части
+  прежнего тела — при смене тела обновить таблицу соответствия в `LumenliskBodyWounds` и прогнать старый сейв в
+  игре. Живучесть мерить отладочным действием «Show more actions → T: 10 damage until dead» (число попаданий — в
+  логе): расчёт по одной карте покрытия расходится с игрой, потому что удары приходят и по внутренним органам.
 - **Имена текстур** — `Lumenlisk_<имя>_3b7817`, суффикс один на мод (константа `SUFFIX` в `Tools/generate_textures.mjs`).
   Игра ищет текстуру по пути во всех загруженных модах, с конца списка к началу, и берёт первую найденную: путь,
   совпавший с чужим модом, отдаст обоим одну картинку — так подменялась иконка мода (`UI/Icons/ModIcon` был и у
