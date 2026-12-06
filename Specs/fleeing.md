@@ -3,7 +3,7 @@
 Контекст: бегство — `CompLumenlisk.TryFlee` (`Source/Lumenlisk/Race/CompLumenlisk.cs`). По умолчанию
 зверь сам оглядывается на угрозы каждые `fleeCheckIntervalTicks` (30 тиков — полсекунды игры) и бросает
 любую работу. Параметры — поля `CompProperties_Lumenlisk` в `Defs/Lumenlisk_Race.xml`: `fleeThreatRadius`
-(14), `fleeDistance` (24), `fleeMinThreatBodySize` (1). Зверь безглазый и чувствует вибрации:
+(14), `fleeDistance` (24), `fleeMinThreatBodySize` (1). Зверь чувствует вибрации:
 крупное существо опасно, мелкое — нет.
 
 В настройках мода есть экономный режим: проверка тиком отключена, угрозу замечает прежний узел дерева
