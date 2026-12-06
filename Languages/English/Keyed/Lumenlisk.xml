@@ -1,16 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <Lumenlisk.CocoonFormed>A well-fed {0} has sealed itself inside a cocoon.</Lumenlisk.CocoonFormed>
+  <Lumenlisk.CocoonFormed>A {0} has sealed itself inside a cocoon.</Lumenlisk.CocoonFormed>
   <Lumenlisk.CocoonFormedTamed>{0} has curled up into a cocoon.</Lumenlisk.CocoonFormedTamed>
   <Lumenlisk.CocoonHatchesIn>Hatches in {0}.</Lumenlisk.CocoonHatchesIn>
   <Lumenlisk.CocoonHatched>The lumenlisk cocoon has split open: two hatchlings crawl out.</Lumenlisk.CocoonHatched>
   <Lumenlisk.CocoonDestroyed>The lumenlisk cocoon has been destroyed.</Lumenlisk.CocoonDestroyed>
-  <Lumenlisk.CocoonCountdown>The lumenlisk cocoon will split open in {0}.</Lumenlisk.CocoonCountdown>
-  <Lumenlisk.CocoonCountdownMany>The lumenlisk cocoons will split open in {0}.</Lumenlisk.CocoonCountdownMany>
+  <Lumenlisk.CocoonLetterLabel>Lumenlisk cocoon</Lumenlisk.CocoonLetterLabel>
+  <Lumenlisk.CocoonLetterLabelMany>Lumenlisk cocoons</Lumenlisk.CocoonLetterLabelMany>
+  <Lumenlisk.CocoonLetterText>The lumenlisk cocoon will split open soon: two hatchlings will crawl out.</Lumenlisk.CocoonLetterText>
+  <Lumenlisk.CocoonLetterTextMany>The nearest of the lumenlisk cocoons will split open soon: hatchlings will crawl out.</Lumenlisk.CocoonLetterTextMany>
   <Lumenlisk.CommandFormCocoon>Form cocoon</Lumenlisk.CommandFormCocoon>
-  <Lumenlisk.CommandFormCocoonDesc>{0} will dissolve into a cocoon and its training will be lost. In three days two domestic hatchlings will crawl out — without an owner, but easy to tame.\n\nRequires an adult animal that is more than 30% fed, with a free cell nearby.</Lumenlisk.CommandFormCocoonDesc>
+  <Lumenlisk.CommandFormCocoonDesc>{0} will dissolve into a cocoon and its training will be lost. In three days two domestic hatchlings will crawl out — without an owner, but easy to tame.\n\nRequires an adult animal that is more than 60% fed, with a free cell nearby.</Lumenlisk.CommandFormCocoonDesc>
   <Lumenlisk.CommandFormCocoonConfirm>Really let {0} dissolve into a cocoon? The animal and its training will be lost.</Lumenlisk.CommandFormCocoonConfirm>
   <Lumenlisk.CommandFormCocoonNotAdult>Only an adult lumenlisk can form a cocoon.</Lumenlisk.CommandFormCocoonNotAdult>
-  <Lumenlisk.CommandFormCocoonHungry>Too hungry: the animal needs to be more than 30% fed.</Lumenlisk.CommandFormCocoonHungry>
+  <Lumenlisk.CommandFormCocoonHungry>Too hungry: the animal needs to be more than 60% fed.</Lumenlisk.CommandFormCocoonHungry>
   <Lumenlisk.CommandFormCocoonCellBlocked>No room nearby: needs a free cell without buildings next to the animal.</Lumenlisk.CommandFormCocoonCellBlocked>
+  <Lumenlisk.SettingsSpawnChance>Share of lumenlisks among wild animals: {0} %</Lumenlisk.SettingsSpawnChance>
+  <Lumenlisk.SettingsSpawnChanceDesc>Among the wild animals that wander onto the map, this share will be lumenlisks. The default is 0.1 % — about one lumenlisk per thousand animals: the beast is rare. 0 % means none at all. The share is the same in every biome where the lumenlisk lives. The overall number of wild animals does not change. On cold maps warm-loving animals never come, so without this setting the share there is many times higher.</Lumenlisk.SettingsSpawnChanceDesc>
+  <Lumenlisk.SettingsFleeTitle>How lumenlisks notice threats:</Lumenlisk.SettingsFleeTitle>
+  <Lumenlisk.SettingsFleeConstant>Check every half second</Lumenlisk.SettingsFleeConstant>
+  <Lumenlisk.SettingsFleeConstantDesc>Every half second the animal looks around on its own and, seeing a large creature, drops whatever it is doing and runs. Slightly more work: one pass over the map's pawn list per animal per half second — imperceptible on a normal map.</Lumenlisk.SettingsFleeConstantDesc>
+  <Lumenlisk.SettingsFleeOnDecision>Only when picking a new action</Lumenlisk.SettingsFleeOnDecision>
+  <Lumenlisk.SettingsFleeOnDecisionDesc>Cheaper: the animal notices threats only when it decides what to do next. It does not drop its current action — it may come close to danger and start fleeing late.</Lumenlisk.SettingsFleeOnDecisionDesc>
 </LanguageData>

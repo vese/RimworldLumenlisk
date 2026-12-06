@@ -18,17 +18,7 @@ public class Building_LumenliskCocoon : Building
 
     private const float MinScale = 0.6f;
 
-    // Последние часы перед вылуплением отсчитываются сообщениями: 6, 5, 4 … 1.
-    private const int CountdownHours = 6;
-
-    private const int TicksPerHour = 2500;
-
-    private const int CountdownCheckIntervalTicks = 60;
-
     private int hatchTick;
-
-    // Час, о котором уже сообщено; до первого сообщения отсчёта не было.
-    private int announcedHour = CountdownHours + 1;
 
     // Кого выпустить: вид и черты родителя (для Animal Traits System). Фракции у детёнышей нет
     // никогда — их нужно приручить, а вид «одомашненный» приручается легко.
@@ -42,11 +32,15 @@ public class Building_LumenliskCocoon : Building
 
     public float Progress => hatchTick <= 0 ? 0f : Mathf.Clamp01(1f - (float)(hatchTick - Find.TickManager.TicksGame) / HatchTicks);
 
+    // Тик вылупления и сколько до него осталось — по ним работает письмо-отсчёт (LumenliskCocoonTracker).
+    public int HatchTick => hatchTick;
+
+    public int TicksLeft => hatchTick - Find.TickManager.TicksGame;
+
     public override void ExposeData()
     {
         base.ExposeData();
         Scribe_Values.Look(ref hatchTick, "hatchTick", 0);
-        Scribe_Values.Look(ref announcedHour, "announcedHour", CountdownHours + 1);
         Scribe_Defs.Look(ref hatchlingKind, "hatchlingKind");
         Scribe_Collections.Look(ref parentTraits, "parentTraits", LookMode.Def);
     }
@@ -70,37 +64,10 @@ public class Building_LumenliskCocoon : Building
     protected override void Tick()
     {
         base.Tick();
-        if (hatchTick <= 0)
-        {
-            return;
-        }
-        int ticksGame = Find.TickManager.TicksGame;
-        if (ticksGame >= hatchTick)
+        if (hatchTick > 0 && Find.TickManager.TicksGame >= hatchTick)
         {
             Hatch();
-            return;
         }
-        if (this.IsHashIntervalTick(CountdownCheckIntervalTicks))
-        {
-            UpdateCountdown(ticksGame);
-        }
-    }
-
-    private void UpdateCountdown(int ticksGame)
-    {
-        int hoursLeft = Mathf.CeilToInt((hatchTick - ticksGame) / (float)TicksPerHour);
-        if (hoursLeft > CountdownHours)
-        {
-            // Срок сдвинули назад (режим разработчика) — отсчёт начнётся заново.
-            announcedHour = CountdownHours + 1;
-            return;
-        }
-        if (hoursLeft < 1 || hoursLeft >= announcedHour)
-        {
-            return;
-        }
-        announcedHour = hoursLeft;
-        Map.GetComponent<LumenliskCocoonTracker>().Announce(this, hoursLeft);
     }
 
     public override string GetInspectString()
@@ -143,6 +110,9 @@ public class Building_LumenliskCocoon : Building
                     continue;
                 }
                 pawn.health.AddHediff(HediffMaker.MakeHediff(Lumenlisk_DefOf.Lumenlisk_Hatchling, pawn));
+                // Из кокона выходят сытыми и выспавшимися — иначе новорождённый бросается к еде в первый же час.
+                pawn.needs.food.CurLevelPercentage = 1f;
+                pawn.needs.rest.CurLevelPercentage = 1f;
                 firstHatchling ??= pawn;
                 hatchlings.Add(pawn);
             }
@@ -173,15 +143,22 @@ public class Building_LumenliskCocoon : Building
     // Убит уроном или огнём: сообщение, эффекты и грязь. Вызывается, пока кокон ещё на карте.
     public override void Destroy(DestroyMode mode = DestroyMode.Vanish)
     {
+        Map map = Map;
         if (mode == DestroyMode.KillFinalize && Spawned)
         {
             LumenliskEffects.CocoonDestroyed(this);
             Messages.Message(LumenliskKeys.CocoonDestroyed.Translate().CapitalizeFirst(), new TargetInfo(Position, Map), MessageTypeDefOf.NegativeEvent);
         }
         base.Destroy(mode);
+        // Письмо-отсчёт пересчитать сразу: его срок — срок ближайшего кокона, и без этого при вылуплении
+        // первого из нескольких коконов письмо на четверть секунды исчезало и приходило заново.
+        if (map != null && Find.Maps.Contains(map))
+        {
+            map.GetComponent<LumenliskCocoonTracker>()?.Refresh();
+        }
     }
 
-    // Сдвигает срок вылупления — для действий режима разработчика.
+    // Сдвигает срок вылупления — для гизмо режима бога.
     public void ShiftHatchTick(int deltaTicks)
     {
         hatchTick = Mathf.Max(Find.TickManager.TicksGame + 1, hatchTick + deltaTicks);

@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
+  <!-- specialTrainable — навык не получает своей колонки в таблице животных. С активным Odyssey это
+       «особая дрессировка»: галочка в общем столбце (Lumenlisk_Race.xml, specialTrainables); без Odyssey
+       навык обучается только из карточки зверя. -->
   <TrainableDef>
     <defName>Lumenlisk_Disorientation</defName>
     <label>disorientation pulse</label>
     <description>The lumenlisk can release a pulse that disorients nearby hostiles and sharpens its allies. The pulse can be ordered manually, or released on its own when the animal is hurt or an enemy gets close.</description>
-    <icon>UI/Commands/Lumenlisk_Disorientation</icon>
+    <icon>UI/Commands/Lumenlisk_Disorientation_3b7817</icon>
     <listPriority>900</listPriority>
     <difficulty>200</difficulty>
     <steps>2</steps>
+    <specialTrainable>true</specialTrainable>
     <prerequisites>
       <li>Obedience</li>
     </prerequisites>
@@ -18,10 +22,11 @@
     <defName>Lumenlisk_VitalityLight</defName>
     <label>light of vitality</label>
     <description>The lumenlisk can shine with a light that steadies nearby allies for a whole day: while they stay in the light, they get hungry and tired slower.</description>
-    <icon>UI/Commands/Lumenlisk_VitalityLight</icon>
+    <icon>UI/Commands/Lumenlisk_VitalityLight_3b7817</icon>
     <listPriority>850</listPriority>
     <difficulty>200</difficulty>
     <steps>2</steps>
+    <specialTrainable>true</specialTrainable>
     <prerequisites>
       <li>Obedience</li>
     </prerequisites>
