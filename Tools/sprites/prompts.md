@@ -7,7 +7,7 @@ Nano Banana на тех же промптах давали наклонный к
 
 Во всех промптах стиль задают первые слова («2D game sprite … flat cartoon style of RimWorld animal sprites: simple
 shapes, thick dark outline, soft airbrushed shading»), а ровный ключевой фон — последняя фраза. Пропорции заданы
-числом («about a third of its total length»): без этого зверь получается тонким, как змея.
+числом («about a third of its total length», сбоку — отношением 3:1): без этого зверь получается тонким, как змея.
 
 ## north.png — зверь сверху, головой вверх
 
@@ -41,12 +41,11 @@ shapes, thick dark outline, soft airbrushed shading»), а ровный ключ
 
 ## east.png — зверь сбоку
 
-Этот кадр сделан раньше остальных, в чате Qwen (qwen-image 3.0, квадрат, качество medium), и его промпт не сохранён.
-Там сработало: референс — ванильный спрайт игуаны сбоку с RimWorld Wiki, увеличенный `upscale-reference.ps1` до
-1024 px на пурпурном фоне (генератор принимает не меньше 240 px), и «legs hidden under the body». Не сработало:
-«RimWorld style» словами без референса, «iguana-like», «claws», «realistic» (уводят в натурализм) и просьба показать
-лапы (получается пять). Для нового бокового кадра годится промпт `north.png` с заменой предмета:
-
 ```text
-Subject: a plump, thick-bodied legless lizard seen strictly from the side in profile, facing right, lying horizontally. Its trunk is thick and rounded, about a quarter as tall as the whole body is long, and tapers into a pointed tail that makes up the last third of its length; a small rounded head with a blunt snout and one small dark eye. Muted olive-green body, slightly darker on the belly, one thin bright turquoise glowing line running along the top of the back from the head to the tail tip. Legs hidden under the body, no legs visible. Composition: one creature, centered, whole body visible with margins, body level, not tilted.
+2D game sprite for a top-down colony simulator, in the flat cartoon style of RimWorld animal sprites: simple shapes, thick dark outline, soft airbrushed shading, no realistic detail. Subject: a plump, stout, legless lizard seen strictly from the side in profile, facing right, lying horizontally. It is short and chunky for its length: from snout to tail tip it is only about three times as long as it is tall (length-to-height ratio about 3:1). The trunk is a thick rounded tube of nearly constant depth from the neck to the hips, with a gently curved back and belly, and it tapers into a pointed tail that makes up the last third of its length; a small broad head with a blunt snout, a slight brow ridge and one small dark eye. Muted olive-green body, slightly darker on the belly, one thin bright turquoise glowing line running along the top of the back from the head to the tail tip. Legs hidden under the body, no legs visible. Composition: one creature, centered, whole body visible with margins, body level, not tilted. Background: perfectly flat solid magenta (#FF00FF), no gradient, no ground shadow, no texture. No text, no watermark, no other objects.
 ```
+
+Сбоку генератор уводит зверя в тонкую змею сильнее, чем сверху: «about a quarter as tall as the whole body is long»
+дала корпус в 0,18 длины, «about a third as tall» — в 0,17. Сработало отношение длины к высоте целыми числами — «only
+about three times as long as it is tall (length-to-height ratio about 3:1)»: корпус получился 0,26 длины — между
+прежними попытками и видами сверху (ширина 0,32–0,38).
