@@ -5,7 +5,8 @@
 import { writeFileSync } from "node:fs";
 import { Canvas, readPng } from "../png.mjs";
 
-// Шкалы — из Tools/generate_textures.mjs (PALETTES); тона — в яркости дикого окраса, в долях яркости тела.
+// Шкалы — окрасы прежней заглушки генератора текстур (домашний, иссохший, иссохший домашний): светлее к брюху,
+// самый тёмный — контур. Тона — в яркости дикого окраса заглушки, в долях яркости тела.
 const VARIANTS = {
     domestic: { outline: "#0a1a18", bottom: "#1f5652", body: "#2f7a74", top: "#3f9a96", belly: "#b0e9dc", vein: "#a6fff0" },
     dessicated: { outline: "#2a2a22", bottom: "#6d6d5e", body: "#8f8f7c", top: "#a8a896", belly: "#c2c2ab", vein: "#7d7d6c" },
