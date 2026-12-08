@@ -1,28 +1,32 @@
 // Готовит боковой спрайт зверя из кадра генератора изображений: вырезает ровный фон, выравнивает корпус
-// по горизонтали, уменьшает и ставит в те же границы, что у спрайта-образца, — положение зверя на клетке
-// не меняется. Виды спереди и сзади строятся из результата: top-view.mjs.
-//   node Tools/sprites/prepare-sprite.mjs <кадр.png> <итог.png> <спрайт-образец.png> [--size 256] [--angle auto|число|0] [--key R,G,B]
+// по горизонтали, уменьшает и ставит по центру текстуры — как ванильные спрайты: центр силуэта совпадает
+// с центром клетки, и зверь не прыгает при повороте (запад зеркалит восток). Размер силуэта — как у
+// спрайта-образца. Виды спереди и сзади строятся из результата: top-view.mjs.
+//   node Tools/sprites/prepare-sprite.mjs <кадр.png> <итог.png> <спрайт-образец.png> [--size 256] [--angle auto|число|0] [--fit width|height] [--key R,G,B]
 // Фон кадра — ровный пурпурный (#FF00FF); его цвет — угловой пиксель кадра или --key. --angle auto — наклон по
 // главной оси силуэта, число — повернуть на столько градусов (по часовой стрелке на экране — отрицательное),
-// 0 — не поворачивать. Всё, что не связано с самым крупным пятном кадра (водяной знак генератора), отбрасывается.
+// 0 — не поворачивать (для кадров, где зверь стоит головой вверх или вниз). --fit width — ширина силуэта как у
+// образца, --fit height — высота (для видов сверху). Всё, что не связано с самым крупным пятном кадра
+// (водяной знак генератора), отбрасывается.
 // Итог одной строкой: prepared <файл>: key #RRGGBB, tilt X° corrected, sprite WxH at (x,y) in SxS; код выхода 0 или 1.
 import { writeFileSync } from "node:fs";
 import { Canvas, readPng } from "../png.mjs";
 
-const options = { size: 256, angle: "auto", key: null };
+const options = { size: 256, angle: "auto", fit: "width", key: null };
 const files = [];
 for (let i = 2; i < process.argv.length; i++)
 {
     const argument = process.argv[i];
     if (argument === "--size") options.size = Number(process.argv[++i]);
     else if (argument === "--angle") options.angle = process.argv[++i];
+    else if (argument === "--fit") options.fit = process.argv[++i];
     else if (argument === "--key") options.key = process.argv[++i].split(",").map(Number);
     else files.push(argument);
 }
 const [sourceFile, targetFile, referenceFile] = files;
-if (!sourceFile || !targetFile || !referenceFile)
+if (!sourceFile || !targetFile || !referenceFile || (options.fit !== "width" && options.fit !== "height"))
 {
-    console.log("usage: node Tools/sprites/prepare-sprite.mjs <frame.png> <out.png> <reference sprite.png> [--size 256] [--angle auto|degrees|0] [--key R,G,B]");
+    console.log("usage: node Tools/sprites/prepare-sprite.mjs <frame.png> <out.png> <reference sprite.png> [--size 256] [--angle auto|degrees|0] [--fit width|height] [--key R,G,B]");
     process.exit(2);
 }
 
@@ -170,13 +174,14 @@ try
         else tilt = 0;
     }
 
-    // Масштаб и положение — как у спрайта-образца: та же ширина, тот же левый край, тот же центр по вертикали.
+    // Масштаб — как у спрайта-образца (ширина силуэта, для видов сверху — высота), положение — по центру
+    // текстуры, как у ванильных спрайтов: центр силуэта в центре клетки.
     // Пиксель итога — среднее по всем пикселям кадра, которые в него попали, включая прозрачные.
     const size = options.size;
     const rb = bounds(reference, 32);
     const nb = bounds(sprite, 128);
-    const s = rb.w / nb.w;
-    const ox = rb.x0 - nb.x0 * s, oy = (rb.y0 + rb.y1 + 1) / 2 - (nb.y0 + nb.y1 + 1) / 2 * s;
+    const s = (options.fit === "height" ? rb.h / nb.h : rb.w / nb.w);
+    const ox = size / 2 - (nb.x0 + nb.x1 + 1) / 2 * s, oy = size / 2 - (nb.y0 + nb.y1 + 1) / 2 * s;
     const sum = new Float64Array(size * size * 4);
     const pixels = new Uint8Array(size * size * 4);
     for (let Y = 0; Y < size; Y++)

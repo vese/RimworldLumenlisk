@@ -1,15 +1,17 @@
 // Строит виды сзади (north) и спереди (south) из бокового спрайта: зверь показан сверху — вдоль позвоночника,
 // с изогнутым хвостом, глазами по бокам головы и светящейся линией посередине спины. Ширина тела в каждом сечении,
 // окрас, контур и тени берутся из бокового вида, поэтому все три ракурса выходят одного стиля.
-//   node Tools/sprites/top-view.mjs <east.png> <north.png> <south.png> [--length 0.72] [--width 1.25] [--head 1.8] [--bend 36]
-// --length — длина тела в долях длины бокового вида (сверху она короче), --width — ширина корпуса в долях высоты
-// бокового вида, --head — то же для головы, --bend — отход кончика хвоста вбок, в пикселях спрайта 256×256. Глаз и
+// Зверь стоит по центру текстуры, как ванильные спрайты.
+//   node Tools/sprites/top-view.mjs <east.png> <north.png> <south.png> [--length 0.82] [--width 1.25] [--head 1.8] [--bend 36]
+// --length — длина тела в долях длины бокового вида (по умолчанию 0,82 — как у ванильной игуаны), --width — ширина
+// корпуса в долях высоты бокового вида, --head — то же для головы, --bend — отход кончика хвоста вбок, в пикселях
+// спрайта 256×256. Глаз и
 // боковую линию бокового вида скрипт стирает. Итог одной строкой: views north: WxH at (x,y); south: WxH at (x,y) (…);
 // код выхода 0 или 1.
 import { writeFileSync } from "node:fs";
 import { Canvas, readPng } from "../png.mjs";
 
-const options = { length: 0.72, width: 1.25, head: 1.8, bend: 36 };
+const options = { length: 0.82, width: 1.25, head: 1.8, bend: 36 };
 const files = [];
 for (let i = 2; i < process.argv.length; i++)
 {
@@ -20,7 +22,7 @@ for (let i = 2; i < process.argv.length; i++)
 const [eastFile, northFile, southFile] = files;
 if (!northFile || !southFile)
 {
-    console.log("usage: node Tools/sprites/top-view.mjs <east.png> <north.png> <south.png> [--length 0.72] [--width 1.25] [--head 1.8] [--bend 36]");
+    console.log("usage: node Tools/sprites/top-view.mjs <east.png> <north.png> <south.png> [--length 0.82] [--width 1.25] [--head 1.8] [--bend 36]");
     process.exit(2);
 }
 
@@ -176,7 +178,7 @@ try
     };
 
     const length = Math.round(options.length * (ex1 - ex0 + 1));
-    const yc = (ey0 + ey1 + 1) / 2, xh = (w - 1) / 2;
+    const yc = (h - 1) / 2, xh = (w - 1) / 2;
     const bend = options.bend * unit, headExtra = options.head / options.width - 1;
     const steps = 400, eyeAt = 0.885; // eyeAt — где на теле глаза (0 — хвост, 1 — нос)
     const acc = new Float64Array(4);
@@ -185,7 +187,7 @@ try
     // direction = 1 — головой вниз (south), −1 — головой вверх (north).
     for (const [direction, file, view] of [[1, southFile, "south"], [-1, northFile, "north"]])
     {
-        const yTail = yc - direction * 0.55 * length; // хвост дальше от центра пешки, чем голова, — как в боковом виде
+        const yTail = yc - direction * 0.5 * length; // поровну в обе стороны от центра клетки
         const perspective = 0.16 * direction; // ближняя часть тела чуть шире
         const spine = [];
         for (let i = 0; i <= steps; i++)
@@ -199,7 +201,7 @@ try
         const eyeOffset = 0.52 * widthAt(eyeAt) * at(halfSmooth, ex0 + eyeAt * (ex1 - ex0));
         const pad = Math.ceil(widest * options.head * 1.1 + 5 * unit);
         const bx0 = Math.max(0, Math.floor(xh - pad)), bx1 = Math.min(w - 1, Math.ceil(xh + bend + pad));
-        const by0 = Math.max(0, Math.floor(yc - 0.55 * length - pad)), by1 = Math.min(h - 1, Math.ceil(yc + 0.55 * length + pad));
+        const by0 = Math.max(0, Math.floor(yc - 0.5 * length - pad)), by1 = Math.min(h - 1, Math.ceil(yc + 0.5 * length + pad));
         const pixels = new Uint8Array(w * h * 4);
 
         // Цвет одного замера: сечение бокового вида, взятое поперёк позвоночника.
