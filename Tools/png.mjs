@@ -1,5 +1,6 @@
-// Минимальный кодировщик PNG (RGBA, 8 бит, без фильтров) — без внешних зависимостей.
-import { deflateSync, crc32 } from "node:zlib";
+// Минимальный кодек PNG (RGBA, 8 бит, без фильтров) — без внешних зависимостей.
+import { readFileSync } from "node:fs";
+import { deflateSync, inflateSync, crc32 } from "node:zlib";
 
 export class Canvas
 {
@@ -265,6 +266,41 @@ export class Canvas
         }
     }
 
+    // Копирует PNG-картинку (width, height, data — RGBA) поверх с масштабом; её центр встаёт в (cx, cy).
+    // Каждый пиксель холста усредняет 16 замеров картинки — край остаётся гладким и при уменьшении.
+    blitScaled(source, scale, cx, cy)
+    {
+        const width = source.width * scale, height = source.height * scale;
+        const left = cx - width / 2, top = cy - height / 2;
+        const x0 = Math.max(0, Math.floor(left)), y0 = Math.max(0, Math.floor(top));
+        const x1 = Math.min(this.width - 1, Math.ceil(left + width)), y1 = Math.min(this.height - 1, Math.ceil(top + height));
+        for (let y = y0; y <= y1; y++)
+        {
+            for (let x = x0; x <= x1; x++)
+            {
+                let red = 0, green = 0, blue = 0, alpha = 0;
+                for (let sy = 0; sy < 4; sy++)
+                {
+                    for (let sx = 0; sx < 4; sx++)
+                    {
+                        const u = Math.floor((x + (sx + 0.5) / 4 - left) / scale);
+                        const v = Math.floor((y + (sy + 0.5) / 4 - top) / scale);
+                        if (u < 0 || v < 0 || u >= source.width || v >= source.height) continue;
+                        const i = (v * source.width + u) * 4, cover = source.data[i + 3] / 255;
+                        red += source.data[i] * cover;
+                        green += source.data[i + 1] * cover;
+                        blue += source.data[i + 2] * cover;
+                        alpha += cover;
+                    }
+                }
+                if (alpha > 0)
+                {
+                    this.set(x, y, [red / alpha, green / alpha, blue / alpha, Math.min(255, alpha / 16 * 255)]);
+                }
+            }
+        }
+    }
+
     toPNG()
     {
         const rowLength = this.width * 4 + 1;
@@ -295,6 +331,73 @@ export class Canvas
             chunk("IEND", Buffer.alloc(0)),
         ]);
     }
+}
+
+// Читает PNG-файл: 8 бит на канал, RGB или RGBA, без чересстрочности — иначе исключение.
+export function readPng(file)
+{
+    const bytes = readFileSync(file);
+    const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (!signature.every((value, i) => bytes[i] === value)) throw new Error(`${file}: not a PNG file`);
+    let width = 0, height = 0, depth = 0, colorType = 0, interlace = 0;
+    const blocks = [];
+    for (let position = 8; position + 12 <= bytes.length;)
+    {
+        const length = bytes.readUInt32BE(position);
+        const type = bytes.toString("latin1", position + 4, position + 8);
+        if (type === "IHDR")
+        {
+            width = bytes.readUInt32BE(position + 8);
+            height = bytes.readUInt32BE(position + 12);
+            depth = bytes[position + 16];
+            colorType = bytes[position + 17];
+            interlace = bytes[position + 20];
+        }
+        else if (type === "IDAT") blocks.push(bytes.subarray(position + 8, position + 8 + length));
+        position += length + 12;
+    }
+    if (depth !== 8 || interlace !== 0 || (colorType !== 2 && colorType !== 6))
+    {
+        throw new Error(`${file}: unsupported PNG (depth ${depth}, colour type ${colorType}, interlace ${interlace})`);
+    }
+    const channels = colorType === 6 ? 4 : 3;
+    const stride = width * channels;
+    const raw = inflateSync(Buffer.concat(blocks));
+    const canvas = new Canvas(width, height);
+    let previous = Buffer.alloc(stride);
+    for (let y = 0; y < height; y++)
+    {
+        const filter = raw[y * (stride + 1)];
+        const line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+        for (let i = 0; i < stride; i++)
+        {
+            const left = i >= channels ? line[i - channels] : 0;
+            const up = previous[i];
+            const upperLeft = i >= channels ? previous[i - channels] : 0;
+            let value = line[i];
+            if (filter === 1) value += left;
+            else if (filter === 2) value += up;
+            else if (filter === 3) value += (left + up) >> 1;
+            else if (filter === 4)
+            {
+                const toLeft = Math.abs(up - upperLeft), toUp = Math.abs(left - upperLeft);
+                const toUpperLeft = Math.abs(left + up - 2 * upperLeft);
+                value += toLeft <= toUp && toLeft <= toUpperLeft ? left : toUp <= toUpperLeft ? up : upperLeft;
+            }
+            else if (filter !== 0) throw new Error(`${file}: unknown row filter ${filter}`);
+            line[i] = value & 255;
+        }
+        for (let x = 0; x < width; x++)
+        {
+            const target = (y * width + x) * 4, source = x * channels;
+            canvas.data[target] = line[source];
+            canvas.data[target + 1] = line[source + 1];
+            canvas.data[target + 2] = line[source + 2];
+            canvas.data[target + 3] = channels === 4 ? line[source + 3] : 255;
+        }
+        previous = line;
+    }
+    return canvas;
 }
 
 // Детерминированный генератор — одинаковые спрайты при каждом запуске.

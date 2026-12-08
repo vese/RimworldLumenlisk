@@ -1,10 +1,10 @@
-// Генератор спрайтов мода: светящаяся ящерица в трёх ракурсах (два вида и иссохшая туша),
-// кокон, иконки способностей и гизмо, текстуры для флеков. Промпты нейросетей не используются.
+// Генератор текстур мода: иконка мода, кокон, иконки способностей и гизмо, текстуры для флеков. Спрайты зверя
+// (Things/Pawn/Lumenlisk) в репозитории готовые — их строят скрипты в Tools/sprites/, генератор их не перезаписывает.
 // Запуск: node Tools/generate_textures.mjs — пишет PNG в Textures/ относительно корня репозитория.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Canvas, mix } from "./png.mjs";
+import { Canvas, mix, readPng } from "./png.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -496,12 +496,31 @@ function formCocoonIcon()
     return canvas;
 }
 
+// Границы пикселей картинки с прозрачностью не ниже threshold: { x0, y0, x1, y1 }.
+function opaqueBounds(image, threshold)
+{
+    let x0 = image.width, y0 = image.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < image.height; y++)
+    {
+        for (let x = 0; x < image.width; x++)
+        {
+            if (image.data[(y * image.width + x) * 4 + 3] < threshold) continue;
+            x0 = Math.min(x0, x);
+            y0 = Math.min(y0, y);
+            x1 = Math.max(x1, x);
+            y1 = Math.max(y1, y);
+        }
+    }
+    return { x0, y0, x1, y1 };
+}
+
 // Все текстуры мода: путь относительно корня репозитория → готовый холст.
 export function renderAll()
 {
     const textures = [];
 
-    // Иконка мода 128×128: тёмный круг, зверёк в профиль, светящиеся прожилки.
+    // Иконка мода 128×128: тёмный круг и зверь с бокового спрайта. На спрайте зверь стоит не по центру картинки —
+    // иконка ставит в центр круга центр его силуэта и вписывает силуэт в круг.
     const icon = new Canvas(128, 128);
     const inner = rgb("#2a6146").slice(0, 3);
     const outer = rgb("#0a1511").slice(0, 3);
@@ -511,18 +530,15 @@ export function renderAll()
         return [...mix(inner, outer, d), 255];
     });
     icon.outline(rgb("#74e9ff", 170), true);
-    icon.blit(renderLizard("east", PALETTES.wild), 0, -8);
+    const beast = readPng(join(ROOT, `Textures/Things/Pawn/Lumenlisk/Lumenlisk_${SUFFIX}_east.png`));
+    const bounds = opaqueBounds(beast, 32);
+    const iconScale = Math.min(1, 116 / (bounds.x1 - bounds.x0 + 1), 116 / (bounds.y1 - bounds.y0 + 1));
+    icon.blitScaled(beast, iconScale, 64 - (bounds.x0 + bounds.x1 + 1) / 2 * iconScale + beast.width / 2 * iconScale,
+        64 - (bounds.y0 + bounds.y1 + 1) / 2 * iconScale + beast.height / 2 * iconScale);
     textures.push([`Textures/UI/Icons/Lumenlisk_ModIcon_${SUFFIX}.png`, icon]);
 
-    // Люменлиск 256×256 (взрослый — 2,2 клетки): три направления (запад — зеркальный восток), два вида,
-    // обычный и иссохший.
-    for (const direction of ["south", "east", "north"])
-    {
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.wild, 2)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.dessicated, 2)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Lumenlisk_Domestic_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.domestic, 2)]);
-        textures.push([`Textures/Things/Pawn/Lumenlisk/Dessicated_Lumenlisk_Domestic_${SUFFIX}_${direction}.png`, renderLizard(direction, PALETTES.domesticDessicated, 2)]);
-    }
+    // Спрайты зверя Things/Pawn/Lumenlisk — готовые файлы: Tools/sprites/prepare-sprite.mjs, top-view.mjs
+    // и recolor-sprite.mjs. Генератор их не пишет.
 
     textures.push([`Textures/UI/Commands/Lumenlisk_Disorientation_${SUFFIX}.png`, disorientationIcon()]);
     textures.push([`Textures/UI/Commands/Lumenlisk_VitalityLight_${SUFFIX}.png`, vitalityIcon()]);
