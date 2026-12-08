@@ -436,7 +436,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 
 ## Проверка перед коммитом
 
-Шаги 1–4 — одной командой `bash D:\AgentInstructions\checks\lumenlisk\verify.sh <дерево мода>` (итог
+Шаги 1–4 — одной командой `bash D:/AgentInstructions/checks/lumenlisk/verify.sh <дерево мода>` (итог
 `verify: N checks, M failures`); ниже — что она проверяет и что остаётся руками.
 
 1. `dotnet build Lumenlisk.sln -c Release` — 0 ошибок, 0 предупреждений.
