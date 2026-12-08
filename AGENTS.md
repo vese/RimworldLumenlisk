@@ -131,7 +131,7 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 
 ## Проверка через мост (RimBridgeServer + GABS)
 
-Обычный прогон идёт раннером — `node D:\AgentInstructions\checks\lumenlisk\run-game-check.mjs` (раздел «Экономия и
+Обычный прогон идёт раннером — `node D:/AgentInstructions/checks/lumenlisk/run-game-check.mjs` (раздел «Экономия и
 готовые проверки»): он сам делает подготовку из шагов 1–5, ведёт игру, гоняет сценарий и возвращает конфиги. Рецепт ниже
 нужен для того, что раннер не покрывает: режимы `--manual` и `--raw`, разбор неудачи по его журналу, написание сценариев.
 
@@ -589,7 +589,7 @@ language Russian has N errors` — 9, все в самом переводе по
 
 ## Проверка перед коммитом
 
-Шаги 1–4 — одной командой `bash D:\AgentInstructions\checks\lumenlisk\verify.sh <дерево мода>` (итог
+Шаги 1–4 — одной командой `bash D:/AgentInstructions/checks/lumenlisk/verify.sh <дерево мода>` (итог
 `verify: N checks, M failures`); ниже — что она проверяет и что остаётся руками.
 
 1. `dotnet build Lumenlisk.sln -c Release` — 0 ошибок, 0 предупреждений.
