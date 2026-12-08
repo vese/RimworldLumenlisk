@@ -1,5 +1,6 @@
-// Генератор текстур мода: иконка мода, кокон, иконки способностей и гизмо, текстуры для флеков. Спрайты зверя
-// (Things/Pawn/Lumenlisk) в репозитории готовые — их строят скрипты в Tools/sprites/, генератор их не перезаписывает.
+// Генератор текстур мода: иконка мода, иконки способностей и гизмо, текстуры для флеков. Спрайты зверя
+// (Things/Pawn/Lumenlisk) и кокон (Things/Building/Lumenlisk) в репозитории готовые — кадры генератора изображений;
+// генератор их не перезаписывает, а иконку мода и гизмо кокона собирает из готовых спрайтов.
 // Запуск: node Tools/generate_textures.mjs — пишет PNG в Textures/ относительно корня репозитория.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,34 +14,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Те же пути — в дефах, About/About.xml и CompLumenlisk.CocoonGizmoIcon.
 const SUFFIX = "3b7817";
 
-// Окрас дикого зверя — им рисуются прожилки кокона. Спрайты зверя перекрашивает Tools/sprites/recolor-sprite.mjs.
-const WILD_PALETTE = {
-    top: "#3f8a5c",
-    body: "#2f6a45",
-    bottom: "#1f452d",
-    belly: "#82c494",
-    hi: "#74c48f",
-    vein: "#8df0ff",
-    glow: "#48c4f0",
-    plate: "#c8f6ee",
-    outline: "#0c1710",
-};
-
 const rgb = (hex) => Canvas.color(hex).slice(0, 3);
-
-// Прожилки: точки вдоль линии с ореолом, в пикселях готового спрайта; точки разного размера,
-// чтобы линия не читалась как ровный пунктир.
-function veins(canvas, a, b, spacing, radius, p, glowAlpha = 90)
-{
-    const core = rgb(p.vein), halo = [...rgb(p.glow), glowAlpha];
-    const count = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / spacing));
-    for (let k = 0; k <= count; k++)
-    {
-        const t = k / count;
-        const size = radius * (0.75 + 0.5 * ((k * 7) % 3) / 2);
-        canvas.glowDot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, size, core, halo);
-    }
-}
 
 function write(canvas, relativePath)
 {
@@ -142,52 +116,18 @@ function softGlow()
     return canvas;
 }
 
-// Кокон: продолговатый мешок в поперечные складки, внутри угадывается силуэт зверя.
-function cocoon(scale = 1)
+// Тёмно-зелёный круг с бирюзовой каймой — подложка иконки мода и гизмо кокона.
+function darkCircle(size)
 {
-    const canvas = new Canvas(Math.round(64 * scale), Math.round(64 * scale));
-    const top = rgb("#d6f2e4");
-    const mid = rgb("#86c2a0");
-    const low = rgb("#3d7256");
-    const cx = 32 * scale;
-    const cy = 34 * scale;
-    const rx = 15 * scale;
-    const ry = 22 * scale;
-    fillWhere(canvas, cx, cy, (px, py) =>
+    const canvas = new Canvas(size, size);
+    const radius = size / 2 - 2;
+    const inner = rgb("#2a6146"), outer = rgb("#0a1511");
+    canvas.fillEllipse(size / 2, size / 2, radius, radius, null, (x, y) =>
     {
-        // Кокон чуть отклонён вправо кверху.
-        const d = Math.hypot((px - (py / ry) * 2.5 * scale) / rx, py / ry);
-        return d > 1 ? false : d;
-    }, (d, px, py) =>
-    {
-        const t = Math.max(0, Math.min(1, (py / ry + 1) / 2));
-        let color = t < 0.5 ? mix(top, mid, t / 0.5) : mix(mid, low, (t - 0.5) / 0.5);
-        const shine = Math.max(0, 1 - Math.hypot((px + 6 * scale) / (9 * scale), (py + 10 * scale) / (9 * scale)));
-        color = mix(color, [244, 255, 250], shine * 0.55);
-        // Поперечные складки и утолщение к краю.
-        const folds = 1 + 0.07 * Math.sin((py / scale + 60) * 0.72) - 0.22 * Math.pow(d, 3);
-        return [color[0] * folds, color[1] * folds, color[2] * folds, 255];
-    });
-    canvas.fillCapsule(30 * scale, 23 * scale, 35.5 * scale, 42 * scale, 7 * scale, [18, 46, 33, 120]);
-    canvas.fillEllipse(35.5 * scale, 42.5 * scale, 4.2 * scale, 3.2 * scale, [18, 46, 33, 120]);
-    veins(canvas, [32.5 * scale, 19 * scale], [31 * scale, 47 * scale], 3.2 * scale, 0.6 * scale, WILD_PALETTE, 60);
-    canvas.outlineSmooth(rgb("#0c1710"));
-    return canvas;
-}
-
-// Иконка гизмо «Свернуться в кокон»: кокон со свечением на тёмном круге.
-function formCocoonIcon()
-{
-    const canvas = new Canvas(64, 64);
-    const inner = rgb("#1f5a48");
-    const outer = rgb("#0a1511");
-    canvas.fillEllipse(32, 32, 31, 31, null, (x, y) =>
-    {
-        const d = Math.hypot(x + 0.5 - 32, y + 0.5 - 32) / 31;
+        const d = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / radius;
         return [...mix(inner, outer, d), 255];
     });
     canvas.outline(rgb("#74e9ff", 170), true);
-    canvas.blit(cocoon(0.92), 3, 3);
     return canvas;
 }
 
@@ -209,38 +149,41 @@ function opaqueBounds(image, threshold)
     return { x0, y0, x1, y1 };
 }
 
+// Кладёт картинку на холст так, чтобы центр её силуэта попал в точку (cx, cy), а силуэт целиком вписался в
+// квадрат side×side вокруг этой точки.
+function fitCentered(canvas, image, side, cx, cy)
+{
+    const bounds = opaqueBounds(image, 32);
+    const scale = Math.min(side / (bounds.x1 - bounds.x0 + 1), side / (bounds.y1 - bounds.y0 + 1));
+    canvas.blitScaled(image, scale, cx - (bounds.x0 + bounds.x1 + 1) / 2 * scale + image.width / 2 * scale,
+        cy - (bounds.y0 + bounds.y1 + 1) / 2 * scale + image.height / 2 * scale);
+}
+
+// Иконка гизмо «Свернуться в кокон»: текстура кокона на тёмном круге.
+function formCocoonIcon()
+{
+    const canvas = darkCircle(64);
+    fitCentered(canvas, readPng(join(ROOT, `Textures/Things/Building/Lumenlisk/Lumenlisk_Cocoon_${SUFFIX}.png`)), 56, 32, 32);
+    return canvas;
+}
+
 // Все текстуры мода: путь относительно корня репозитория → готовый холст.
 export function renderAll()
 {
     const textures = [];
 
-    // Иконка мода 128×128: тёмный круг и зверь с бокового спрайта. На спрайте зверь стоит не по центру картинки —
-    // иконка ставит в центр круга центр его силуэта и вписывает силуэт в круг.
-    const icon = new Canvas(128, 128);
-    const inner = rgb("#2a6146").slice(0, 3);
-    const outer = rgb("#0a1511").slice(0, 3);
-    icon.fillEllipse(64, 64, 62, 62, null, (x, y) =>
-    {
-        const d = Math.hypot(x + 0.5 - 64, y + 0.5 - 64) / 62;
-        return [...mix(inner, outer, d), 255];
-    });
-    icon.outline(rgb("#74e9ff", 170), true);
-    const beast = readPng(join(ROOT, `Textures/Things/Pawn/Lumenlisk/Lumenlisk_${SUFFIX}_east.png`));
-    const bounds = opaqueBounds(beast, 32);
-    const iconScale = Math.min(1, 116 / (bounds.x1 - bounds.x0 + 1), 116 / (bounds.y1 - bounds.y0 + 1));
-    icon.blitScaled(beast, iconScale, 64 - (bounds.x0 + bounds.x1 + 1) / 2 * iconScale + beast.width / 2 * iconScale,
-        64 - (bounds.y0 + bounds.y1 + 1) / 2 * iconScale + beast.height / 2 * iconScale);
+    // Иконка мода 128×128: тёмный круг и зверь с бокового спрайта.
+    const icon = darkCircle(128);
+    fitCentered(icon, readPng(join(ROOT, `Textures/Things/Pawn/Lumenlisk/Lumenlisk_${SUFFIX}_east.png`)), 116, 64, 64);
     textures.push([`Textures/UI/Icons/Lumenlisk_ModIcon_${SUFFIX}.png`, icon]);
 
-    // Спрайты зверя Things/Pawn/Lumenlisk — готовые файлы: Tools/sprites/prepare-sprite.mjs, top-view.mjs
-    // и recolor-sprite.mjs. Генератор их не пишет.
+    // Спрайты зверя Things/Pawn/Lumenlisk и кокон Things/Building/Lumenlisk — готовые файлы, генератор их не пишет.
 
     textures.push([`Textures/UI/Commands/Lumenlisk_Disorientation_${SUFFIX}.png`, disorientationIcon()]);
     textures.push([`Textures/UI/Commands/Lumenlisk_VitalityLight_${SUFFIX}.png`, vitalityIcon()]);
     textures.push([`Textures/UI/Commands/Lumenlisk_FormCocoon_${SUFFIX}.png`, formCocoonIcon()]);
     textures.push([`Textures/Things/Fleck/Lumenlisk_PulseRing_${SUFFIX}.png`, pulseRing()]);
     textures.push([`Textures/Things/Fleck/Lumenlisk_SoftGlow_${SUFFIX}.png`, softGlow()]);
-    textures.push([`Textures/Things/Building/Lumenlisk/Lumenlisk_Cocoon_${SUFFIX}.png`, cocoon()]);
 
     return textures;
 }
