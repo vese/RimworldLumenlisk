@@ -2,7 +2,8 @@
 <Defs>
 
   <AbilityDef Name="LumenliskPulseBase" Abstract="True">
-    <!-- Свой класс способности: отдельные кнопки сброса кулдауна в режиме бога и применение без дрессировки. -->
+    <!-- Свой класс способности: ванильная кнопка сброса кулдауна в режиме бога подписывается именем способности —
+         иначе одинаковые кнопки двух способностей игра склеивает в одну. -->
     <abilityClass>Lumenlisk.Ability_Lumenlisk</abilityClass>
     <targetRequired>false</targetRequired>
     <hostile>false</hostile>
