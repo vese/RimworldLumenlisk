@@ -145,8 +145,14 @@ public class CompLumenlisk : ThingComp
         base.PostPostApplyDamage(dinfo, totalDamageDealt);
         if (totalDamageDealt > 0f && Pawn.Spawned && !Pawn.Dead)
         {
-            lastAttacker = dinfo.Instigator;
-            lastAttackerTick = Find.TickManager.TicksGame;
+            // Помнит того, кто может быть врагом, — зверя, человека, турель: огонь без поджигателя подставляет
+            // вместо стрелка себя и не должен затирать память о ранившем. Pawn здесь — свойство компа, поэтому
+            // типы записаны с пространством имён.
+            if (dinfo.Instigator is Verse.Pawn or Verse.Building)
+            {
+                lastAttacker = dinfo.Instigator;
+                lastAttackerTick = Find.TickManager.TicksGame;
+            }
             Pawn.abilities.GetAbility(Lumenlisk_DefOf.Lumenlisk_Disorientation)?.QueueCastingJob(Pawn, LocalTargetInfo.Invalid);
         }
     }
