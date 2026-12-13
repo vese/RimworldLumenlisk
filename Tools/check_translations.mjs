@@ -19,15 +19,18 @@ const read = (file) => readFileSync(file, "utf8");
 const rel = (file) => relative(ROOT, file).replaceAll("\\", "/");
 const placeholders = (text) => [...new Set(text.match(/\{\d+\}/g) ?? [])].sort().join(" ");
 
-function xmlFiles(dir)
+// Все файлы с данным расширением в папке и её подпапках.
+function filesWithExt(dir, ext)
 {
     if (!existsSync(dir)) { return []; }
     return readdirSync(dir).flatMap((entry) =>
     {
         const full = join(dir, entry);
-        return statSync(full).isDirectory() ? xmlFiles(full) : entry.endsWith(".xml") ? [full] : [];
+        return statSync(full).isDirectory() ? filesWithExt(full, ext) : entry.endsWith(ext) ? [full] : [];
     });
 }
+
+const xmlFiles = (dir) => filesWithExt(dir, ".xml");
 
 // Теги должны быть сбалансированы.
 function checkWellFormed(file)
@@ -111,10 +114,10 @@ for (const file of xmlFiles(join(ROOT, "Languages", ENGLISH, "Keyed")))
 }
 for (const key of keyedInCode) if (!english.has(key)) fail(`${ENGLISH} Keyed lacks ${key}`);
 for (const key of english.keys()) if (!keyedInCode.includes(key)) fail(`${ENGLISH} Keyed has extra ${key} (no constant in LumenliskKeys)`);
-for (const file of xmlFiles(join(ROOT, "Source")))
+for (const file of filesWithExt(join(ROOT, "Source"), ".cs"))
 {
     if (file.endsWith("LumenliskKeys.cs")) { continue; }
-    for (const match of read(file).matchAll(/"Lumenlisk\.[A-Za-z]+"/g)) fail(`${rel(file)}: сырой ключ ${match[0]} — использовать константу LumenliskKeys`);
+    for (const match of read(file).matchAll(/"Lumenlisk\.[A-Za-z]+(?:\.[A-Za-z]+)*"/g)) fail(`${rel(file)}: сырой ключ ${match[0]} — использовать константу LumenliskKeys`);
 }
 
 const languages = readdirSync(join(ROOT, "Languages")).filter((entry) => statSync(join(ROOT, "Languages", entry)).isDirectory());
@@ -139,11 +142,13 @@ for (const lang of languages)
     for (const key of keyed.keys()) if (!english.has(key)) fail(`${lang} Keyed has extra ${key}`);
 
     // 2 и 3. DefInjected.
+    // Строки дефов уже на английском — английскому языку DefInjected не нужен. У другого языка папки нет —
+    // значит, не переведено всё; проверки ниже пройдутся с пустым набором переводов.
+    if (lang === ENGLISH) { continue; }
     const dir = join(ROOT, "Languages", lang, "DefInjected");
-    if (!existsSync(dir)) { continue; }
     // Одинаковое имя у дефов разных типов (ThingDef и PawnKindDef Lumenlisk) — это разные ключи.
     const translated = new Set();
-    for (const type of readdirSync(dir))
+    for (const type of existsSync(dir) ? readdirSync(dir) : [])
     {
         const typeDir = join(dir, type);
         if (!statSync(typeDir).isDirectory()) { fail(`${rel(typeDir)}: файл лежит в DefInjected вне папки типа дефа`); continue; }

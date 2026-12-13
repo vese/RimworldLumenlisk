@@ -5,7 +5,7 @@
        проверки «это люменлиск» — CompLumenlisk.IsLumenlisk. -->
   <ThingDef Name="BaseLumenlisk" ParentName="AnimalThingBase" Abstract="True">
     <label>lumenlisk</label>
-    <description>A small lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
+    <description>A small lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from any creature the size of a colonist or larger, and from any predator that could hunt them, and never start a fight. Genderless, they reproduce by forming a cocoon. A tame lumenlisk can learn to release a disorienting pulse and a light that steadies its allies.</description>
     <statBases>
       <MoveSpeed>5.2</MoveSpeed>
       <MarketValue>700</MarketValue>
@@ -14,8 +14,9 @@
       <ArmorRating_Sharp>0.40</ArmorRating_Sharp>
       <ArmorRating_Blunt>0.25</ArmorRating_Blunt>
       <ArmorRating_Heat>0.15</ArmorRating_Heat>
-      <!-- Добыча — база, умноженная на размер тела: 41,67 × 0,6 ≈ 25 мяса, 25 × 0,6 = 15 люмчешуи.
-           При смене размера тела базу менять вместе с ним. -->
+      <!-- Добыча — база, умноженная на размер тела: 41,67 × 0,6 ≈ 25 мяса, 25 × 0,6 = 15 люмчешуи. Кривая стата
+           игры (postProcessCurve у MeatAmount и LeatherAmount, (5, 14)–(40, 40)) поднимает их до 28,9 и 21,4 —
+           столько даёт целая туша при аккуратном забое и навыке повара 10. При смене размера тела базу менять вместе с ним. -->
       <MeatAmount>41.67</MeatAmount>
       <LeatherAmount>25</LeatherAmount>
     </statBases>
@@ -107,10 +108,12 @@
       <soundMeleeHitBuilding>Pawn_Melee_SmallScratch_HitBuilding</soundMeleeHitBuilding>
       <soundMeleeMiss>Pawn_Melee_SmallScratch_Miss</soundMeleeMiss>
       <soundEating>Reptile_Eat</soundEating>
+      <!-- Положение головы для mote, прикреплённых к голове (MoteAttached). Порядок — North, East, South, West,
+           как у Rot4: у южного спрайта голова внизу кадра, поэтому z отрицательный, как у ванильных животных. -->
       <headPosPerRotation>
         <li>(0.0, 0, 0.32)</li>
         <li>(0.44, 0, 0.06)</li>
-        <li>(0.0, 0, 0.38)</li>
+        <li>(0.0, 0, -0.38)</li>
         <li>(-0.44, 0, 0.06)</li>
       </headPosPerRotation>
     </race>
@@ -138,6 +141,8 @@
       <li Class="Lumenlisk.CompProperties_MovingGlower">
         <!-- Цвет в пять раз ярче прежнего (12, 26, 30); в клетке зверя и вокруг получается потолок 50%. Расчёт — Specs/glow.md. -->
         <glowRadius>3</glowRadius>
+        <!-- Радиус, пока зверь несёт «Свет живучести». -->
+        <vitalityGlowRadius>5</vitalityGlowRadius>
         <glowColor>(60,130,150,0)</glowColor>
       </li>
     </comps>
@@ -149,7 +154,7 @@
   <ThingDef ParentName="BaseLumenlisk">
     <defName>Lumenlisk</defName>
     <label>lumenlisk</label>
-    <description>A small lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from anything larger than themselves and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only on rare days does a wild lumenlisk decide to seal itself into a cocoon.</description>
+    <description>A small lizard covered in dark-green scales laced with faintly glowing blue veins. Lumenlisks sense the world through vibrations: they flee from any creature the size of a colonist or larger, and from any predator that could hunt them, and never start a fight. Genderless, they reproduce by forming a cocoon. The wild breed is wary: it is hard to tame, lives alone in forests and deserts, and only on rare days does a wild lumenlisk decide to seal itself into a cocoon.</description>
     <statBases>
       <Wildness>0.8</Wildness>
     </statBases>

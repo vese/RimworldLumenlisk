@@ -62,7 +62,7 @@ public static class WildSpawnShare
             {
                 continue;
             }
-            // У чужого вида средний размер группы может оказаться нулём — тогда его вес не учитывается.
+            // У чужого вида средний размер группы не бывает меньше единицы — от нуля в делителе страховка.
             sum += biome.CommonalityOfAnimal(kind) / Mathf.Max(1f, kind.wildGroupSize.Average);
         }
         return sum;
