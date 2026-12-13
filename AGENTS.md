@@ -14,7 +14,7 @@ Textures/                      — временные спрайты (генер
 Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
   System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (доля среди диких животных,
                   режим бегства), LumenliskStartup + WildSpawnShare (вес вида в биомах),
-                  LumenliskWildlifeTracker (пересчёт веса для карты — при создании и сезонный),
+                  LumenliskWildlifeTracker (пересчёт веса для открытой карты — при создании, при переходе на неё и сезонный),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
@@ -341,8 +341,9 @@ language Russian has N errors` — 9, все в самом переводе по
   вес = D / (1 − D) × сумма весов остальных зверей (`BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`),
   приватный кэш `cachedAnimalCommonalities` сбрасывается рефлексией. Пересчёт — при загрузке (`LumenliskStartup`),
   при создании и загрузке карты (конструктор `LumenliskWildlifeTracker`: смена языка в главном меню пересоздаёт
-  все дефы, а статический конструктор повторно не выполняется), при смене настройки и раз в игровой час для биома
-  карты (`LumenliskWildlifeTracker` — исключает зверей, которых сезон не пускает на карту). Спеки —
+  все дефы, а статический конструктор повторно не выполняется), при смене настройки и для открытой карты
+  (`LumenliskWildlifeTracker` — в первый тик после перехода на неё и дальше раз в игровой час; исключает зверей,
+  которых сезон не пускает на карту; карта в фоне вес не меняет — вес один на биом, в общих дефах). Спеки —
   `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*`
   с значением по умолчанию в C# и явным значением в XML.

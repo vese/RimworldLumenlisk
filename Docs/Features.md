@@ -40,7 +40,8 @@ flowchart LR
 `System/Lumenlisk_HarmonyInit`. Класс мода `LumenliskMod` — окно настроек (`System/LumenliskSettings`:
 доля люменлисков среди диких животных и режим бегства); `System/LumenliskStartup` — статический конструктор, который
 пересчитывает вес зверя в биомах под эту настройку (`System/WildSpawnShare`). Компонент карты
-`System/LumenliskWildlifeTracker` повторяет пересчёт для новой карты и раз в игровой час.
+`System/LumenliskWildlifeTracker` повторяет пересчёт для новой карты, в первый тик после перехода на карту и дальше
+раз в игровой час — только пока карта открыта.
 Один XML-патч — `Patches/Lumenlisk_Patches.xml`: добавляет стату `MeleeHitChance` поле
 `postProcessStatFactors`, чтобы множители хедиффов умножали готовый шанс попадания в ближнем бою.
 Остальные точки входа — компоненты, узел дерева мыслей (экономный режим бегства) и гизмо режима бога.
@@ -78,7 +79,7 @@ flowchart LR
     DEV -.-> PG
     DEFOF -.-> COMP
     STARTUP -.->|"WildSpawnShare.ApplyAll"| COMP
-    TRACKER["System/LumenliskWildlifeTracker<br/>MapComponent: веса для карты — при создании и раз в час"]:::entry
+    TRACKER["System/LumenliskWildlifeTracker<br/>MapComponent: веса для открытой карты — при создании, при переходе и раз в час"]:::entry
     THINK["Defs/Lumenlisk_ThinkTree.xml<br/>ThinkTreeDef Lumenlisk_FleeLargePawns<br/>insertTag Animal_PreMain"]:::entry
 
     TRACKER -.->|"WildSpawnShare.Apply"| COMP
