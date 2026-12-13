@@ -317,19 +317,6 @@
     </graphicData>
   </FleckDef>
 
-  <FleckDef ParentName="FleckBase_Thrown">
-    <defName>Lumenlisk_SparkGreen</defName>
-    <altitudeLayer>MoteOverhead</altitudeLayer>
-    <fadeInTime>0.04</fadeInTime>
-    <solidTime>0.35</solidTime>
-    <fadeOutTime>0.45</fadeOutTime>
-    <graphicData>
-      <texPath>Things/Mote/MicroSparks</texPath>
-      <shaderType>MoteGlow</shaderType>
-      <color>(150,255,170,255)</color>
-    </graphicData>
-  </FleckDef>
-
   <!-- Светящаяся пылинка: медленно проявляется и гаснет, летит куда задал код. -->
   <FleckDef ParentName="FleckBase_Thrown">
     <defName>Lumenlisk_MoteWarm</defName>
