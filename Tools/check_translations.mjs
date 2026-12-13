@@ -1,6 +1,7 @@
 // Проверка переводов мода без запуска игры. Запуск: node Tools/check_translations.mjs [корень репозитория]
 //  1) Keyed: ключи в C# (LumenliskKeys) и в каждом языке совпадают; подстановки {0}… одинаковые; нет пустых строк;
-//     в C# нет сырых строк "Lumenlisk.…" вместо констант.
+//     в C# нет сырых строк "Lumenlisk.…" вместо констант; у каждого вызова Translate столько аргументов,
+//     сколько требует наибольшая подстановка {n} строки.
 //  2) DefInjected — формат 1.1+: имя элемента начинается с defName, без префикса типа дефа
 //     (<Lumenlisk.label>, а не <PawnKindDef.Lumenlisk.label>). С префиксом игра ищет деф «PawnKindDef»,
 //     перевод не применяет и пишет «Found no … named …» в ошибки языка.
@@ -118,6 +119,42 @@ for (const file of filesWithExt(join(ROOT, "Source"), ".cs"))
 {
     if (file.endsWith("LumenliskKeys.cs")) { continue; }
     for (const match of read(file).matchAll(/"Lumenlisk\.[A-Za-z]+(?:\.[A-Za-z]+)*"/g)) fail(`${rel(file)}: сырой ключ ${match[0]} — использовать константу LumenliskKeys`);
+}
+
+// Каждому вызову Translate — столько аргументов, сколько требует наибольшая подстановка строки: иначе игрок
+// увидит в тексте «{1}». Аргументы считаются по запятым вне скобок и кавычек.
+for (const file of filesWithExt(join(ROOT, "Source"), ".cs"))
+{
+    if (file.endsWith("LumenliskKeys.cs")) { continue; }
+    const code = read(file);
+    for (const call of code.matchAll(/LumenliskKeys\.(\w+)\.Translate\(/g))
+    {
+        const start = call.index + call[0].length;
+        let end = start;
+        for (let depth = 1; depth > 0 && end < code.length; end++)
+        {
+            if (code[end] === "(") { depth++; } else if (code[end] === ")") { depth--; }
+        }
+        const args = code.slice(start, end - 1).trim();
+        let count = args ? 1 : 0;
+        for (let i = 0, level = 0, quote = null; i < args.length; i++)
+        {
+            const ch = args[i];
+            if (quote) { if (ch === "\\") { i++; } else if (ch === quote) { quote = null; } }
+            else if (ch === '"' || ch === "'") { quote = ch; }
+            else if (ch === "(" || ch === "[") { level++; }
+            else if (ch === ")" || ch === "]") { level--; }
+            else if (ch === "," && level === 0) { count++; }
+        }
+        const text = english.get(`Lumenlisk.${call[1]}`) ?? "";
+        const needed = Math.max(-1, ...[...text.matchAll(/\{(\d+)\}/g)].map((m) => Number(m[1]))) + 1;
+        // Лишний аргумент безвреден — игра его не показывает; нехватка осталась бы в тексте как «{1}».
+        if (count < needed)
+        {
+            const line = code.slice(0, call.index).split("\n").length;
+            fail(`${rel(file)}:${line}: ${call[1]}.Translate передано ${count}, нужно ${needed} (подстановки: ${placeholders(text) || "нет"})`);
+        }
+    }
 }
 
 const languages = readdirSync(join(ROOT, "Languages")).filter((entry) => statSync(join(ROOT, "Languages", entry)).isDirectory());
