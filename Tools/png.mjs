@@ -27,6 +27,8 @@ export class Canvas
         return [...this.data.slice(i, i + 4)];
     }
 
+    // Кладёт цвет поверх уже лежащего — с прямой альфой: итоговая альфа a + b × (1 − a), цвет — взвешенная сумма,
+    // делённая на итоговую альфу. Без деления в буфер попадал бы предварительно умноженный цвет — края темнели.
     set(x, y, color)
     {
         if (x < 0 || y < 0 || x >= this.width || y >= this.height || color[3] === 0)
@@ -35,12 +37,18 @@ export class Canvas
         }
         const i = (y * this.width + x) * 4;
         const d = this.data;
-        const a = color[3] / 255;
+        const a = (color[3] ?? 255) / 255;
+        const b = d[i + 3] / 255;
+        const out = a + b * (1 - a);
+        if (out === 0)
+        {
+            return;
+        }
         for (let c = 0; c < 3; c++)
         {
-            d[i + c] = color[c] * a + d[i + c] * (1 - a);
+            d[i + c] = (color[c] * a + d[i + c] * b * (1 - a)) / out;
         }
-        d[i + 3] = Math.min(255, color[3] + d[i + 3] * (1 - a));
+        d[i + 3] = Math.round(out * 255);
     }
 
     // Заполняет пиксели, чей центр попадает в эллипс; colorAt(x, y) может вернуть цвет или null.
