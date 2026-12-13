@@ -22,13 +22,18 @@ public sealed class LumenliskSettings : ModSettings
 }
 
 /// <summary>
-/// Раз в игровой час пересчитывает вес люменлиска для биома карты: список зверей, приемлемых
-/// по температуре, меняется с сезоном, и доля не должна уходить к тёплолюбивым зверям, которых
-/// игра на карту не пускает.
+/// Пересчитывает вес люменлиска для биома открытой карты — в первый тик после перехода на неё и дальше
+/// раз в игровой час: список зверей, приемлемых по температуре, меняется с сезоном, и доля не должна
+/// уходить к тёплолюбивым зверям, которых игра на карту не пускает.
 /// </summary>
 public class LumenliskWildlifeTracker : MapComponent
 {
     private const int RefreshIntervalTicks = 2500;
+
+    // Карта, для которой вес считался в последний раз. Вес лежит в общих дефах биома, а сезонные списки
+    // зверей у карт одного биома разные: после перехода на другую карту вес пересчитывается сразу,
+    // не в ближайший час.
+    private static Map? lastAppliedMap;
 
     public LumenliskWildlifeTracker(Map map) : base(map)
     {
@@ -40,9 +45,27 @@ public class LumenliskWildlifeTracker : MapComponent
 
     public override void MapComponentTick()
     {
+        // Вес считается только для открытой карты: карта, тикающая в фоне, не должна его менять.
+        if (Find.CurrentMap != map)
+        {
+            return;
+        }
+        if (lastAppliedMap != map)
+        {
+            lastAppliedMap = map;
+            WildSpawnShare.Apply(map);
+        }
         if (map.IsHashIntervalTick(RefreshIntervalTicks))
         {
             WildSpawnShare.Apply(map);
+        }
+    }
+
+    public override void MapRemoved()
+    {
+        if (lastAppliedMap == map)
+        {
+            lastAppliedMap = null;
         }
     }
 }
