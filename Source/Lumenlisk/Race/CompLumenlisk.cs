@@ -198,7 +198,7 @@ public class CompLumenlisk : ThingComp
         yield return new Command_Action
         {
             defaultLabel = LumenliskKeys.CommandFormCocoon.Translate(),
-            defaultDesc = LumenliskKeys.CommandFormCocoonDesc.Translate(pawn.LabelShort.CapitalizeFirst()),
+            defaultDesc = LumenliskKeys.CommandFormCocoonDesc.Translate(pawn.LabelShort.CapitalizeFirst(), Props.tamedCocoonMinFoodLevel.ToStringPercent()),
             icon = ContentFinder<Texture2D>.Get(CocoonGizmoIcon),
             action = onClick,
             Disabled = !readiness.Accepted,
@@ -216,7 +216,7 @@ public class CompLumenlisk : ThingComp
         }
         if (pawn.needs.food.CurLevelPercentage <= Props.tamedCocoonMinFoodLevel)
         {
-            return LumenliskKeys.CommandFormCocoonHungry.Translate();
+            return LumenliskKeys.CommandFormCocoonHungry.Translate(Props.tamedCocoonMinFoodLevel.ToStringPercent());
         }
         return FindCocoonCell(pawn).IsValid
             ? AcceptanceReport.WasAccepted
