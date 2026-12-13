@@ -35,8 +35,9 @@ public class CompLumenlisk : ThingComp
     // До какого тика зверь не принимает новое решение о коконе.
     private int nextCocoonDecisionTick;
 
-    // Все виды люменлисков. Новый вид в дефах добавляется и сюда — иначе для него не работает
-    // бегство и гизмо кокона.
+    // Все виды люменлисков — их узнаёт узел дерева мыслей экономного режима (JobGiver_FleeLargePawns).
+    // Новый вид в дефах добавляется и сюда, иначе для него не работает экономное бегство; бегство тиком
+    // и гизмо кокона сидят в компе расы и от списка не зависят.
     public static bool IsLumenlisk(ThingDef? def)
     {
         return def == Lumenlisk_DefOf.Lumenlisk || def == Lumenlisk_DefOf.Lumenlisk_Domestic;
@@ -144,8 +145,14 @@ public class CompLumenlisk : ThingComp
         base.PostPostApplyDamage(dinfo, totalDamageDealt);
         if (totalDamageDealt > 0f && Pawn.Spawned && !Pawn.Dead)
         {
-            lastAttacker = dinfo.Instigator;
-            lastAttackerTick = Find.TickManager.TicksGame;
+            // Помнит того, кто может быть врагом, — зверя, человека, турель: огонь без поджигателя подставляет
+            // вместо стрелка себя и не должен затирать память о ранившем. Pawn здесь — свойство компа, поэтому
+            // типы записаны с пространством имён.
+            if (dinfo.Instigator is Verse.Pawn or Verse.Building)
+            {
+                lastAttacker = dinfo.Instigator;
+                lastAttackerTick = Find.TickManager.TicksGame;
+            }
             Pawn.abilities.GetAbility(Lumenlisk_DefOf.Lumenlisk_Disorientation)?.QueueCastingJob(Pawn, LocalTargetInfo.Invalid);
         }
     }
@@ -277,8 +284,8 @@ public class CompLumenlisk : ThingComp
         FormCocoon();
     }
 
-    // Дикий зверь решает раз в игровые сутки, и каждый раз отказ не окончательный: за два года
-    // взрослой жизни шанс хотя бы раз решиться — около 84 %. Решивший запоминается до конца жизни.
+    // Дикий зверь решает раз в игровые сутки, и каждый раз отказ не окончательный: за 60 взрослых дней
+    // (год) шанс хотя бы раз решиться — около 84 %, за два года — около 97 %. Решивший запоминается до конца жизни.
     private bool DecideAboutCocoon()
     {
         int now = Find.TickManager.TicksGame;
@@ -332,8 +339,9 @@ public class CompLumenlisk : ThingComp
                 {
                     continue;
                 }
+                // Радиус — по прямой, как в спеке: углы квадрата поиска дальше 4 клеток не годятся.
                 float distance = cell.DistanceToSquared(pawn.Position);
-                if (distance < bestDistance)
+                if (distance <= CocoonSearchRadius * CocoonSearchRadius && distance < bestDistance)
                 {
                     bestDistance = distance;
                     best = cell;

@@ -175,13 +175,19 @@ public static class LumenliskDevTools
                 pawn.health.RemoveHediff(worn[i]);
             }
         }
-        action();
-        for (int i = 0; i < worn.Length; i++)
+        try
         {
-            Hediff? hediff = worn[i];
-            if (hediff != null)
+            action();
+        }
+        finally
+        {
+            for (int i = 0; i < worn.Length; i++)
             {
-                pawn.health.AddHediff(hediff, hediff.Part);
+                Hediff? hediff = worn[i];
+                if (hediff != null)
+                {
+                    pawn.health.AddHediff(hediff, hediff.Part);
+                }
             }
         }
     }

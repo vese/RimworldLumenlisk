@@ -12,11 +12,11 @@
 THE ANIMAL
 - A solitary herbivore that rarely wanders into boreal and temperate forests, jungles, grasslands and deserts — and, with Odyssey, into glowforests and lava fields.
 - Flees from anything the size of a colonist or larger; it senses vibrations.
-- Calm and easy to tame once you catch it; yields valuable glowing lumen hide.
+- Hard to tame in the wild (80% wildness), calm once tamed; yields valuable glowing lumen hide.
 
 TRAINABLE ABILITIES
 - Disorientation (requires Obedience): a pulse that hinders nearby hostiles (-accuracy, -speed) and sharpens allies (+accuracy, ignores smoke and weather). Cast by hand once trained, released on its own when a trained animal sees an enemy close — or out of pain, which even a wild animal does.
-- Light of Vitality (requires Obedience): allies around the animal get hungry and tired slower for a short time.
+- Light of Vitality (requires Obedience): allies around the animal get hungry and tired slower for a whole day.
 
 REPRODUCTION
 - A well-fed adult tame lumenlisk forms a cocoon on command; a wild one does so rarely, on its own. Three days later two hatchlings emerge. Destroying the cocoon kills them.
@@ -30,11 +30,11 @@ Source: https://github.com/vese/RimworldLumenlisk
 ЖИВОТНОЕ
 - Одиночный травоядный зверь, изредка забредающий в тайгу, умеренные и тропические леса, на луга и в пустыни, а с Odyssey — ещё в светящиеся леса и на лавовые поля.
 - Убегает от всех существ размером с колониста и крупнее — оно чувствует вибрации.
-- Спокойное и легко приручается, если удастся догнать; даёт ценную светящуюся люмчешую.
+- В дикой природе плохо приручается (дикость 80 %), приручённое — спокойное; даёт ценную светящуюся люмчешую.
 
 ОБУЧАЕМЫЕ СПОСОБНОСТИ
 - Дезориентация (требует «Следовать»): импульс, который мешает врагам рядом (−точность, −скорость) и помогает союзникам (+точность, игнорирует дым и погоду). После обучения применяется вручную и сам при близости врага; от боли импульс выпускает даже необученный дикий зверь.
-- Свет живучести (требует «Следовать»): союзники рядом с животным медленнее голодают и устают в течение короткого времени.
+- Свет живучести (требует «Следовать»): союзники рядом с животным медленнее голодают и устают в течение целых суток.
 
 РАЗМНОЖЕНИЕ
 - Сытый взрослый приручённый люменлиск образует кокон по приказу, дикий — изредка сам. Через три дня из него выходят два детёныша. Уничтожение кокона убивает их.
