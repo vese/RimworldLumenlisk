@@ -201,7 +201,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - **XML `Class="..."`** для типов с namespace — только полное имя (`Lumenlisk.CompProperties_Lumenlisk`): короткие
   имена разрешаются лишь для `IgnoredNamespaceNames` (Verse, RimWorld, …).
 - **`[DefOf]`**: поле обязательно должно совпадать с `defName` существующего дефа, иначе ошибка при загрузке.
-  `AbilityDef` и `TrainableDef` с одинаковым `defName` в один DefOf-класс не положить.
+  `AbilityDef` и `TrainableDef` с одинаковым `defName` в один DefOf-класс не положить. Поле заводится только под
+  то, что читает код: дефы, связанные в XML (`<ringFleck>`, `<casterHediff>`…), проверяет сама ссылка в XML.
 - **Способности животных**: `PawnKindDef.abilities` → `pawn.abilities.GainAbility`. Гизмо животного требуют
   `displayGizmoWhileUndrafted=true` + `disableGizmoWhileUndrafted=false`, показываются только животному колонии.
   `CompProperties_AbilityRequiresTrainable` лишь прячет гизмо до обучения (`ShouldHideGizmo`) — `QueueCastingJob`
