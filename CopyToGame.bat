@@ -27,7 +27,8 @@ if not defined DEST (
 :: DLLs are not rebuilt and git is not touched: the game gets the DLLs from 1.6\Assemblies and 1.7\Assemblies as they are.
 
 :: Keep PublishedFileId.txt (the Workshop item id) from the game folder: otherwise the rd below wipes the mod
-:: folder, and the next upload to Steam creates a NEW item instead of updating the existing one.
+:: folder, and the next upload to Steam creates a NEW item instead of updating the existing one. The file
+:: depends on the publication and on the machine, so git ignores it (.gitignore).
 :: Only the mod's own folder is deleted: if it exists, it must hold the mod's About\About.xml and must not be
 :: the repository itself. A typo in .env - the Mods root, the game folder, the repository - stops the script
 :: before anything is deleted. About.xml is read through type: findstr cannot open a file whose path has
