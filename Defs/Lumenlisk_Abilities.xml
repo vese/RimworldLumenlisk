@@ -207,7 +207,7 @@
   <HediffDef>
     <defName>Lumenlisk_Hatchling</defName>
     <label>newly hatched</label>
-    <description>Fresh out of the cocoon: crawls slowly, barely ever sleeps and is too bewildered to run from anyone.</description>
+    <description>Fresh out of the cocoon: crawls slowly, barely ever sleeps and is too bewildered to run from colonists.</description>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>
