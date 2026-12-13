@@ -20,7 +20,8 @@ public class CompGlower_Moving : CompGlower
     {
         base.PostSpawnSetup(respawningAfterLoad);
         registeredCell = parent.Position;
-        // Радиус сохраняется вместе с компом, поэтому после загрузки он приводится в согласие с хедиффом.
+        // Радиус в сейве не хранится (в 1.6 и 1.7 CompGlower сохраняет только признак «горит» и цвет), поэтому
+        // после загрузки он выводится из хедиффа заново.
         SetBoosted(HasVitalityGlow());
     }
 

@@ -43,6 +43,12 @@ public class Building_LumenliskCocoon : Building
         Scribe_Values.Look(ref hatchTick, "hatchTick", 0);
         Scribe_Defs.Look(ref hatchlingKind, "hatchlingKind");
         Scribe_Collections.Look(ref parentTraits, "parentTraits", LookMode.Def);
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            // Кокон из старого сейва не помнит черт родителя: у отсутствующего в сейве узла загрузчик оставляет
+            // список пустой ссылкой.
+            parentTraits ??= new List<HediffDef>();
+        }
     }
 
     // Вызывается до спавна — из CompLumenlisk.FormCocoon.
