@@ -31,7 +31,9 @@ if not defined DEST (
 :: depends on the publication and on the machine, so git ignores it (.gitignore).
 :: Only the mod's own folder is deleted: if it exists, it must hold the mod's About\About.xml and must not be
 :: the repository itself. A typo in .env - the Mods root, the game folder, the repository - stops the script
-:: before anything is deleted. About.xml is read through type: findstr cannot open a file whose path has
+:: before anything is deleted. A repository is also recognised by its content - this script or a .git inside
+:: the folder: the same place written otherwise (a short 8.3 name, a junction) does not match as a string.
+:: About.xml is read through type: findstr cannot open a file whose path has
 :: letters outside the ANSI code page, but it reads the text from the pipe fine.
 set "DEST_ERROR="
 for %%I in ("!DEST!") do set "DEST_FULL=%%~fI"
@@ -39,6 +41,8 @@ for %%I in ("%~dp0.") do set "REPO_FULL=%%~fI"
 if "!DEST_FULL:~-1!"=="\" set "DEST_FULL=!DEST_FULL:~0,-1!"
 if exist "!DEST!" (
     if /i "!DEST_FULL!"=="!REPO_FULL!" set "DEST_ERROR=is the repository itself"
+    if exist "!DEST!\CopyToGame.bat" set "DEST_ERROR=holds CopyToGame.bat - a repository, not a mod folder"
+    if exist "!DEST!\.git" set "DEST_ERROR=holds .git - a repository, not a mod folder"
     type "!DEST!\About\About.xml" 2>nul | findstr /i /c:"Lumenlisk" >nul 2>&1
     if errorlevel 1 set "DEST_ERROR=is not a Lumenlisk mod folder"
 )
