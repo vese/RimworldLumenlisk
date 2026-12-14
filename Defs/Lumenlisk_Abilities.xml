@@ -232,7 +232,7 @@
   <!-- Кольцо импульса: белое, мягкие края, цвет задаёт FleckDef. Скорость роста общая для всех
        экземпляров флека, поэтому у каждого применения своё кольцо; кольцо в текстуре занимает
        0,8125 её ширины, живёт 0,68 с (0,04 + 0,14 + 0,5) и стартует почти с нуля:
-       радиус × 2 / 0,8125 / 0,68 → 8 клеток = 29, 6 клеток = 21,7, 3,2 клетки = 9,4. -->
+       радиус × 2 / 0,8125 / 0,68 → 8 клеток = 29, 6 клеток = 21,7, 3,2 клетки = 11,6. -->
   <FleckDef Name="LumenliskRingBase" ParentName="FleckBase" Abstract="True">
     <altitudeLayer>MoteOverhead</altitudeLayer>
     <fadeInTime>0.04</fadeInTime>
@@ -263,7 +263,7 @@
 
   <FleckDef ParentName="LumenliskRingBase">
     <defName>Lumenlisk_RingGreen</defName>
-    <growthRate>9.4</growthRate>
+    <growthRate>11.6</growthRate>
     <graphicData>
       <color>(150,255,170,255)</color>
     </graphicData>
