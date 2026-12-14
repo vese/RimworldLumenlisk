@@ -45,8 +45,11 @@ public class LumenliskWildlifeTracker : MapComponent
 
     public override void MapComponentTick()
     {
-        // Вес считается только для открытой карты: карта, тикающая в фоне, не должна его менять.
-        if (Find.CurrentMap != map)
+        // Вес лежит в общих дефах биома, а сезонные списки зверей у карт одного биома разные: пока открыта карта
+        // того же биома, считает только она — иначе карты перетирали бы вес друг друга. Карта другого биома пишет
+        // в свои дефы и считает даже в фоне: дикие звери приходят и на неё, а её список меняется с сезоном.
+        Map current = Find.CurrentMap;
+        if (current != map && current != null && current.Biome == map.Biome)
         {
             return;
         }
