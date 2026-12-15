@@ -15,20 +15,6 @@
   <Lumenlisk.CommandFormCocoonNotAdult>Свернуться в кокон может только взрослый люменлиск.</Lumenlisk.CommandFormCocoonNotAdult>
   <Lumenlisk.CommandFormCocoonHungry>Слишком голоден: нужна сытость выше {0}.</Lumenlisk.CommandFormCocoonHungry>
   <Lumenlisk.CommandFormCocoonCellBlocked>Рядом нет места: возле зверя нужна свободная клетка без зданий.</Lumenlisk.CommandFormCocoonCellBlocked>
-  <Lumenlisk.SettingsWeightsTitle>Вес люменлиска по биомам:</Lumenlisk.SettingsWeightsTitle>
-  <Lumenlisk.SettingsWeightsDesc>Вес люменлиска относительно других зверей биома: чем он выше, тем чаще пришедшей группой диких животных оказываются люменлиски. Вес 0 или убранная строка — зверь в этом биоме не появляется. Общее число диких животных не меняется.</Lumenlisk.SettingsWeightsDesc>
-  <Lumenlisk.SettingsWeightsAdd>Добавить биом…</Lumenlisk.SettingsWeightsAdd>
-  <Lumenlisk.SettingsWeightsAddTip>Любой биом игры, которого нет в таблице, — в том числе из другого мода. Новая строка получает вес 0,005.</Lumenlisk.SettingsWeightsAddTip>
-  <Lumenlisk.SettingsWeightsNothingToAdd>Добавлять нечего: все биомы уже в таблице или поиск ничего не находит.</Lumenlisk.SettingsWeightsNothingToAdd>
-  <Lumenlisk.SettingsWeightsSearchTip>Поиск по названию биома или имени дефа.</Lumenlisk.SettingsWeightsSearchTip>
-  <Lumenlisk.SettingsWeightsBiome>Биом</Lumenlisk.SettingsWeightsBiome>
-  <Lumenlisk.SettingsWeightsWeight>Вес</Lumenlisk.SettingsWeightsWeight>
-  <Lumenlisk.SettingsWeightsShare>Доля групп</Lumenlisk.SettingsWeightsShare>
-  <Lumenlisk.SettingsWeightsShareTip>Примерная доля люменлисков среди групп диких животных, приходящих в этом биоме, — по весам зверей, загруженных в игре сейчас. Не редактируется: она следует из веса.</Lumenlisk.SettingsWeightsShareTip>
-  <Lumenlisk.SettingsWeightsPercent>{0} %</Lumenlisk.SettingsWeightsPercent>
-  <Lumenlisk.SettingsWeightsRemove>Убрать: в этом биоме люменлиски не появляются.</Lumenlisk.SettingsWeightsRemove>
-  <Lumenlisk.SettingsWeightsMissing>(биом не найден)</Lumenlisk.SettingsWeightsMissing>
-  <Lumenlisk.SettingsWeightsNone>Биомов нет: люменлиски не появляются нигде.</Lumenlisk.SettingsWeightsNone>
   <Lumenlisk.SettingsFleeTitle>Как люменлиск замечает угрозы:</Lumenlisk.SettingsFleeTitle>
   <Lumenlisk.SettingsFleeConstant>Проверять каждые полсекунды</Lumenlisk.SettingsFleeConstant>
   <Lumenlisk.SettingsFleeConstantDesc>Зверь каждые полсекунды сам осматривается и, заметив крупное существо, бросает любое занятие и убегает бегом. Нагрузка чуть выше: один просмотр списка пешек карты на зверя за полсекунды — на обычной карте это незаметно.</Lumenlisk.SettingsFleeConstantDesc>

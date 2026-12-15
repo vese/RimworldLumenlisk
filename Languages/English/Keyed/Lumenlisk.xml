@@ -15,20 +15,6 @@
   <Lumenlisk.CommandFormCocoonNotAdult>Only an adult lumenlisk can form a cocoon.</Lumenlisk.CommandFormCocoonNotAdult>
   <Lumenlisk.CommandFormCocoonHungry>Too hungry: the animal needs to be more than {0} fed.</Lumenlisk.CommandFormCocoonHungry>
   <Lumenlisk.CommandFormCocoonCellBlocked>No room nearby: needs a free cell without buildings next to the animal.</Lumenlisk.CommandFormCocoonCellBlocked>
-  <Lumenlisk.SettingsWeightsTitle>Weight of lumenlisks by biome:</Lumenlisk.SettingsWeightsTitle>
-  <Lumenlisk.SettingsWeightsDesc>How heavily the lumenlisk weighs against the other animals of the biome: the higher the weight, the more often a group of wild animals arriving there is a lumenlisk. Weight 0 or a removed row means lumenlisks never come to that biome. The overall number of wild animals does not change.</Lumenlisk.SettingsWeightsDesc>
-  <Lumenlisk.SettingsWeightsAdd>Add biome…</Lumenlisk.SettingsWeightsAdd>
-  <Lumenlisk.SettingsWeightsAddTip>Any biome of the game that is not in the table yet — including biomes from other mods. A new row starts at weight 0.005.</Lumenlisk.SettingsWeightsAddTip>
-  <Lumenlisk.SettingsWeightsNothingToAdd>Nothing to add: every biome is already in the table, or the search finds none.</Lumenlisk.SettingsWeightsNothingToAdd>
-  <Lumenlisk.SettingsWeightsSearchTip>Search by biome name or def name.</Lumenlisk.SettingsWeightsSearchTip>
-  <Lumenlisk.SettingsWeightsBiome>Biome</Lumenlisk.SettingsWeightsBiome>
-  <Lumenlisk.SettingsWeightsWeight>Weight</Lumenlisk.SettingsWeightsWeight>
-  <Lumenlisk.SettingsWeightsShare>Share of groups</Lumenlisk.SettingsWeightsShare>
-  <Lumenlisk.SettingsWeightsShareTip>Approximate share of lumenlisks among the groups of wild animals that arrive in this biome, by the animal weights of the game as it is loaded now. Not editable: it follows from the weight.</Lumenlisk.SettingsWeightsShareTip>
-  <Lumenlisk.SettingsWeightsPercent>{0} %</Lumenlisk.SettingsWeightsPercent>
-  <Lumenlisk.SettingsWeightsRemove>Remove: lumenlisks will not come to this biome.</Lumenlisk.SettingsWeightsRemove>
-  <Lumenlisk.SettingsWeightsMissing>(biome not found)</Lumenlisk.SettingsWeightsMissing>
-  <Lumenlisk.SettingsWeightsNone>No biomes: lumenlisks do not come anywhere.</Lumenlisk.SettingsWeightsNone>
   <Lumenlisk.SettingsFleeTitle>How lumenlisks notice threats:</Lumenlisk.SettingsFleeTitle>
   <Lumenlisk.SettingsFleeConstant>Check every half second</Lumenlisk.SettingsFleeConstant>
   <Lumenlisk.SettingsFleeConstantDesc>Every half second the animal looks around on its own and, seeing a large creature, drops whatever it is doing and runs. Slightly more work: one pass over the map's pawn list per animal per half second — imperceptible on a normal map.</Lumenlisk.SettingsFleeConstantDesc>
