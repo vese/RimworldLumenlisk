@@ -159,19 +159,21 @@
       <Wildness>0.8</Wildness>
     </statBases>
     <race>
-      <!-- Веса — стартовые: при загрузке мод пересчитывает их под долю из настроек мода (Specs/animal.md, спека 7).
-           Список биомов остаётся таким, как здесь. Биомы Odyssey — с MayRequire: игра читает такую запись только
-           при активном DLC, без него мод грузится без ошибок. -->
+      <!-- Стартовые веса таблицы настроек (Specs/animal.md, спека 7): у кого таблица ещё не правлена, мод при
+           загрузке переписывает её отсюда — XML-патч меняет веса и список биомов для таких игроков. Четыре ступени,
+           каждая вдвое меньше предыдущей: 0,02 — тропический и светящийся лес; 0,01 — умеренный лес и пустынный
+           кустарник; 0,005 — тайга, луга, пустыня, лавовые поля; 0,0025 — экстремальная пустыня. Биомы Odyssey —
+           с MayRequire: игра читает такую запись только при активном DLC, без него мод грузится без ошибок. -->
       <wildBiomes>
-        <BorealForest>0.07</BorealForest>
-        <TemperateForest>0.08</TemperateForest>
-        <TropicalRainforest>0.05</TropicalRainforest>
-        <AridShrubland>0.08</AridShrubland>
-        <Desert>0.04</Desert>
-        <ExtremeDesert>0.03</ExtremeDesert>
-        <Grasslands MayRequire="Ludeon.RimWorld.Odyssey">0.08</Grasslands>
-        <Glowforest MayRequire="Ludeon.RimWorld.Odyssey">0.05</Glowforest>
-        <LavaField MayRequire="Ludeon.RimWorld.Odyssey">0.04</LavaField>
+        <TropicalRainforest>0.02</TropicalRainforest>
+        <Glowforest MayRequire="Ludeon.RimWorld.Odyssey">0.02</Glowforest>
+        <TemperateForest>0.01</TemperateForest>
+        <AridShrubland>0.01</AridShrubland>
+        <BorealForest>0.005</BorealForest>
+        <Grasslands MayRequire="Ludeon.RimWorld.Odyssey">0.005</Grasslands>
+        <Desert>0.005</Desert>
+        <LavaField MayRequire="Ludeon.RimWorld.Odyssey">0.005</LavaField>
+        <ExtremeDesert>0.0025</ExtremeDesert>
       </wildBiomes>
     </race>
   </ThingDef>

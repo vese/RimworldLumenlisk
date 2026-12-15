@@ -38,10 +38,9 @@ flowchart LR
 
 Все Harmony-патчи лежат в сборке мода; применяет их один статический конструктор —
 `System/Lumenlisk_HarmonyInit`. Класс мода `LumenliskMod` — окно настроек (`System/LumenliskSettings`:
-доля люменлисков среди диких животных и режим бегства); `System/LumenliskStartup` — статический конструктор, который
-пересчитывает вес зверя в биомах под эту настройку (`System/WildSpawnShare`). Компонент карты
-`System/LumenliskWildlifeTracker` повторяет пересчёт для новой карты, в первый тик после перехода на карту и дальше
-раз в игровой час — только пока карта открыта.
+вес люменлиска по биомам и режим бегства); `System/LumenliskStartup` — статический конструктор, который заполняет
+таблицу весов стартовыми значениями из дефа зверя и применяет её (`System/WildBiomeWeights`). Компонент карты
+`System/LumenliskWildlifeTracker` применяет те же веса заново для каждой новой карты.
 Один XML-патч — `Patches/Lumenlisk_Patches.xml`: добавляет стату `MeleeHitChance` поле
 `postProcessStatFactors`, чтобы множители хедиффов умножали готовый шанс попадания в ближнем бою.
 Остальные точки входа — компоненты, узел дерева мыслей (экономный режим бегства) и гизмо режима бога.
@@ -78,11 +77,11 @@ flowchart LR
     PG -->|"добавляет гизмо мода к гизмо игры"| TG
     DEV -.-> PG
     DEFOF -.-> COMP
-    STARTUP -.->|"WildSpawnShare.ApplyAll"| COMP
-    TRACKER["System/LumenliskWildlifeTracker<br/>MapComponent: веса для открытой карты — при создании, при переходе и раз в час"]:::entry
+    STARTUP -.->|"WildBiomeWeights.ApplyAll"| COMP
+    TRACKER["System/LumenliskWildlifeTracker<br/>MapComponent: веса заново для каждой новой карты"]:::entry
     THINK["Defs/Lumenlisk_ThinkTree.xml<br/>ThinkTreeDef Lumenlisk_FleeLargePawns<br/>insertTag Animal_PreMain"]:::entry
 
-    TRACKER -.->|"WildSpawnShare.Apply"| COMP
+    TRACKER -.->|"WildBiomeWeights.ApplyAll"| COMP
     THINK -.->|"thinkRoot: JobGiver_FleeLargePawns"| COMP
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
@@ -277,7 +276,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    SYS["System/<br/>LumenliskMod · LumenliskSettings · LumenliskStartup · LumenliskWildlifeTracker · WildSpawnShare<br/>Lumenlisk_DefOf · Lumenlisk_HarmonyInit<br/>AnimalTraitsCompat"]:::entry
+    SYS["System/<br/>LumenliskMod · LumenliskSettings · LumenliskStartup · LumenliskWildlifeTracker · WildBiomeWeights<br/>Lumenlisk_DefOf · Lumenlisk_HarmonyInit<br/>AnimalTraitsCompat"]:::entry
     RACE["Race/<br/>CompLumenlisk · CompGlower_Moving<br/>JobGiver_FleeLargePawns<br/>CompProperties_*"]
     ABIL["Abilities/<br/>Ability_Lumenlisk · CompAbilityEffect_Pulse<br/>HediffComp_VitalityAura · Patch_ShotReport<br/>LumenliskBuffPart"]
     COC["Cocoon/<br/>Building_LumenliskCocoon · LumenliskCocoonTracker<br/>LumenliskCocoonLetter"]
@@ -289,7 +288,7 @@ flowchart LR
     SYS -->|"PatchAll"| ABIL
     SYS -->|"PatchAll"| LEA
     SYS -->|"PatchAll"| DEV
-    SYS -.->|"веса вида в биомах под настройку"| RACE
+    SYS -.->|"веса вида в биомах из таблицы настроек"| RACE
     SYS -.->|"fleeCheckEveryHalfSecond: какой режим бегства действует"| RACE
     RACE -->|"каст Lumenlisk_Disorientation"| ABIL
     RACE -.->|"CompGlower_Moving следит за хедиффом<br/>Lumenlisk_VitalityGlow из Lumenlisk_Abilities.xml"| ABIL
@@ -304,7 +303,7 @@ flowchart LR
     DEV -.->|"ShiftHatchTick · Hatch"| COC
     RACE -->|"CocoonFormed · CommandFormCocoon"| KEYS
     COC -->|"CocoonHatchesIn · CocoonLetter* · CocoonHatched · CocoonDestroyed"| KEYS
-    SYS -->|"SettingsSpawnChance* · SettingsFlee*"| KEYS
+    SYS -->|"SettingsWeights* · SettingsFlee*"| KEYS
     RACE & ABIL & COC & LEA & FX -.->|"имена дефов"| SYS
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;

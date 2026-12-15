@@ -12,9 +12,9 @@ Patches/                       — XML-патч: стат-множитель в 
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
-  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (доля среди диких животных,
-                  режим бегства), LumenliskStartup + WildSpawnShare (вес вида в биомах),
-                  LumenliskWildlifeTracker (пересчёт веса для открытой карты — при создании, при переходе на неё и сезонный),
+  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (вес по биомам, режим бегства),
+                  режим бегства), LumenliskStartup + WildBiomeWeights (вес вида в биомах из таблицы настроек),
+                  LumenliskWildlifeTracker (веса заново для каждой новой карты),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
@@ -334,18 +334,19 @@ language Russian has N errors` — 9, все в самом переводе по
   <способность>» (ванильные подписи одинаковы, а `Command.GroupsWith` склеивает одинаковые гизмо в одну кнопку на обе).
   Своей кнопки применения нет: обычные гизмо способностей в режиме бога работают и без дрессировки.
   Полный список — `Specs/cocoon.md`, спека 8.
-- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: ползунок «Доля люменлисков среди диких животных»
-  (0–5 %, шаг 0,1 %, по умолчанию 0,1 % — зверь редкий) и переключатель «Как люменлиск замечает угрозы» — две
-  radio-кнопки с пояснением в подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`). Применяются
-  сразу и хранятся в настройках игры. `WildSpawnShare` пересчитывает вес вида в каждом биоме под долю D:
-  вес = D / (1 − D) × сумма весов остальных зверей (`BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`),
-  приватный кэш `cachedAnimalCommonalities` сбрасывается рефлексией. Пересчёт — при загрузке (`LumenliskStartup`),
-  при создании и загрузке карты (конструктор `LumenliskWildlifeTracker`: смена языка в главном меню пересоздаёт
-  все дефы, а статический конструктор повторно не выполняется), при смене настройки и для открытой карты
-  (`LumenliskWildlifeTracker` — в первый тик после перехода на неё и дальше раз в игровой час; исключает зверей,
-  которых сезон не пускает на карту; из карт одного биома пересчитывает только открытая — вес один на биом,
-  в общих дефах; карта другого биома пишет в свои дефы и считает и в фоне). Спеки —
-  `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
+- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: таблица «Вес люменлиска по биомам»
+  (`wildBiomeWeights`: defName биома → вес; строки — по убыванию веса; правка веса числом, кнопка «убрать»,
+  «Добавить биом…» — `FloatMenu` по всем `BiomeDef` вне таблицы, с поиском по названию и имени дефа; рядом —
+  примерная доля групп: вес / (вес + сумма `BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`
+  остальных зверей биома)) и переключатель «Как люменлиск замечает угрозы» — две radio-кнопки с пояснением в
+  подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`). Применяются сразу и хранятся в настройках игры.
+  `WildBiomeWeights.ApplyAll` приводит `RaceProperties.wildBiomes` зверя к таблице (`Sync`: меняет вес записи,
+  убирает записи без строки и с нулевым весом, добавляет новым биомам — `DefDatabase<BiomeDef>.GetNamedSilentFail`;
+  одна запись на биом), приватный кэш `cachedAnimalCommonalities` сбрасывается рефлексией у всех биомов. Применение —
+  при загрузке (`LumenliskStartup`: таблицу, которую ещё не правили, — флаг `wildBiomeWeightsEdited` — заполняет
+  `wildBiomes` дефа), при создании карты (конструктор `LumenliskWildlifeTracker`: смена языка в главном меню
+  пересоздаёт все дефы, а статический конструктор повторно не выполняется) и при каждом изменении таблицы.
+  Сезонного пересчёта нет: вес задан прямо. Спеки — `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*`
   с значением по умолчанию в C# и явным значением в XML.
 
@@ -532,6 +533,19 @@ language Russian has N errors` — 9, все в самом переводе по
   в файле настроек только отличные от него поля. Число в аргумент перевода — `ToString("0.0",
   CultureInfo.InvariantCulture)`: в русской локали `ToString("0.0")` даёт запятую. `MapComponent` без `ExposeData`
   в сейв ничего не пишет; конструктор компонента вызывается при создании и загрузке карты.
+- **Настройка-словарь**: `Scribe_Collections.Look(ref Dictionary<string, float>, "label", LookMode.Value,
+  LookMode.Value)` пишется и читается двумя списками (`<keys><li>…</li></keys><values>…</values>`). Пустой словарь
+  игра не записывает, а при загрузке пропущенного узла поле остаётся null — после `Look` нужно `??= new`.
+  Формат `<li><key>…</key><value>…</value></li>` игра молча не читает.
+- **Таблица в окне настроек** (собрано на 1.6 и 1.7; сверено по декомпиляции 1.6): своя строка —
+  `Listing_Standard.GetRect(h)`; `Widgets.TextField`, `Widgets.ButtonText(rect, label, active: false)`,
+  `Widgets.TextFieldNumeric(rect, ref float, ref string buffer, min, max)` (буфер — свой на поле; null — покажет
+  значение), `Widgets.ButtonImage(rect, TexButton.Delete, true, tooltip)`, `Widgets.DrawHighlightIfMouseover(rect)`,
+  `TooltipHandler.TipRegion(rect, new TipSignal(text))`, `Find.WindowStack.Add(new FloatMenu(List<FloatMenuOption>))`
+  (длинное меню прокручивается само), прокрутка — `GUI.BeginScrollView(outRect, scroll, viewRect)` / `GUI.EndScrollView()`;
+  `Dialog_ModSettings` — 900×700, своей прокрутки нет.
+- **Стартовые звери новой карты** рассыпает `GenStep_Animals` тем же `WildAnimalSpawner.SpawnRandomWildAnimalAt` —
+  до заполнения экосистемы карты; вес вида в этот момент уже применён.
 - **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
   размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
