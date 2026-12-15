@@ -15,6 +15,7 @@
   <Lumenlisk.CommandFormCocoonNotAdult>Свернуться в кокон может только взрослый люменлиск.</Lumenlisk.CommandFormCocoonNotAdult>
   <Lumenlisk.CommandFormCocoonHungry>Слишком голоден: нужна сытость выше {0}.</Lumenlisk.CommandFormCocoonHungry>
   <Lumenlisk.CommandFormCocoonCellBlocked>Рядом нет места: возле зверя нужна свободная клетка без зданий.</Lumenlisk.CommandFormCocoonCellBlocked>
+  <Lumenlisk.SettingsWeightsHint>Как часто люменлиски появляются в каждом биоме, задано в дефах мода. Это меняют модом Choose Wild Animal Spawns (Steam Workshop) или XML-патчем — настройки весов здесь нет.</Lumenlisk.SettingsWeightsHint>
   <Lumenlisk.SettingsFleeTitle>Как люменлиск замечает угрозы:</Lumenlisk.SettingsFleeTitle>
   <Lumenlisk.SettingsFleeConstant>Проверять каждые полсекунды</Lumenlisk.SettingsFleeConstant>
   <Lumenlisk.SettingsFleeConstantDesc>Зверь каждые полсекунды сам осматривается и, заметив крупное существо, бросает любое занятие и убегает бегом. Нагрузка чуть выше: один просмотр списка пешек карты на зверя за полсекунды — на обычной карте это незаметно.</Lumenlisk.SettingsFleeConstantDesc>
