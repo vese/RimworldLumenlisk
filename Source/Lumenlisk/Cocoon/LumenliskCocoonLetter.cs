@@ -1,3 +1,4 @@
+using RimWorld.Planet;
 using Verse;
 
 namespace Lumenlisk;
@@ -16,10 +17,15 @@ public class LumenliskCocoonLetter : LetterWithTimeout
         Scribe_Values.Look(ref text, "text");
     }
 
-    // Клик — камера к ближайшему кокону; письмо остаётся, пока идёт отсчёт.
+    // Клик — камера к ближайшему кокону; письмо остаётся, пока идёт отсчёт. Карты с коконами может уже
+    // не быть: поселение бросили, а запись письма осталась в архиве — тогда камера никуда не едет.
     public override void OpenLetter()
     {
-        CameraJumper.TryJumpAndSelect(lookTargets.PrimaryTarget);
+        GlobalTargetInfo target = lookTargets.PrimaryTarget;
+        if (CameraJumper.CanJump(target))
+        {
+            CameraJumper.TryJumpAndSelect(target);
+        }
     }
 
     // Письмо с таймаутом игра сама открывает в последний тик перед истечением — то есть камера сама
