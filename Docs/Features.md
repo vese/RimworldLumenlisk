@@ -296,7 +296,7 @@ flowchart LR
     DEV -.->|"ShiftHatchTick · Hatch"| COC
     RACE -->|"CocoonFormed · CommandFormCocoon"| KEYS
     COC -->|"CocoonHatchesIn · CocoonLetter* · CocoonHatched · CocoonDestroyed"| KEYS
-    SYS -->|"SettingsFlee*"| KEYS
+    SYS -->|"SettingsFlee* · SettingsWeightsHint"| KEYS
     RACE & ABIL & COC & LEA & FX -.->|"имена дефов"| SYS
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;

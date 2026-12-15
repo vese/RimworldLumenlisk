@@ -35,6 +35,9 @@ public class LumenliskMod : Mod
             Settings.fleeCheckEveryHalfSecond = false;
         }
         listing.Label((Settings.fleeCheckEveryHalfSecond ? LumenliskKeys.SettingsFleeConstantDesc : LumenliskKeys.SettingsFleeOnDecisionDesc).Translate());
+        // Весов в настройках нет: подсказка ведёт к стороннему моду, который задаёт частоту зверей по биомам.
+        listing.Gap();
+        listing.Label(LumenliskKeys.SettingsWeightsHint.Translate());
         listing.End();
     }
 }
