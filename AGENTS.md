@@ -537,6 +537,13 @@ language Russian has N errors` — 9, все в самом переводе по
   `Dialog_ModSettings` — 900×700, своей прокрутки нет.
 - **Стартовые звери новой карты** рассыпает `GenStep_Animals` тем же `WildAnimalSpawner.SpawnRandomWildAnimalAt` —
   до заполнения экосистемы карты; вес вида берётся из дефа, как у всех зверей.
+- **Имя файла настроек мода**: `Config\Mod_<имя папки мода>_<класс Mod>.xml` — в имени класс мода, а не настроек (у Lumenlisk
+  `Mod_Lumenlisk_LumenliskMod.xml`; у мода из мастерской папка названа его номером). Запись файла через мост —
+  `update_mod_settings {modId, values = {поле = значение}, write = true}`.
+- **Choose Wild Animal Spawns 1.7.0** (`Mlie.ChooseWildAnimalSpawns`, сверено по декомпиляции 1.7): статический конструктор
+  `Main` сохраняет кэш `cachedAnimalCommonalities` всех биомов как исходные веса, обнуляет `RaceProps.wildBiomes` у всех
+  `PawnKindDef`, пишет в `BiomeDef.wildAnimals` полный список видов (своя частота из `Settings.CustomSpawnRates`, иначе
+  исходная, иначе 0) и сбрасывает кэш. Моду, который меняет `wildBiomes` зверя в игре, с ним конфликтовать, XML-патчу дефа — нет.
 - **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
   размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
