@@ -11,9 +11,7 @@ Patches/                       — XML-патч: стат-множитель в 
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект net472
-  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (вес по биомам, режим бегства),
-                  LumenliskStartup + WildBiomeWeights (вес вида в биомах из таблицы настроек),
-                  LumenliskWildlifeTracker (веса заново для каждой новой карты),
+  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (режим бегства),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
@@ -182,19 +180,12 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   <способность>» (ванильные подписи одинаковы, а `Command.GroupsWith` склеивает одинаковые гизмо в одну кнопку на обе).
   Своей кнопки применения нет: обычные гизмо способностей в режиме бога работают и без дрессировки.
   Полный список — `Specs/cocoon.md`, спека 8.
-- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: таблица «Вес люменлиска по биомам»
-  (`wildBiomeWeights`: defName биома → вес; строки — по убыванию веса; правка веса числом, кнопка «убрать»,
-  «Добавить биом…» — `FloatMenu` по всем `BiomeDef` вне таблицы, с поиском по названию и имени дефа; рядом —
-  примерная доля групп: вес / (вес + сумма `BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`
-  остальных зверей биома)) и переключатель «Как люменлиск замечает угрозы» — две radio-кнопки с пояснением в
-  подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`). Применяются сразу и хранятся в настройках игры.
-  `WildBiomeWeights.ApplyAll` приводит `RaceProperties.wildBiomes` зверя к таблице (`Sync`: меняет вес записи,
-  убирает записи без строки и с нулевым весом, добавляет новым биомам — `DefDatabase<BiomeDef>.GetNamedSilentFail`;
-  одна запись на биом), приватный кэш `cachedAnimalCommonalities` сбрасывается рефлексией у всех биомов. Применение —
-  при загрузке (`LumenliskStartup`: таблицу, которую ещё не правили, — флаг `wildBiomeWeightsEdited` — заполняет
-  `wildBiomes` дефа), при создании карты (конструктор `LumenliskWildlifeTracker`: смена языка в главном меню
-  пересоздаёт все дефы, а статический конструктор повторно не выполняется) и при каждом изменении таблицы.
-  Сезонного пересчёта нет: вес задан прямо. Спеки — `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
+- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: один блок — переключатель «Как люменлиск замечает
+  угрозы» — две radio-кнопки с пояснением в подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`).
+  Применяется сразу и хранится в настройках игры. Настройки весов в моде нет и обратно её не добавлять (решение
+  пользователя, 15.12.2026): вес вида в биомах лежит только в `Defs/Lumenlisk_Race.xml` (`race/wildBiomes`), мод список
+  в игре не читает и не меняет — значения XML-патчей и других модов (например, Choose Wild Animal Spawns) действуют
+  как есть. Спеки — `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*`
   с значением по умолчанию в C# и явным значением в XML.
 
@@ -385,7 +376,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   LookMode.Value)` пишется и читается двумя списками (`<keys><li>…</li></keys><values>…</values>`). Пустой словарь
   игра не записывает, а при загрузке пропущенного узла поле остаётся null — после `Look` нужно `??= new`.
   Формат `<li><key>…</key><value>…</value></li>` игра молча не читает.
-- **Таблица в окне настроек** (собрано на 1.6 и 1.7; сверено по декомпиляции 1.6): своя строка —
+- **Таблица в окне настроек** (собрано на 1.6 и 1.7 в таблице весов, убранной 15.12.2026; сверено по декомпиляции 1.6): своя строка —
   `Listing_Standard.GetRect(h)`; `Widgets.TextField`, `Widgets.ButtonText(rect, label, active: false)`,
   `Widgets.TextFieldNumeric(rect, ref float, ref string buffer, min, max)` (буфер — свой на поле; null — покажет
   значение), `Widgets.ButtonImage(rect, TexButton.Delete, true, tooltip)`, `Widgets.DrawHighlightIfMouseover(rect)`,
@@ -393,7 +384,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   (длинное меню прокручивается само), прокрутка — `GUI.BeginScrollView(outRect, scroll, viewRect)` / `GUI.EndScrollView()`;
   `Dialog_ModSettings` — 900×700, своей прокрутки нет.
 - **Стартовые звери новой карты** рассыпает `GenStep_Animals` тем же `WildAnimalSpawner.SpawnRandomWildAnimalAt` —
-  до заполнения экосистемы карты; вес вида в этот момент уже применён.
+  до заполнения экосистемы карты; вес вида берётся из дефа, как у всех зверей.
 - **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
   размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
