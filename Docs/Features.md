@@ -87,6 +87,7 @@ flowchart LR
 `Race/CompLumenlisk` — компонент на `ThingDef Lumenlisk` и `Lumenlisk_Domestic`. Тик ведёт
 две проверки раз в 250 тиков и бегство — каждые 30 тиков в режиме по умолчанию; урон обрабатывается
 отдельно, в момент ранения; кокон приручённому зверю приказывает игрок через гизмо.
+Атаки зверя задаёт деф вида (`tools`: укус, две царапины, удар головой) — без своего кода.
 
 ```mermaid
 flowchart LR
@@ -115,6 +116,8 @@ flowchart LR
     COCOON -->|"SetupHatchlings(вид, черты) → GenSpawn.Spawn"| CO["Cocoon/Building_LumenliskCocoon"]
     COCOON -->|"сообщение CocoonFormed / CocoonFormedTamed"| MSG["Messages.Message"]:::vanilla
     COCOON -.->|"GetTraitDefs родителя"| ATS["System/AnimalTraitsCompat"]
+    TOOLS["tools дефа вида: укус 3 · царапина 8 ×2 · удар головой 2<br/>Teeth · FrontLeftClaws · FrontRightClaws · HeadAttackTool"]:::vanilla
+    PAWN -.->|"своего кода нет: доступные атаки выбирает Pawn_MeleeVerbs (ваниль)"| TOOLS
 
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
     classDef ability fill:#e8f0fe,stroke:#4285f4,color:#174ea6;
