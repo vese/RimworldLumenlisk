@@ -12,21 +12,17 @@ public static class Lumenlisk_DefOf
     public static ThingDef Lumenlisk_Cocoon = null!;
     public static ThingDef Filth_LumenliskFluid = null!;
     public static AbilityDef Lumenlisk_Disorientation = null!;
-    public static AbilityDef Lumenlisk_VitalityLight = null!;
     public static HediffDef Lumenlisk_Disoriented = null!;
     public static HediffDef Lumenlisk_Illuminated = null!;
     public static HediffDef Lumenlisk_VitalityGlow = null!;
     public static HediffDef Lumenlisk_Hatchling = null!;
-    public static FleckDef Lumenlisk_PulseRing = null!;
-    public static FleckDef Lumenlisk_RingWarm = null!;
+    // Флеки кокона: читает LumenliskEffects (CocoonHatched, CocoonDestroyed) — зелёные кольцо, вспышка и пылинки
+    // при вылуплении и гибели кокона, кляксы жидкости при гибели. Флеки способностей (Lumenlisk_PulseRing,
+    // Lumenlisk_RingWarm, Lumenlisk_FlashCyan, Lumenlisk_FlashWarm, Lumenlisk_SparkCyan, Lumenlisk_MoteWarm) полей
+    // DefOf не имеют: код берёт их из полей CompProperties_AbilityPulse и HediffCompProperties_VitalityAura, заполненных
+    // из XML способностей (ringFleck, flashFleck, sparkFleck, moteFleck — Defs/Lumenlisk_Abilities.xml).
     public static FleckDef Lumenlisk_RingGreen = null!;
-    public static FleckDef Lumenlisk_FlashCyan = null!;
-    public static FleckDef Lumenlisk_FlashWarm = null!;
     public static FleckDef Lumenlisk_FlashGreen = null!;
-    public static FleckDef Lumenlisk_SparkCyan = null!;
-    public static FleckDef Lumenlisk_SparkGreen = null!;
-    public static FleckDef Lumenlisk_MoteWarm = null!;
     public static FleckDef Lumenlisk_MoteGreen = null!;
     public static FleckDef Lumenlisk_CocoonSlime = null!;
-    public static StatDef Lumenlisk_MeleeHitChanceFactor = null!;
 }

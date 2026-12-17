@@ -45,6 +45,17 @@ public class LumenliskCocoonTracker : MapComponent
         }
     }
 
+    // Карта ушла — поселение бросили, закрылась временная карта. Компонент больше не тикает, и письмо
+    // само не снялось бы до срока вылупления: висело бы с целями на исчезнувшей карте.
+    public override void MapRemoved()
+    {
+        if (letter != null && Find.LetterStack.LettersListForReading.Contains(letter))
+        {
+            Find.LetterStack.RemoveLetter(letter);
+        }
+        letter = null;
+    }
+
     // Вызывается и самим коконом при исчезновении (Building_LumenliskCocoon.Destroy): письмо обновляется
     // сразу, а не в следующий цикл — до 250 тиков письмо висело бы с ушедшим коконом среди целей.
     public void Refresh()
