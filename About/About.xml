@@ -11,6 +11,8 @@
 
 THE ANIMAL
 - A solitary herbivore that rarely wanders into boreal and temperate forests, jungles, grasslands and deserts — and, with Odyssey, into glowforests and lava fields.
+- Which biomes it shows up in, and how often, is set by the mod's spawn weights (four tiers). Lumenlisk has no spawn setting of its own: to change the spawn rate per biome, use the Choose Wild Animal Spawns mod (Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=2564042934) or patch the mod's defs.
+- Compatible with Choose Wild Animal Spawns (checked in 1.7.5028 with its version 1.7.0): the lumenlisk is in its lists, and the rates set there apply to it. Change the rate of the wild kind, «lumenlisk» — «domestic lumenlisk» never appears in the wild.
 - Flees from anything the size of a colonist or larger; it senses vibrations.
 - Hard to tame in the wild (80% wildness), calm once tamed; yields valuable glowing lumen hide.
 
@@ -29,6 +31,8 @@ Source: https://github.com/vese/RimworldLumenlisk
 
 ЖИВОТНОЕ
 - Одиночный травоядный зверь, изредка забредающий в тайгу, умеренные и тропические леса, на луга и в пустыни, а с Odyssey — ещё в светящиеся леса и на лавовые поля.
+- В каких биомах он появляется и как часто, задано весами в дефе мода (четыре ступени). Своей настройки появления у Lumenlisk нет: частоту по биомам меняют модом Choose Wild Animal Spawns (Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=2564042934) или XML-патчем дефов.
+- Совместим с Choose Wild Animal Spawns (проверено в 1.7.5028 с его версией 1.7.0): люменлиск есть в его списках, заданные там частоты на него действуют. Меняйте частоту у дикой разновидности, «lumenlisk», — «domestic lumenlisk» в дикой природе не появляется.
 - Убегает от всех существ размером с колониста и крупнее — оно чувствует вибрации.
 - В дикой природе плохо приручается (дикость 80 %), приручённое — спокойное; даёт ценную светящуюся люмчешую.
 

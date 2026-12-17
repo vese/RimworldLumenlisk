@@ -12,9 +12,7 @@ Patches/                       — XML-патч: стат-множитель в 
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
-  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (доля среди диких животных,
-                  режим бегства), LumenliskStartup + WildSpawnShare (вес вида в биомах),
-                  LumenliskWildlifeTracker (пересчёт веса для карты — при создании и сезонный),
+  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (режим бегства),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
@@ -297,7 +295,8 @@ language Russian has N errors` — 9, все в самом переводе по
   (оба в `ExposeData`; кокон из старого сейва лопается дикими). Фракции у детёнышей нет никогда. Отсчёт последних 6 часов —
   письмо `LumenliskCocoonLetter` (`LetterWithTimeout`): одно на карту, `LumenliskCocoonTracker` (MapComponent)
   держит на него ссылку (`Scribe_References`); подпись «Кокон люменлиска» / «Коконы люменлисков», оставшиеся
-  часы в подпись дописывает игра, клик — камера к кокону, само письмо не открывается
+  часы в подпись дописывает игра, клик — камера к кокону, пока кокон на одной из карт игры (`CameraJumper.CanJump`), с удалением карты
+  трекер снимает письмо (`MapRemoved`), само письмо не открывается
   (`ShouldAutomaticallyOpenLetter => false` — почему, в «Письмах»); убранное правой кнопкой не возвращается, пока окно
   отсчёта не опустеет (помнятся сроки оповещённых коконов, `countdownLetterDismissedTicks`), о вошедшем
   в окно позже — приходит снова; кокон при исчезновении сам вызывает `Refresh()`, письмо обновляется тем же тиком. Вылупление — два новорождённых с `Lumenlisk_Hatchling`, черты через `AnimalTraitsCompat.AssignTraits`.
@@ -333,16 +332,13 @@ language Russian has N errors` — 9, все в самом переводе по
   <способность>» (ванильные подписи одинаковы, а `Command.GroupsWith` склеивает одинаковые гизмо в одну кнопку на обе).
   Своей кнопки применения нет: обычные гизмо способностей в режиме бога работают и без дрессировки.
   Полный список — `Specs/cocoon.md`, спека 8.
-- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: ползунок «Доля люменлисков среди диких животных»
-  (0–5 %, шаг 0,1 %, по умолчанию 0,1 % — зверь редкий) и переключатель «Как люменлиск замечает угрозы» — две
-  radio-кнопки с пояснением в подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`). Применяются
-  сразу и хранятся в настройках игры. `WildSpawnShare` пересчитывает вес вида в каждом биоме под долю D:
-  вес = D / (1 − D) × сумма весов остальных зверей (`BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`),
-  приватный кэш `cachedAnimalCommonalities` сбрасывается рефлексией. Пересчёт — при загрузке (`LumenliskStartup`),
-  при создании и загрузке карты (конструктор `LumenliskWildlifeTracker`: смена языка в главном меню пересоздаёт
-  все дефы, а статический конструктор повторно не выполняется), при смене настройки и раз в игровой час для биома
-  карты (`LumenliskWildlifeTracker` — исключает зверей, которых сезон не пускает на карту). Спеки —
-  `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
+- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: один блок — переключатель «Как люменлиск замечает
+  угрозы» — две radio-кнопки с пояснением в подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`).
+  Применяется сразу и хранится в настройках игры; под блоком — подсказка (`SettingsWeightsHint`), что частоту по биомам
+  меняют модом Choose Wild Animal Spawns или XML-патчем. Настройки весов в моде нет и обратно её не добавлять (решение
+  пользователя, 15.12.2026): вес вида в биомах лежит только в `Defs/Lumenlisk_Race.xml` (`race/wildBiomes`; записи — сначала ванильные биомы по алфавиту, затем DLC), мод список
+  в игре не читает и не меняет — значения XML-патчей и других модов (например, Choose Wild Animal Spawns) действуют
+  как есть. Спеки — `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*`
   с значением по умолчанию в C# и явным значением в XML.
 
@@ -351,7 +347,8 @@ language Russian has N errors` — 9, все в самом переводе по
 - **XML `Class="..."`** для типов с namespace — только полное имя (`Lumenlisk.CompProperties_Lumenlisk`): короткие
   имена разрешаются лишь для `IgnoredNamespaceNames` (Verse, RimWorld, …).
 - **`[DefOf]`**: поле обязательно должно совпадать с `defName` существующего дефа, иначе ошибка при загрузке.
-  `AbilityDef` и `TrainableDef` с одинаковым `defName` в один DefOf-класс не положить.
+  `AbilityDef` и `TrainableDef` с одинаковым `defName` в один DefOf-класс не положить. Поле заводится только под
+  то, что читает код: дефы, связанные в XML (`<ringFleck>`, `<casterHediff>`…), проверяет сама ссылка в XML.
 - **Способности животных**: `PawnKindDef.abilities` → `pawn.abilities.GainAbility`. Гизмо животного требуют
   `displayGizmoWhileUndrafted=true` + `disableGizmoWhileUndrafted=false`, показываются только животному колонии.
   `CompProperties_AbilityRequiresTrainable` лишь прячет гизмо до обучения (`ShouldHideGizmo`) — `QueueCastingJob`
@@ -535,6 +532,26 @@ language Russian has N errors` — 9, все в самом переводе по
   в файле настроек только отличные от него поля. Число в аргумент перевода — `ToString("0.0",
   CultureInfo.InvariantCulture)`: в русской локали `ToString("0.0")` даёт запятую. `MapComponent` без `ExposeData`
   в сейв ничего не пишет; конструктор компонента вызывается при создании и загрузке карты.
+- **Настройка-словарь**: `Scribe_Collections.Look(ref Dictionary<string, float>, "label", LookMode.Value,
+  LookMode.Value)` пишется и читается двумя списками (`<keys><li>…</li></keys><values>…</values>`). Пустой словарь
+  игра не записывает, а при загрузке пропущенного узла поле остаётся null — после `Look` нужно `??= new`.
+  Формат `<li><key>…</key><value>…</value></li>` игра молча не читает.
+- **Таблица в окне настроек** (собрано на 1.6 и 1.7 в таблице весов, убранной 15.12.2026; сверено по декомпиляции 1.6): своя строка —
+  `Listing_Standard.GetRect(h)`; `Widgets.TextField`, `Widgets.ButtonText(rect, label, active: false)`,
+  `Widgets.TextFieldNumeric(rect, ref float, ref string buffer, min, max)` (буфер — свой на поле; null — покажет
+  значение), `Widgets.ButtonImage(rect, TexButton.Delete, true, tooltip)`, `Widgets.DrawHighlightIfMouseover(rect)`,
+  `TooltipHandler.TipRegion(rect, new TipSignal(text))`, `Find.WindowStack.Add(new FloatMenu(List<FloatMenuOption>))`
+  (длинное меню прокручивается само), прокрутка — `GUI.BeginScrollView(outRect, scroll, viewRect)` / `GUI.EndScrollView()`;
+  `Dialog_ModSettings` — 900×700, своей прокрутки нет.
+- **Стартовые звери новой карты** рассыпает `GenStep_Animals` тем же `WildAnimalSpawner.SpawnRandomWildAnimalAt` —
+  до заполнения экосистемы карты; вес вида берётся из дефа, как у всех зверей.
+- **Имя файла настроек мода**: `Config\Mod_<имя папки мода>_<класс Mod>.xml` — в имени класс мода, а не настроек (у Lumenlisk
+  `Mod_Lumenlisk_LumenliskMod.xml`; у мода из мастерской папка названа его номером). Запись файла через мост —
+  `update_mod_settings {modId, values = {поле = значение}, write = true}`.
+- **Choose Wild Animal Spawns 1.7.0** (`Mlie.ChooseWildAnimalSpawns`, сверено по декомпиляции 1.7): статический конструктор
+  `Main` сохраняет кэш `cachedAnimalCommonalities` всех биомов как исходные веса, обнуляет `RaceProps.wildBiomes` у всех
+  `PawnKindDef`, пишет в `BiomeDef.wildAnimals` полный список видов (своя частота из `Settings.CustomSpawnRates`, иначе
+  исходная, иначе 0) и сбрасывает кэш. Моду, который меняет `wildBiomes` зверя в игре, с ним конфликтовать, XML-патчу дефа — нет.
 - **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
   размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
