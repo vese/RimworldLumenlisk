@@ -395,8 +395,9 @@ language Russian has N errors` — 9, все в самом переводе по
   `ensureLinkedBodyPartsGroupAlwaysUsable` — минимум 0,4). Из доступных глаголов игра выбирает по весу
   `VerbUtility.InitialVerbWeight` = `DPS × tool.chanceFactor` (`DPS` — урон × (1 + пробитие) / полный цикл;
   пробитие инструмента без своего `armorPenetration` — 1,5 % урона), делит их на категории относительно лучшего
-  (`VerbUtility.SelectionCategoryForWeight`: Best — от 0,95 лучшего, Mid — от 0,25, Worst — ниже 0,25 не выбирается
-  никогда) и раздаёт 75 % лучшим и 25 % средним поровну (`FinalSelectionWeightFor`). Выбор обновляет
+  (`VerbUtility.SelectionCategoryForWeight`, в 1.6 — `GetSelectionCategory` с теми же порогами: Best — от 0,95 лучшего,
+  Mid — от 0,25, Worst — ниже 0,25 не выбирается никогда) и раздаёт 75 % лучшим и 25 % средним поровну
+  (`FinalSelectionWeightFor`, в 1.6 — `FinalSelectionWeight`). Выбор обновляет
   `Pawn_MeleeVerbs.TryGetMeleeVerb` → `ChooseMeleeVerb` при каждой попытке удара, если с прошлого выбора прошло
   60 тиков, сменилась цель или глагол стал недоступен; памяти о прошлом инструменте нет. `chanceFactor` поэтому —
   вес, а не вероятность: у люменлиска (взрослый, целые части; 0,4 / 0,2 / 0,2 / 0,2 — укус, две лапы, голова)
