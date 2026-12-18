@@ -11,9 +11,7 @@ Patches/                       — XML-патч: стат-множитель в 
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
 Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект net472
-  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (доля среди диких животных,
-                  режим бегства), LumenliskStartup + WildSpawnShare (вес вида в биомах),
-                  LumenliskWildlifeTracker (пересчёт веса для открытой карты — при создании, при переходе на неё и сезонный),
+  System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (режим бегства),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
                   AnimalTraitsCompat (черты Animal Traits System детёнышам из кокона — через reflection)
   Race/           CompProperties_Lumenlisk + CompLumenlisk (авто-импульс, коконирование дикого, гизмо кокона,
@@ -75,11 +73,12 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   Как распределять правку — в разделе «Ветки версий». После каждого коммита — `git pull --rebase` и пуш.
   После merge-коммита в ветке 1.7 `git pull --rebase` не делать: он распрямляет слияние и падает на конфликте —
   там только `git fetch` и проверка `git rev-list --left-right --count HEAD...@{u}` (должно быть `0 0`).
-- **Замечания ревью и проверок** — по issue на замечание, ключ в заголовке: `LL-0001`, `LL-0002`, … по порядку
-  (следующий номер — по списку issues). Правка идёт в ветке `feature/LL-0001` от `release/1.6`, PR — в `release/1.6`
-  со ссылкой на issue; для обеих версий — пара PR по разделу «Ветки версий», ветка 1.7 — `feature/LL-0001-17`.
-  Issue закрывают после слияния. Ветки с правками кода кладут друг на друга по номеру: DLL — бинарник, и два
-  независимых PR с разными DLL конфликтуют при слиянии; сливать по порядку номеров.
+- **Задачи** — замечания ревью и проверок, новые дела: по issue на задачу, ключ в заголовке: `LL-0001`, `LL-0002`, …
+  (следующий номер — по списку issues); «добавь в todo» — новая issue, в README списка дел нет. Ветка задачи —
+  `feature/LL-0001` от конца `release/1.6`, привязана к issue; при начале правок текущий аккаунт — исполнитель.
+  Связи между задачами — «blocked by» в issue; ветка другой задачи входит в PR только по такой связи, когда новой
+  задаче нужен её код. Для обеих версий — пара PR по разделу «Ветки версий», ветка 1.7 — `feature/LL-0001-17`;
+  PR — со ссылкой на issue. Issue закрывают после слияния.
 - Коммиттер Ilya, сообщения на русском, без соавторов.
 - Доступ к GitHub — учётными данными хранилища системы (`gh auth login`, `gh auth setup-git`): обычные `git fetch`/`git push` и `gh pr …`. В сессиях и командах токены не упоминают; в файлах репозитория, remote-URL, документации и коммитах их не записывают.
 - **Спеки и доки.** Спека — критерий приёмки: меняется поведение — сначала меняется спека, затем код;
@@ -182,17 +181,13 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   <способность>» (ванильные подписи одинаковы, а `Command.GroupsWith` склеивает одинаковые гизмо в одну кнопку на обе).
   Своей кнопки применения нет: обычные гизмо способностей в режиме бога работают и без дрессировки.
   Полный список — `Specs/cocoon.md`, спека 8.
-- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: ползунок «Доля люменлисков среди диких животных»
-  (0–5 %, шаг 0,1 %, по умолчанию 0,1 % — зверь редкий) и переключатель «Как люменлиск замечает угрозы» — две
-  radio-кнопки с пояснением в подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`). Применяются
-  сразу и хранятся в настройках игры. `WildSpawnShare` пересчитывает вес вида в каждом биоме под долю D:
-  вес = D / (1 − D) × сумма весов остальных зверей (`BiomeDef.CommonalityOfAnimal(kind) / kind.wildGroupSize.Average`),
-  приватный кэш `cachedAnimalCommonalities` сбрасывается рефлексией. Пересчёт — при загрузке (`LumenliskStartup`),
-  при создании и загрузке карты (конструктор `LumenliskWildlifeTracker`: смена языка в главном меню пересоздаёт
-  все дефы, а статический конструктор повторно не выполняется), при смене настройки и для открытой карты
-  (`LumenliskWildlifeTracker` — в первый тик после перехода на неё и дальше раз в игровой час; исключает зверей,
-  которых сезон не пускает на карту; карта в фоне вес не меняет — вес один на биом, в общих дефах). Спеки —
-  `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
+- **`LumenliskMod` + `LumenliskSettings`** — окно настроек мода: один блок — переключатель «Как люменлиск замечает
+  угрозы» — две radio-кнопки с пояснением в подсказке и пояснение выбранного под ними (`fleeCheckEveryHalfSecond`).
+  Применяется сразу и хранится в настройках игры; под блоком — подсказка (`SettingsWeightsHint`), что частоту по биомам
+  меняют модом Choose Wild Animal Spawns или XML-патчем. Настройки весов в моде нет и обратно её не добавлять (решение
+  пользователя, 15.12.2026): вес вида в биомах лежит только в `Defs/Lumenlisk_Race.xml` (`race/wildBiomes`; записи — сначала ванильные биомы по алфавиту, затем DLC), мод список
+  в игре не читает и не меняет — значения XML-патчей и других модов (например, Choose Wild Animal Spawns) действуют
+  как есть. Спеки — `Specs/animal.md`, спека 7; `Specs/fleeing.md`, спека 4.
 - Числа для настройки — в README («Настройка чисел в XML»); новые параметры добавлять полями `CompProperties_*`
   с значением по умолчанию в C# и явным значением в XML.
 
@@ -243,14 +238,21 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   игуаны; раньше `Mouth` у тела змеи) разрушена и `GetDamageFactorFor` равен 0. Лечится вторым инструментом с
   `ensureLinkedBodyPartsGroupAlwaysUsable` (как у кобры — удар головой).
 - **Тело и атаки расы**: атаки задаёт `tools` дефа вида, тело — только перечень частей и их `coverage`; связь
-  между ними — `linkedBodyPartsGroup` инструмента и `groups` части в теле. Группы у тел разные: у змеи нет `Teeth`,
-  у четвероногих нет `Mouth`. `Verb.IsStillUsableBy` — это `GetDamageFactorFor != 0`: средняя эффективность
-  непотерянных частей группы (у инструмента с `ensureLinkedBodyPartsGroupAlwaysUsable` — минимум 0,4). Из
-  доступных глаголов игра выбирает по весу `DPS × chanceFactor`, делит их на категории относительно лучшего
-  (Best — от 0,95 лучшего, Mid — от 0,25, Worst — ниже 0,25 не выбирается никогда) и раздаёт 75 % лучшим и 25 %
-  средним: укус (вес 3) и удар головой с `chanceFactor` 0,2 (вес 0,4) — удар головой не выбирается, пока доступен
-  укус, и служит только запасной атакой. Урон инструмента — `power × эффективность группы частей ×
-  meleeDamageFactor стадии` (1.6 и 1.7).
+  между ними — `linkedBodyPartsGroup` инструмента и `groups` части в теле. Группы у тел разные: у змеи нет ни
+  `Teeth`, ни групп когтей (`FrontLeftClaws`, `FrontRightClaws`), у четвероногих нет `Mouth`. `Verb.IsStillUsableBy` —
+  это `GetDamageFactorFor != 0`: средняя эффективность непотерянных частей группы (у инструмента с
+  `ensureLinkedBodyPartsGroupAlwaysUsable` — минимум 0,4). Из доступных глаголов игра выбирает по весу
+  `VerbUtility.InitialVerbWeight` = `DPS × tool.chanceFactor` (`DPS` — урон × (1 + пробитие) / полный цикл;
+  пробитие инструмента без своего `armorPenetration` — 1,5 % урона), делит их на категории относительно лучшего
+  (`VerbUtility.SelectionCategoryForWeight`, в 1.6 — `GetSelectionCategory` с теми же порогами: Best — от 0,95 лучшего,
+  Mid — от 0,25, Worst — ниже 0,25 не выбирается никогда) и раздаёт 75 % лучшим и 25 % средним поровну
+  (`FinalSelectionWeightFor`, в 1.6 — `FinalSelectionWeight`). Выбор обновляет
+  `Pawn_MeleeVerbs.TryGetMeleeVerb` → `ChooseMeleeVerb` при каждой попытке удара, если с прошлого выбора прошло
+  60 тиков, сменилась цель или глагол стал недоступен; памяти о прошлом инструменте нет. `chanceFactor` поэтому —
+  вес, а не вероятность: у люменлиска (взрослый, целые части; 0,4 / 0,2 / 0,2 / 0,2 — укус, две лапы, голова)
+  когти 0,90 — Best, укус 0,63 — Mid, голова 0,21 — Worst, то есть 37,5 / 37,5 / 25 / 0 %; голова становится Mid,
+  как только вес лучшей лапы упал ниже 0,82 (средняя прочность её когтей около 92 %). Урон инструмента —
+  `power × эффективность группы частей × meleeDamageFactor стадии` (1.6 и 1.7).
 - **Прочность частей**: `BodyPartDef.GetMaxHealth` = `ceil(hitPoints × HealthScale)`, `HealthScale` =
   `healthScaleFactor стадии × baseHealthScale` (у молодых животных 0,6, у детёнышей 0,25). Часть под попадание
   выбирается по `coverageAbs` среди непотерянных частей (`HediffSet.GetRandomNotMissingPart`, фильтры высоты и
@@ -382,6 +384,26 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   в файле настроек только отличные от него поля. Число в аргумент перевода — `ToString("0.0",
   CultureInfo.InvariantCulture)`: в русской локали `ToString("0.0")` даёт запятую. `MapComponent` без `ExposeData`
   в сейв ничего не пишет; конструктор компонента вызывается при создании и загрузке карты.
+- **Настройка-словарь**: `Scribe_Collections.Look(ref Dictionary<string, float>, "label", LookMode.Value,
+  LookMode.Value)` пишется и читается двумя списками (`<keys><li>…</li></keys><values>…</values>`). Пустой словарь
+  игра не записывает, а при загрузке пропущенного узла поле остаётся null — после `Look` нужно `??= new`.
+  Формат `<li><key>…</key><value>…</value></li>` игра молча не читает.
+- **Таблица в окне настроек** (собрано на 1.6 и 1.7 в таблице весов, убранной 15.12.2026; сверено по декомпиляции 1.6): своя строка —
+  `Listing_Standard.GetRect(h)`; `Widgets.TextField`, `Widgets.ButtonText(rect, label, active: false)`,
+  `Widgets.TextFieldNumeric(rect, ref float, ref string buffer, min, max)` (буфер — свой на поле; null — покажет
+  значение), `Widgets.ButtonImage(rect, TexButton.Delete, true, tooltip)`, `Widgets.DrawHighlightIfMouseover(rect)`,
+  `TooltipHandler.TipRegion(rect, new TipSignal(text))`, `Find.WindowStack.Add(new FloatMenu(List<FloatMenuOption>))`
+  (длинное меню прокручивается само), прокрутка — `GUI.BeginScrollView(outRect, scroll, viewRect)` / `GUI.EndScrollView()`;
+  `Dialog_ModSettings` — 900×700, своей прокрутки нет.
+- **Стартовые звери новой карты** рассыпает `GenStep_Animals` тем же `WildAnimalSpawner.SpawnRandomWildAnimalAt` —
+  до заполнения экосистемы карты; вес вида берётся из дефа, как у всех зверей.
+- **Имя файла настроек мода**: `Config\Mod_<имя папки мода>_<класс Mod>.xml` — в имени класс мода, а не настроек (у Lumenlisk
+  `Mod_Lumenlisk_LumenliskMod.xml`; у мода из мастерской папка названа его номером). Запись файла через мост —
+  `update_mod_settings {modId, values = {поле = значение}, write = true}`.
+- **Choose Wild Animal Spawns 1.7.0** (`Mlie.ChooseWildAnimalSpawns`, сверено по декомпиляции 1.7): статический конструктор
+  `Main` сохраняет кэш `cachedAnimalCommonalities` всех биомов как исходные веса, обнуляет `RaceProps.wildBiomes` у всех
+  `PawnKindDef`, пишет в `BiomeDef.wildAnimals` полный список видов (своя частота из `Settings.CustomSpawnRates`, иначе
+  исходная, иначе 0) и сбрасывает кэш. Моду, который меняет `wildBiomes` зверя в игре, с ним конфликтовать, XML-патчу дефа — нет.
 - **Прочее**: `Pawn.BodySize` (размер колониста — 1), `RaceProperties.predator`, `RaceProperties.maxPreyBodySize` (верхний
   размер добычи хищника — так ванильные хищники выбирают жертву), `JobDriver_Hunt.Victim`,
   `map.attackTargetsCache.GetPotentialTargetsFor(pawn)` (общий список, не хранить), `GenDate.ToStringTicksToPeriod()`
@@ -395,7 +417,10 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - Новый ключ сообщения — константа в `LumenliskKeys` + строка в обоих `Languages/*/Keyed/Lumenlisk.xml`; без строки в
   файле в интерфейсе появится сырой ключ.
 - Новая строка дефа (`label`, `description`, подписи стадий) — перевод в `Languages/Russian/DefInjected/<Тип дефа>/`;
-  элемент — `<defName>.<поле>`, для стадий — `<defName>.lifeStages.<N>.label`. Тип задаёт только папка: **без префикса
+  элемент — `<defName>.<поле>`, для стадий — `<defName>.lifeStages.<N>.label`. Подписи инструментов —
+  `<defName>.tools.<подпись с подчёркиваниями вместо пробелов>.<поле>` (`Tool.PostLoad` копирует `label` в
+  дескриптор `untranslatedLabel`, `TranslationHandleUtility` заменяет пробелы подчёркиваниями; в Core —
+  `Iguana.tools.left_claw.label`); инструменты лежат в абстрактной базе, перевод пишется каждому виду. Тип задаёт только папка: **без префикса
   типа** в имени элемента. `<PawnKindDef.Lumenlisk.label>` — формат 1.0: игра ищет деф «PawnKindDef», перевод не применяет
   и пишет «Found no … named …» в ошибки языка (`Translation data for language Russian has N errors`). В английской игре
   этого не видно — ключи сообщений работают, а названия дефов остаются английскими только в русской. Грязь лежит в
@@ -410,8 +435,8 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
 - Тело в `bodyGraphicData/texPath` задаётся без суффикса, игра добавляет `_south/_east/_north` (`_west` зеркалится
   с `_east`).
 - **Смена тела расы** (`race/body`): атаки заданы в `tools` дефа вида и связаны с телом только группой частей —
-  сверить `linkedBodyPartsGroup` каждого инструмента с `groups` частей нового тела (у змеи нет `Teeth`, у
-  четвероногих нет `Mouth`; несуществующая группа молча лишает зверя атаки). Раны в старых сейвах хранят части
+  сверить `linkedBodyPartsGroup` каждого инструмента с `groups` частей нового тела (у змеи нет ни `Teeth`,
+  ни групп когтей, у четвероногих нет `Mouth`; несуществующая группа молча лишает зверя атаки). Раны в старых сейвах хранят части
   прежнего тела, поэтому после смены тела такие сейвы несовместимы (см. «Проверенный API»); поддержка старых
   сейвов пока не нужна — мод не опубликован. Живучесть мерить отладочным действием «Show more actions → T: 10 damage
   until dead» (число попаданий — в логе): расчёт по одной карте покрытия расходится с игрой, потому что удары
