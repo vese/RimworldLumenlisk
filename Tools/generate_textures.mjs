@@ -14,7 +14,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Те же пути — в дефах, About/About.xml и CompLumenlisk.CocoonGizmoIcon.
 const SUFFIX = "3b7817";
 
-const rgb = (hex) => Canvas.color(hex).slice(0, 3);
+// Цвет по HTML-записи — все четыре компонента: контур с альфой терялся, когда rgb() отбрасывал четвёртый.
+const rgb = (hex, alpha = 255) => Canvas.color(hex, alpha);
 
 function write(canvas, relativePath)
 {
@@ -70,7 +71,7 @@ function disorientationIcon()
             }
         }
         return false;
-    }, (t) => [...mix(near, far, t), 255]);
+    }, (t) => mix(near, far, t));
     canvas.outline(rgb("#06131c"), true);
     return canvas;
 }
@@ -85,9 +86,9 @@ function vitalityIcon()
     for (let i = 0; i < 8; i++)
     {
         const angle = (i / 8) * TAU;
-        canvas.fillCapsule(32 + Math.cos(angle) * 13, 32 + Math.sin(angle) * 13, 32 + Math.cos(angle) * 27, 32 + Math.sin(angle) * 27, 3.2, [...rays, 255]);
+        canvas.fillCapsule(32 + Math.cos(angle) * 13, 32 + Math.sin(angle) * 13, 32 + Math.cos(angle) * 27, 32 + Math.sin(angle) * 27, 3.2, rays);
     }
-    fillWhere(canvas, 32, 32, (px, py) => Math.hypot(px, py) <= 10.5, (t, px, py) => [...mix(core, edge, Math.hypot(px, py) / 10.5), 255]);
+    fillWhere(canvas, 32, 32, (px, py) => Math.hypot(px, py) <= 10.5, (t, px, py) => mix(core, edge, Math.hypot(px, py) / 10.5));
     canvas.outline(rgb("#06131c"), true);
     return canvas;
 }
@@ -125,7 +126,7 @@ function darkCircle(size)
     canvas.fillEllipse(size / 2, size / 2, radius, radius, null, (x, y) =>
     {
         const d = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / radius;
-        return [...mix(inner, outer, d), 255];
+        return mix(inner, outer, d);
     });
     canvas.outline(rgb("#74e9ff", 170), true);
     return canvas;
