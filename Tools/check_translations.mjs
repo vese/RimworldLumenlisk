@@ -6,7 +6,8 @@
 //     (<Lumenlisk.label>, а не <PawnKindDef.Lumenlisk.label>). С префиксом игра ищет деф «PawnKindDef»,
 //     перевод не применяет и пишет «Found no … named …» в ошибки языка.
 //  3) Деф из Defs существует и лежит в папке своего типа; у каждого label, description и lifeStages.N.label
-//     дефа мода есть перевод на каждый язык мода.
+//     дефа мода есть перевод на каждый язык мода; то же у подписей инструментов — tools.<подпись>.label и
+//     .labelNoLocation, включая унаследованные от абстрактного родителя.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,18 +63,48 @@ function* entries(file)
     }
 }
 
+// Подписи инструментов дефа — label и labelNoLocation элементов tools. Путь перевода — tools.<подпись>.<поле>,
+// где пробелы подписи заменены подчёркиваниями: игра берёт подпись инструмента за дескриптор элемента списка
+// (Tool.PostLoad → untranslatedLabel; в Core — Iguana.tools.left_claw.label).
+function readToolStrings(body, indent)
+{
+    const fields = new Map();
+    const list = body.match(new RegExp(`^ {${indent}}<tools>([\\s\\S]*?)^ {${indent}}</tools>`, "m"));
+    if (!list) { return fields; }
+    const items = list[1].match(new RegExp(`^ {${indent + 2}}<li>([\\s\\S]*?)^ {${indent + 2}}</li>`, "gm")) ?? [];
+    for (const item of items)
+    {
+        const label = item.match(new RegExp(`^ {${indent + 4}}<label>([^<]*)</label>`, "m"))?.[1];
+        if (!label) { continue; }
+        const handle = label.replaceAll(" ", "_");
+        for (const [, field, text] of item.matchAll(new RegExp(`^ {${indent + 4}}<(\\w+)>([^<]*)</\\1>`, "gm")))
+        {
+            if (field === "label" || field === "labelNoLocation") { fields.set(`tools.${handle}.${field}`, text); }
+        }
+    }
+    return fields;
+}
+
 // Строки дефов мода: «Тип.defName» -> Map «путь после defName» -> английский текст.
 function readDefStrings()
 {
     const strings = new Map();
+    // Подписи инструментов абстрактных дефов — по Name: их наследуют дефы с ParentName (списки при наследовании XML склеиваются).
+    const parentTools = new Map();
     // Деф — элемент <XxxDef>, прямой потомок <Defs>. Его потомки стоят на отступ глубже.
     for (const file of xmlFiles(join(ROOT, "Defs")))
     {
         for (const match of read(file).matchAll(/^ *<(\w+Def)\b([^>]*)>([\s\S]*?)^ *<\/\1>/gm))
         {
             const [, type, attributes, body] = match;
-            if (/\bAbstract="True"/.test(attributes)) { continue; }
             const indent = /^ */.exec(match[0])[0].length + 2;
+            const ownTools = readToolStrings(body, indent);
+            if (/\bAbstract="True"/.test(attributes))
+            {
+                const parentName = /\bName="([^"]+)"/.exec(attributes)?.[1];
+                if (parentName) { parentTools.set(parentName, ownTools); }
+                continue;
+            }
             const child = new RegExp(`^ {${indent}}<(\\w+)>([^<]*)</\\1>`, "gm");
             const name = [...body.matchAll(child)].find((m) => m[1] === "defName")?.[2];
             if (!name) { continue; }
@@ -81,6 +112,14 @@ function readDefStrings()
             for (const [, field, text] of body.matchAll(child))
             {
                 if (field === "label" || field === "description") { fields.set(field, text); }
+            }
+            for (const [path, text] of parentTools.get(/\bParentName="([^"]+)"/.exec(attributes)?.[1]) ?? [])
+            {
+                fields.set(path, text);
+            }
+            for (const [path, text] of ownTools)
+            {
+                fields.set(path, text);
             }
             // Подписи стадий — lifeStages.N.label, N — номер <li>; <li> без подписи тоже занимает номер.
             const list = body.match(new RegExp(`^ {${indent}}<lifeStages>([\\s\\S]*?)^ {${indent}}</lifeStages>`, "m"));

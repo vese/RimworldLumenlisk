@@ -21,10 +21,15 @@
       <LeatherAmount>25</LeatherAmount>
     </statBases>
     <!-- Атаки задаёт этот список, а не тело: тело только поставляет части, на которых они держатся (groups в теле).
-         Укус — основная атака, держится на пасти (Teeth). Удар головой, как у кобры, держится на голове
-         (HeadAttackTool) и остаётся, когда пасть разрушена: иначе игра пишет ошибку «has no available melee
-         attack» — единственная группа частей не годится. При смене тела сверить группы: у тела змеи нет Teeth,
-         у четвероногих тел нет Mouth. -->
+         Четыре инструмента, перезарядка 2 с у всех. Вес атаки — chanceFactor (0,4 / 0,2 / 0,2 / 0,2): это веса,
+         а не вероятности — из доступных игра выбирает по категориям относительно лучшего (лучшие получают 75 %
+         выбора, средние 25 %, худшие не выбираются), расчёт — Specs/animal.md.
+         Укус (3) держится на пасти (Teeth). Царапины (8, как у игуаны) — на когтях передних лап (FrontLeftClaws,
+         FrontRightClaws). Удар головой (2, как у кобры) держится на голове (HeadAttackTool) и остаётся, когда пасть
+         и когти разрушены: ensureLinkedBodyPartsGroupAlwaysUsable держит множитель группы не ниже 0,4, иначе игра
+         пишет ошибку «has no available melee attack». Подписи инструментов переводятся как
+         <defName>.tools.<подпись, где пробелы заменены подчёркиваниями>.label — так же, как у игуаны в Core.
+         При смене тела сверить группы: у тела змеи нет ни Teeth, ни групп когтей, у четвероногих тел нет Mouth. -->
     <tools>
       <li>
         <capacities>
@@ -33,6 +38,7 @@
         <power>3</power>
         <cooldownTime>2</cooldownTime>
         <linkedBodyPartsGroup>Teeth</linkedBodyPartsGroup>
+        <chanceFactor>0.4</chanceFactor>
       </li>
       <li>
         <capacities>
@@ -42,6 +48,28 @@
         <cooldownTime>2</cooldownTime>
         <linkedBodyPartsGroup>HeadAttackTool</linkedBodyPartsGroup>
         <ensureLinkedBodyPartsGroupAlwaysUsable>true</ensureLinkedBodyPartsGroupAlwaysUsable>
+        <chanceFactor>0.2</chanceFactor>
+      </li>
+      <li>
+        <label>left claw</label>
+        <labelNoLocation>claw</labelNoLocation>
+        <capacities>
+          <li>Scratch</li>
+        </capacities>
+        <power>8</power>
+        <cooldownTime>2</cooldownTime>
+        <linkedBodyPartsGroup>FrontLeftClaws</linkedBodyPartsGroup>
+        <chanceFactor>0.2</chanceFactor>
+      </li>
+      <li>
+        <label>right claw</label>
+        <labelNoLocation>claw</labelNoLocation>
+        <capacities>
+          <li>Scratch</li>
+        </capacities>
+        <power>8</power>
+        <cooldownTime>2</cooldownTime>
+        <linkedBodyPartsGroup>FrontRightClaws</linkedBodyPartsGroup>
         <chanceFactor>0.2</chanceFactor>
       </li>
     </tools>
