@@ -15,7 +15,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Те же пути — в дефах, About/About.xml и CompLumenlisk.CocoonGizmoIcon.
 const SUFFIX = "3b7817";
 
-const rgb = (hex) => Canvas.color(hex).slice(0, 3);
+// Цвет по HTML-записи — все четыре компонента: контур с альфой терялся, когда rgb() отбрасывал четвёртый.
+const rgb = (hex, alpha = 255) => Canvas.color(hex, alpha);
 
 function write(canvas, relativePath)
 {
@@ -76,7 +77,7 @@ function darkCircle(size)
     canvas.fillEllipse(size / 2, size / 2, radius, radius, null, (x, y) =>
     {
         const d = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / radius;
-        return [...mix(inner, outer, d), 255];
+        return mix(inner, outer, d);
     });
     canvas.outline(rgb("#74e9ff", 170), true);
     return canvas;
