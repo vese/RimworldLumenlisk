@@ -24,12 +24,17 @@ public static class LumenliskDevTools
 
     public static bool GodMode => Prefs.DevMode && DebugSettings.ShowDevGizmos;
 
+    // Thing.GetGizmos вызывается у выделенной вещи каждый кадр, а итератор с yield создаёт объект при
+    // каждом вызове. Вне режима бога возвращается общая пустая последовательность.
+    private static readonly Gizmo[] NoGizmos = [];
+
     public static IEnumerable<Gizmo> GizmosFor(Thing thing)
     {
-        if (!GodMode || !thing.Spawned)
-        {
-            yield break;
-        }
+        return GodMode && thing.Spawned ? DevGizmos(thing) : NoGizmos;
+    }
+
+    private static IEnumerable<Gizmo> DevGizmos(Thing thing)
+    {
         if (thing is Building_LumenliskCocoon cocoon)
         {
             yield return Button("DEV: cocoon -1 day", () => cocoon.ShiftHatchTick(-GenDate.TicksPerDay));
