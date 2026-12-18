@@ -1,12 +1,18 @@
 @echo off
+:: The console switches to UTF-8 to read .env (saved as UTF-8): a Cyrillic path in DEST used to turn into
+:: garbage under the OEM code page, and the copy went to a misnamed folder - without any error.
+:: This file must stay ASCII-only: after chcp, cmd resumes a batch file by byte offsets taken from text that
+:: was decoded in the old code page, so any non-ASCII byte (a comment too) breaks the parsing of the rest.
+for /f "tokens=2 delims=:" %%c in ('chcp') do set "CONSOLE_CP=%%c"
+chcp 65001 >nul
 setlocal
 
-:: DEST берётся только из .env: переменная окружения с тем же именем не должна решать, какую папку удалять.
+:: DEST comes from .env only: an environment variable of the same name must not decide which folder is deleted.
 set "DEST="
 
 set "ENV_FILE=%~dp0.env"
 
-:: Чтение всех переменных из .env (строки с «;» в начале — комментарии)
+:: All variables from .env (lines starting with ";" are comments).
 for /f "usebackq eol=; delims=" %%i in (`type "%ENV_FILE%" 2^>nul`) do set "%%i"
 
 setlocal EnableDelayedExpansion
@@ -14,39 +20,47 @@ setlocal EnableDelayedExpansion
 if not defined DEST (
     echo ERROR: DEST variable not found in !ENV_FILE!
     pause
+    chcp %CONSOLE_CP% >nul
     exit /b 1
 )
 
-:: DLL не пересобираются и git не трогается: в игру уходят те DLL, что лежат в 1.6\Assemblies и 1.7\Assemblies.
+:: DLLs are not rebuilt and git is not touched: the game gets the DLLs from 1.6\Assemblies and 1.7\Assemblies as they are.
 
-:: Сохраняем PublishedFileId.txt (ID Workshop-предмета) из папки игры в репо,
-:: иначе rd ниже полностью стирает папку мода и следующая публикация в Steam
-:: создаёт НОВЫЙ предмет вместо обновления существующего.
-:: Удаляется только папка самого мода: если папка существует, в ней должен лежать About\About.xml мода,
-:: и это не может быть корень репозитория. Опечатка в .env — корень Mods, папка игры, репозиторий —
-:: останавливает скрипт до удаления.
+:: Keep PublishedFileId.txt (the Workshop item id) from the game folder: otherwise the rd below wipes the mod
+:: folder, and the next upload to Steam creates a NEW item instead of updating the existing one. The file
+:: depends on the publication and on the machine, so git ignores it (.gitignore).
+:: Only the mod's own folder is deleted: if it exists, it must hold the mod's About\About.xml and must not be
+:: the repository itself. A typo in .env - the Mods root, the game folder, the repository - stops the script
+:: before anything is deleted. A repository is also recognised by its content - this script or a .git inside
+:: the folder: the same place written otherwise (a short 8.3 name, a junction) does not match as a string.
+:: About.xml is read through type: findstr cannot open a file whose path has
+:: letters outside the ANSI code page, but it reads the text from the pipe fine.
 set "DEST_ERROR="
 for %%I in ("!DEST!") do set "DEST_FULL=%%~fI"
 for %%I in ("%~dp0.") do set "REPO_FULL=%%~fI"
 if "!DEST_FULL:~-1!"=="\" set "DEST_FULL=!DEST_FULL:~0,-1!"
 if exist "!DEST!" (
     if /i "!DEST_FULL!"=="!REPO_FULL!" set "DEST_ERROR=is the repository itself"
-    findstr /i /c:"Lumenlisk" "!DEST!\About\About.xml" >nul 2>&1
+    if exist "!DEST!\CopyToGame.bat" set "DEST_ERROR=holds CopyToGame.bat - a repository, not a mod folder"
+    if exist "!DEST!\.git" set "DEST_ERROR=holds .git - a repository, not a mod folder"
+    type "!DEST!\About\About.xml" 2>nul | findstr /i /c:"Lumenlisk" >nul 2>&1
     if errorlevel 1 set "DEST_ERROR=is not a Lumenlisk mod folder"
 )
 if defined DEST_ERROR (
     echo ERROR: DEST !DEST_ERROR!, nothing deleted: !DEST!
     pause
+    chcp %CONSOLE_CP% >nul
     exit /b 1
 )
 
 if exist "%DEST%\About\PublishedFileId.txt" copy /y "%DEST%\About\PublishedFileId.txt" "%~dp0About\PublishedFileId.txt" >nul
 
-:: Не удалось удалить (папка занята игрой) — старая копия осталась бы под новой.
+:: Failed to remove (the folder is held by the game) - the old copy would stay under the new one.
 rd /s /q "!DEST!"
 if exist "!DEST!" (
     echo ERROR: could not remove the mod folder - close the game and run again: !DEST!
     pause
+    chcp %CONSOLE_CP% >nul
     exit /b 1
 )
 set "SOURCE=%~dp0About"
@@ -64,6 +78,7 @@ xcopy "%SOURCE%" "%DEST%\Languages\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Textures"
 xcopy "%SOURCE%" "%DEST%\Textures\" /e /i /h /k /y /r
 
+chcp %CONSOLE_CP% >nul
 start steam://rungameid/294100
 
 :: pause
