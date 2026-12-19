@@ -28,7 +28,7 @@ Source/Lumenlisk/              — проект мода (в этой ветке
   Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
   LumenliskEffects.cs — вспышки, кольца, искры, брызги и звуки (общие для способностей и кокона)
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
-Tools/                         — png.mjs (холст → PNG, пиксели с прямой альфой), generate_textures.mjs (иконки и флеки мода),
+Tools/                         — png.mjs (холст → PNG, пиксели с прямой альфой), generate_textures.mjs (иконка мода, гизмо кокона, флеки),
                                  check_translations.mjs (переводы: ключи, число аргументов Translate, формат DefInjected, полнота)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
 Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
