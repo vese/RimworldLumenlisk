@@ -21,7 +21,7 @@ Gizmos on a tamed animal; both require Obedience.
   - In response to pain — an instinct: a wild, untrained animal releases the pulse too.
   - A tamed animal tells enemies from allies by faction; a wild one is formally at war with nobody, so it only hinders the one who wounded it or hunts it.
 - **Light of vitality** (cooldown 300 s, radius 6 cells): for 24 in-game hours the animal glows brighter than usual, and allies nearby — while they stay in the light — get hungry 40 % slower and tired 50 % slower.
-- When cast: a flash above the animal, a ring out to the edge of the radius, sparks and a sound.
+- When cast, each ability has its own effects: the pulse — a flash above the animal, a ring out to the edge of the radius, sparks and a sound; the light of vitality — a warm flash above the animal, a warm ring out to the edge of the radius, a sound, and glowing motes rising around the animal.
 - The useful effects are signed with their own colour in the Health card, so they do not look like a disease.
 - With Odyssey both abilities are a special training: ordered with one checkbox in the «Special training» column — the way the thrumbo's own special training is ordered. Without Odyssey they are trained from the animal's card.
 
@@ -37,8 +37,8 @@ Gizmos on a tamed animal; both require Obedience.
 
 ## Lumen hide
 
-- Rare and expensive leather: holds well against cutting, heat and electricity; things made from it are sturdier than usual.
-- A stack of the hide and things made from it glow with the same light as the animal: radius 3 cells — its own cell and the neighbours in a straight line, up to 50 % (the game's ceiling), about 38 % on the diagonals. Worn clothing does not glow.
+- Rare and expensive leather: holds well against cutting and heat; things made from it are sturdier than usual.
+- A stack of the hide and things made from it glow with the same light as the animal: radius 3 cells — its own cell and the neighbours in a straight line, up to 50 % (the game's ceiling), about 40 % on the diagonals. Worn clothing does not glow.
 
 ## Compatibility and settings
 
