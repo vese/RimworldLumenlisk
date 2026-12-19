@@ -9,7 +9,8 @@ Defs/                          — два вида расы, кожа, гряз�
                                  узел дерева мыслей (бегство в экономном режиме)
 Patches/                       — XML-патч: стат-множитель в postProcessStatFactors стата MeleeHitChance
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
-Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
+Textures/                      — спрайты зверя, кокон и иконки способностей — готовые файлы; иконка мода, гизмо кокона
+                                 и флеки генерируются скриптом; все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект net472
   System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (режим бегства),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
