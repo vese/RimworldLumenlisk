@@ -1,6 +1,7 @@
-// Генератор текстур мода: иконка мода, иконки способностей и гизмо, текстуры для флеков. Спрайты зверя
-// (Things/Pawn/Lumenlisk) и кокон (Things/Building/Lumenlisk) в репозитории готовые — кадры генератора изображений;
-// генератор их не перезаписывает, а иконку мода и гизмо кокона собирает из готовых спрайтов.
+// Генератор текстур мода: иконка мода, гизмо кокона и текстуры для флеков. Спрайты зверя (Things/Pawn/Lumenlisk), кокон
+// (Things/Building/Lumenlisk) и иконки способностей «Дезориентация» и «Свет живучести» (UI/Commands) в репозитории
+// готовые — кадры генератора изображений; генератор их не перезаписывает, а иконку мода и гизмо кокона собирает из
+// готовых спрайтов. Как перерисовать готовые файлы — README, раздел «Текстуры».
 // Запуск: node Tools/generate_textures.mjs — пишет PNG в Textures/ относительно корня репозитория.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -41,56 +42,6 @@ function fillWhere(canvas, cx, cy, test, colorAt)
             }
         }
     }
-}
-
-const TAU = Math.PI * 2;
-
-// Иконка «Дезориентации»: точка и расходящиеся разорванные кольца импульса.
-function disorientationIcon()
-{
-    const canvas = new Canvas(64, 64);
-    const near = rgb("#d9f7ff");
-    const far = rgb("#2f9fd0");
-    const radii = [10, 17.5, 25];
-    fillWhere(canvas, 32, 32, (px, py) =>
-    {
-        const dist = Math.hypot(px, py);
-        if (dist <= 4)
-        {
-            return 0;
-        }
-        for (let i = 0; i < radii.length; i++)
-        {
-            const inRing = Math.abs(dist - radii[i]) <= 1.4;
-            // Внешние кольца сильнее разорваны.
-            const segments = 5 + i * 2;
-            const phase = (Math.atan2(py, px) / TAU + 1 + i * 0.13) % (1 / segments) * segments;
-            if (inRing && phase > 0.12 + i * 0.09)
-            {
-                return i / (radii.length - 1);
-            }
-        }
-        return false;
-    }, (t) => mix(near, far, t));
-    canvas.outline(rgb("#06131c"), true);
-    return canvas;
-}
-
-// Иконка «Света живучести»: светящийся диск с лучами.
-function vitalityIcon()
-{
-    const canvas = new Canvas(64, 64);
-    const core = rgb("#eafff1");
-    const edge = rgb("#37b98c");
-    const rays = rgb("#8fe9ff");
-    for (let i = 0; i < 8; i++)
-    {
-        const angle = (i / 8) * TAU;
-        canvas.fillCapsule(32 + Math.cos(angle) * 13, 32 + Math.sin(angle) * 13, 32 + Math.cos(angle) * 27, 32 + Math.sin(angle) * 27, 3.2, rays);
-    }
-    fillWhere(canvas, 32, 32, (px, py) => Math.hypot(px, py) <= 10.5, (t, px, py) => mix(core, edge, Math.hypot(px, py) / 10.5));
-    canvas.outline(rgb("#06131c"), true);
-    return canvas;
 }
 
 // Кольцо импульса для fleck: белое, мягкие края, цвет задаёт FleckDef.
@@ -178,10 +129,9 @@ export function renderAll()
     fitCentered(icon, readPng(join(ROOT, `Textures/Things/Pawn/Lumenlisk/Lumenlisk_${SUFFIX}_east.png`)), 116, 64, 64);
     textures.push([`Textures/UI/Icons/Lumenlisk_ModIcon_${SUFFIX}.png`, icon]);
 
-    // Спрайты зверя Things/Pawn/Lumenlisk и кокон Things/Building/Lumenlisk — готовые файлы, генератор их не пишет.
+    // Спрайты зверя Things/Pawn/Lumenlisk, кокон Things/Building/Lumenlisk и иконки способностей UI/Commands — готовые
+    // файлы, генератор их не пишет.
 
-    textures.push([`Textures/UI/Commands/Lumenlisk_Disorientation_${SUFFIX}.png`, disorientationIcon()]);
-    textures.push([`Textures/UI/Commands/Lumenlisk_VitalityLight_${SUFFIX}.png`, vitalityIcon()]);
     textures.push([`Textures/UI/Commands/Lumenlisk_FormCocoon_${SUFFIX}.png`, formCocoonIcon()]);
     textures.push([`Textures/Things/Fleck/Lumenlisk_PulseRing_${SUFFIX}.png`, pulseRing()]);
     textures.push([`Textures/Things/Fleck/Lumenlisk_SoftGlow_${SUFFIX}.png`, softGlow()]);
