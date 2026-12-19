@@ -26,7 +26,7 @@ public static class Patch_LeatherGlower
 
     public static void Postfix(ThingWithComps __instance)
     {
-        if (__instance.Stuff != Lumenlisk_DefOf.Lumenlisk_Leather && __instance.def != Lumenlisk_DefOf.Lumenlisk_Leather)
+        if (__instance.Stuff != Lumenlisk_DefOf.Leather_Lumenlisk && __instance.def != Lumenlisk_DefOf.Leather_Lumenlisk)
         {
             return;
         }
