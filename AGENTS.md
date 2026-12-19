@@ -10,7 +10,8 @@ Defs/                          — два вида расы, кожа, гряз�
                                  узел дерева мыслей (бегство в экономном режиме)
 Patches/                       — XML-патч: стат-множитель в postProcessStatFactors стата MeleeHitChance
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
-Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
+Textures/                      — спрайты зверя, кокон и иконки способностей — готовые файлы; иконка мода, гизмо кокона
+                                 и флеки генерируются скриптом; все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
   System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (режим бегства),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
@@ -502,7 +503,7 @@ language Russian has N errors` — 9, все в самом переводе по
   С `MethodType.Enumerator` такой постфикс падает `InvalidProgramException` на `PatchAll` (проверено на Harmony 2.4.2:
   патчится `MoveNext` с возвратом `bool`, а `__instance` — машина состояний) — и мод остаётся без всех патчей.
   Обёртка-итератор постфикса создаётся на каждый вызов `GetGizmos` (у выделенной вещи — каждый кадр), поэтому
-  добавка мода вне режима бога — общая пустая последовательность, а не новый итератор (`LumenliskDevTools.GizmosFor`).
+  добавка мода вне режима бога — общая пустая последовательность, а не новый итератор (`LumenliskDevTools.GetGizmosFor`).
 - **Письма**: `Letter` абстрактный и `ILoadReferenceable` — ссылку на письмо можно хранить `Scribe_References.Look`.
   `LetterWithTimeout` (поле `disappearAtTick`, свойство `TimeoutPassed`) дописывает в подпись оставшиеся часы
   («LetterHour», в русском «ч») и сам уходит из стека по истечении; `Find.LetterStack.ReceiveLetter(letter)` /
