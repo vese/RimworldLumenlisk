@@ -10,7 +10,7 @@
   <description>Adds the lumenlisk — a rare, genderless lizard the size of a fox. Skittish, quick, and softly glowing.
 
 THE ANIMAL
-- A solitary herbivore that rarely wanders into boreal and temperate forests, jungles, grasslands and deserts — and, with Odyssey, into glowforests and lava fields.
+- A solitary herbivore that rarely wanders into boreal and temperate forests, tropical rainforests, arid shrublands, deserts and extreme deserts — and, with Odyssey, into grasslands, glowforests and lava fields.
 - Which biomes it shows up in, and how often, is set by the mod's spawn weights (four tiers). Lumenlisk has no spawn setting of its own: to change the spawn rate per biome, use the Choose Wild Animal Spawns mod (Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=2564042934) or patch the mod's defs.
 - Compatible with Choose Wild Animal Spawns (checked in 1.7.5028 with its version 1.7.0): the lumenlisk is in its lists, and the rates set there apply to it. Change the rate of the wild kind, «lumenlisk» — «domestic lumenlisk» never appears in the wild.
 - Flees from anything the size of a colonist or larger; it senses vibrations.
@@ -30,7 +30,7 @@ Source: https://github.com/vese/RimworldLumenlisk
 Добавляет люменлиска — редкую бесполую ящерицу размером с лису. Пугливая, быстрая и слабо светящаяся.
 
 ЖИВОТНОЕ
-- Одиночный травоядный зверь, изредка забредающий в тайгу, умеренные и тропические леса, на луга и в пустыни, а с Odyssey — ещё в светящиеся леса и на лавовые поля.
+- Одиночный травоядный зверь, изредка забредающий в тайгу, умеренные и тропические леса, в кустарниковую степь, полупустыню и пустыню, а с Odyssey — ещё на луговину, в светолес и на лавовые поля.
 - В каких биомах он появляется и как часто, задано весами в дефе мода (четыре ступени). Своей настройки появления у Lumenlisk нет: частоту по биомам меняют модом Choose Wild Animal Spawns (Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=2564042934) или XML-патчем дефов.
 - Совместим с Choose Wild Animal Spawns (проверено в 1.7.5028 с его версией 1.7.0): люменлиск есть в его списках, заданные там частоты на него действуют. Меняйте частоту у дикой разновидности, «lumenlisk», — «domestic lumenlisk» в дикой природе не появляется.
 - Убегает от всех существ размером с колониста и крупнее — оно чувствует вибрации.

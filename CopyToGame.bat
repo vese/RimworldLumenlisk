@@ -20,11 +20,12 @@ setlocal EnableDelayedExpansion
 :: .env saved in an old code page (866 or 1251 - what this script needed for a Cyrillic path before the console was
 :: switched to UTF-8) reads as garbage here, and "if exist" cannot tell a broken name from a folder that does not
 :: exist yet: the copy would go to a new misnamed folder, with exit code 0. So before anything is deleted or copied,
-:: PowerShell reads the bytes of .env strictly - valid UTF-8 without NUL (a UTF-8 BOM is allowed) - and checks that
-:: the DEST just read holds no replacement character (U+FFFD). The file path and DEST reach PowerShell through the
-:: environment, not through the command line. Exit code: 0 - fine (or no .env at all - the DEST check below reports
-:: it), 10 - not UTF-8, anything else - the check itself did not run; both stop the script.
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "try {$p=$env:ENV_FILE; if(-not [IO.File]::Exists($p)){exit 0}; $b=[IO.File]::ReadAllBytes($p); $i=0; if($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF){$i=3}; $u=New-Object -TypeName Text.UTF8Encoding -ArgumentList $false,$true; try {$null=$u.GetString($b,$i,$b.Length-$i)} catch [Text.DecoderFallbackException] {exit 10}; if($b -contains 0 -or ([string]$env:DEST).IndexOf([char]0xFFFD) -ge 0){exit 10}; exit 0} catch {exit 2}" >nul 2>&1
+:: PowerShell reads the bytes of .env strictly - valid UTF-8 without NUL and without a BOM (the for loop above would
+:: glue a BOM to the first line) - and checks that the DEST just read holds no replacement character (U+FFFD). The
+:: file path and DEST reach PowerShell through the environment, not through the command line. Exit code: 0 - fine (or
+:: no .env at all - the DEST check below reports it), 10 - not UTF-8 (a BOM included), anything else - the check
+:: itself did not run; both stop the script.
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "try {$p=$env:ENV_FILE; if(-not [IO.File]::Exists($p)){exit 0}; $b=[IO.File]::ReadAllBytes($p); $i=0; if($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF){exit 10}; $u=New-Object -TypeName Text.UTF8Encoding -ArgumentList $false,$true; try {$null=$u.GetString($b,$i,$b.Length-$i)} catch [Text.DecoderFallbackException] {exit 10}; if($b -contains 0 -or ([string]$env:DEST).IndexOf([char]0xFFFD) -ge 0){exit 10}; exit 0} catch {exit 2}" >nul 2>&1
 set "ENV_CHECK=%errorlevel%"
 if "%ENV_CHECK%"=="10" (
     echo ERROR: !ENV_FILE! is not UTF-8 or DEST in it holds a broken character - re-save it in UTF-8 without BOM; nothing deleted or copied
