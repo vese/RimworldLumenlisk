@@ -8,7 +8,7 @@ public static class Lumenlisk_DefOf
 {
     public static ThingDef Lumenlisk = null!;
     public static ThingDef Lumenlisk_Domestic = null!;
-    public static ThingDef Lumenlisk_Leather = null!;
+    public static ThingDef Leather_Lumenlisk = null!;
     public static ThingDef Lumenlisk_Cocoon = null!;
     public static ThingDef Filth_LumenliskFluid = null!;
     public static AbilityDef Lumenlisk_Disorientation = null!;

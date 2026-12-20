@@ -164,7 +164,7 @@ About/About.xml                — метаданные мода (зависим
 1.6/Assemblies/Lumenlisk.dll   — собранная DLL (коммитится)
 Defs/
   Lumenlisk_Race.xml           — ThingDef двух видов (статы, тело и атаки, обучение, биомы, компоненты автоматики и света) и PawnKindDef
-  Lumenlisk_Leather.xml        — люмчешуя (LeatherDef)
+  Leather_Lumenlisk.xml         — люмчешуя (ThingDef)
   Lumenlisk_Filth.xml          — светящаяся жидкость (кровь и следы кокона)
   Lumenlisk_Trainables.xml     — навыки «Дезориентация» и «Свет живучести» (требуют «Следовать»; особая дрессировка — без колонок в таблице животных)
   Lumenlisk_Abilities.xml      — способности, хедиффы эффектов, вспышки и кольца (FleckDef)

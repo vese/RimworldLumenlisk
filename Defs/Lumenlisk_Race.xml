@@ -87,7 +87,7 @@
       <baseHungerRate>0.2</baseHungerRate>
       <baseHealthScale>0.7</baseHealthScale>
       <foodType>VegetarianRoughAnimal</foodType>
-      <leatherDef>Lumenlisk_Leather</leatherDef>
+      <leatherDef>Leather_Lumenlisk</leatherDef>
       <bloodDef>Filth_LumenliskFluid</bloodDef>
       <trainability>Intermediate</trainability>
       <trainableTags>
