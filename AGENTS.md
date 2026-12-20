@@ -9,7 +9,8 @@ Defs/                          — два вида расы, кожа, гряз�
                                  узел дерева мыслей (бегство в экономном режиме)
 Patches/                       — XML-патч: стат-множитель в postProcessStatFactors стата MeleeHitChance
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
-Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
+Textures/                      — спрайты зверя, кокон и иконки способностей — готовые файлы; иконка мода, гизмо кокона
+                                 и флеки генерируются скриптом; все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект net472
   System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (режим бегства),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
@@ -26,7 +27,7 @@ Source/Lumenlisk/              — проект net472
   Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
   LumenliskEffects.cs — вспышки, кольца, искры, брызги и звуки (общие для способностей и кокона)
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
-Tools/                         — png.mjs (холст → PNG, пиксели с прямой альфой), generate_textures.mjs (иконки и флеки мода),
+Tools/                         — png.mjs (холст → PNG, пиксели с прямой альфой), generate_textures.mjs (иконка мода, гизмо кокона, флеки),
                                  check_translations.mjs (переводы: ключи, число аргументов Translate, формат DefInjected, полнота)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
 Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
@@ -350,7 +351,7 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   С `MethodType.Enumerator` такой постфикс падает `InvalidProgramException` на `PatchAll` (проверено на Harmony 2.4.2:
   патчится `MoveNext` с возвратом `bool`, а `__instance` — машина состояний) — и мод остаётся без всех патчей.
   Обёртка-итератор постфикса создаётся на каждый вызов `GetGizmos` (у выделенной вещи — каждый кадр), поэтому
-  добавка мода вне режима бога — общая пустая последовательность, а не новый итератор (`LumenliskDevTools.GizmosFor`).
+  добавка мода вне режима бога — общая пустая последовательность, а не новый итератор (`LumenliskDevTools.GetGizmosFor`).
 - **Письма**: `Letter` абстрактный и `ILoadReferenceable` — ссылку на письмо можно хранить `Scribe_References.Look`.
   `LetterWithTimeout` (поле `disappearAtTick`, свойство `TimeoutPassed`) дописывает в подпись оставшиеся часы
   («LetterHour», в русском «ч») и сам уходит из стека по истечении; `Find.LetterStack.ReceiveLetter(letter)` /
