@@ -92,19 +92,19 @@ if exist "!DEST!" (
     exit /b 1
 )
 set "SOURCE=%~dp0About"
-xcopy "%SOURCE%" "%DEST%\About\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\About\" /e /i /h /k /y /r
 set "SOURCE=%~dp01.6\Assemblies"
-xcopy "%SOURCE%" "%DEST%\1.6\Assemblies\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\1.6\Assemblies\" /e /i /h /k /y /r
 set "SOURCE=%~dp01.7\Assemblies"
-xcopy "%SOURCE%" "%DEST%\1.7\Assemblies\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\1.7\Assemblies\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Defs"
-xcopy "%SOURCE%" "%DEST%\Defs\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Defs\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Patches"
-xcopy "%SOURCE%" "%DEST%\Patches\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Patches\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Languages"
-xcopy "%SOURCE%" "%DEST%\Languages\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Languages\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Textures"
-xcopy "%SOURCE%" "%DEST%\Textures\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Textures\" /e /i /h /k /y /r
 
 chcp %CONSOLE_CP% >nul
 start steam://rungameid/294100
