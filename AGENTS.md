@@ -10,7 +10,8 @@ Defs/                          — два вида расы, кожа, гряз�
                                  узел дерева мыслей (бегство в экономном режиме)
 Patches/                       — XML-патч: стат-множитель в postProcessStatFactors стата MeleeHitChance
 Languages/                     — English (Keyed), Russian (Keyed + DefInjected)
-Textures/                      — временные спрайты (генерируются скриптом); все файлы — Lumenlisk_<имя>_3b7817
+Textures/                      — спрайты зверя, кокон и иконки способностей — готовые файлы; иконка мода, гизмо кокона
+                                 и флеки генерируются скриптом; все файлы — Lumenlisk_<имя>_3b7817
 Source/Lumenlisk/              — проект мода (в этой ветке — net10.0)
   System/         LumenliskMod (Mod: окно настроек), LumenliskSettings (режим бегства),
                   Lumenlisk_DefOf, Lumenlisk_HarmonyInit (PatchAll сборки),
@@ -27,7 +28,7 @@ Source/Lumenlisk/              — проект мода (в этой ветке
   Leather/        Patch_LeatherGlower (свет вещей из люмчешуи)
   LumenliskEffects.cs — вспышки, кольца, искры, брызги и звуки (общие для способностей и кокона)
   Translations/   LumenliskKeys — ключи сообщений (1:1 с Languages/*/Keyed/Lumenlisk.xml)
-Tools/                         — png.mjs (холст → PNG, пиксели с прямой альфой), generate_textures.mjs (иконки и флеки мода),
+Tools/                         — png.mjs (холст → PNG, пиксели с прямой альфой), generate_textures.mjs (иконка мода, гизмо кокона, флеки),
                                  check_translations.mjs (переводы: ключи, число аргументов Translate, формат DefInjected, полнота)
 Lumenlisk.sln                  — папки решения: Source (проект), Common (файлы мода)
 Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
@@ -97,7 +98,11 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
 `CopyToGame.bat` копирует `About`, `1.6/Assemblies`, `1.7/Assemblies`, `Defs`, `Patches`, `Languages`, `Textures` в `DEST` из `.env` и
 запускает игру; `BuildAndCopyToGame.bat` — то же после сборки. **Оба сначала удаляют `DEST`** — только если это папка мода (в ней лежит
 `About\About.xml` мода) или её ещё нет; `DEST` читается только из `.env`, другое существующее значение (корень `Mods`, папка игры,
-репозиторий) останавливает скрипт с ошибкой. Сборку в папку игры кладут **только перед запуском игры для проверки**: после
+репозиторий) останавливает скрипт с ошибкой. `.env` — в UTF-8 без BOM: `CopyToGame.bat` переводит консоль в UTF-8, чтобы прочесть
+его, и возвращает свою кодировку на выходе. Этот батник держат **только в ASCII** (комментарии — по-английски): после
+`chcp` `cmd` продолжает читать файл по байтовым смещениям, взятым из текста в прежней кодировке, и любой не-ASCII байт
+ломает разбор остальных строк. `About.xml` папки назначения читается через `type | findstr`: сам `findstr` не открывает
+файлы, путь к которым не укладывается в ANSI-кодировку системы. Сборку в папку игры кладут **только перед запуском игры для проверки**: после
 каждого коммита копировать не нужно — мод проверяется на другом компьютере.
 
 ## Работа с репозиторием
@@ -502,7 +507,7 @@ language Russian has N errors` — 9, все в самом переводе по
   С `MethodType.Enumerator` такой постфикс падает `InvalidProgramException` на `PatchAll` (проверено на Harmony 2.4.2:
   патчится `MoveNext` с возвратом `bool`, а `__instance` — машина состояний) — и мод остаётся без всех патчей.
   Обёртка-итератор постфикса создаётся на каждый вызов `GetGizmos` (у выделенной вещи — каждый кадр), поэтому
-  добавка мода вне режима бога — общая пустая последовательность, а не новый итератор (`LumenliskDevTools.GizmosFor`).
+  добавка мода вне режима бога — общая пустая последовательность, а не новый итератор (`LumenliskDevTools.GetGizmosFor`).
 - **Письма**: `Letter` абстрактный и `ILoadReferenceable` — ссылку на письмо можно хранить `Scribe_References.Look`.
   `LetterWithTimeout` (поле `disappearAtTick`, свойство `TimeoutPassed`) дописывает в подпись оставшиеся часы
   («LetterHour», в русском «ч») и сам уходит из стека по истечении; `Find.LetterStack.ReceiveLetter(letter)` /
