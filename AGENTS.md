@@ -307,6 +307,11 @@ dotnet build Lumenlisk.sln -c Release   # 1.6/Assemblies/Lumenlisk.dll
   свой `FleckDef`.
 - **`RaceProperties.gestationPeriodDays`** — обязательное поле: без него ошибка конфигурации, ноль прячет строку
   «Срок беременности» в карточке.
+- **`RaceProperties.useMeatFrom`**: `meatDef = useMeatFrom.race.meatDef` (`ResolveReferencesSpecial`); генератор
+  `ThingDefGenerator_Meat` создаёт `Meat_<вид>` только видам без `useMeatFrom` и `specificMeatDef`; разделка —
+  `Pawn.ButcherProducts` → `ThingMaker.MakeThing(RaceProps.meatDef)`. Ванильный автотест `Make colony (animals)`
+  кладёт на карту по зверю, туше, стопке `race.leatherDef` и стопке `race.meatDef` на каждый `PawnKindDef` —
+  по ним сценарий читает мясо вида без окна счетов.
 - **Тики**: `CompTick` у пешки — каждый тик (`ThingWithComps.Tick`); для проверок без состояния —
   `parent.IsHashIntervalTick(interval)`. `Rand.MTBEventOccurs(mtb, mtbUnit, checkDuration)` — три аргумента.
 - **Удаление пешки без следов**: `Destroy(DestroyMode.Vanish)` сам уводит пешку в `WorldPawns`; `Discard` на world
