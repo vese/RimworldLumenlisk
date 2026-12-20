@@ -4,7 +4,7 @@ Adds the lumenlisk — a rare, genderless lizard the size of a fox. Skittish, qu
 
 ## The animal
 
-- A solitary herbivore that rarely wanders into boreal, temperate and tropical forests, arid shrublands, deserts and extreme deserts — and, with Odyssey, into meadows, glowforests and lava fields.
+- A solitary herbivore that rarely wanders into boreal and temperate forests, tropical rainforests, arid shrublands, deserts and extreme deserts — and, with Odyssey, into grasslands, glowforests and lava fields.
 - Which biomes it shows up in, and how often, is set by the mod's spawn weights (four tiers). Lumenlisk has no spawn setting of its own: to change the spawn rate per biome, use the Choose Wild Animal Spawns mod (Steam Workshop) or patch the mod's defs. Compatible with Choose Wild Animal Spawns: the lumenlisk is in its lists, and the rates set there apply to it. Change the rate of the wild kind, «lumenlisk» — «domestic lumenlisk» never appears in the wild.
 - Flees from anything the size of a colonist or larger; it senses vibrations. How vigilant it is — a mod setting (see below).
 - Fast: 5.2 cells per second. Grows up in two years, lives about four.
