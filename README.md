@@ -202,8 +202,8 @@ Source/Lumenlisk/              — проект мода (в этой ветке
 Tools/                         — кодек PNG и генератор иконки мода, гизмо кокона и флеков (png.mjs,
                                   generate_textures.mjs), проверка переводов (check_translations.mjs)
 Lumenlisk.sln                  — solution для IDE (папки Source и Common)
-Docs/Features.md              — схемы фич, точек входа и патчей (Mermaid)
-Docs/Workshop/                — тексты страницы Steam Workshop (RU, EN), постер, скриншоты, превью из чистого кадра
+Docs/Features.md               — схемы фич, точек входа и патчей (Mermaid)
+Docs/Workshop/                 — тексты страницы Steam Workshop (RU, EN), постер, скриншоты, превью из чистого кадра
 Specs/                         — критерии приёмки по фичам: раса, бегство, способности, кокон, свет, переводы
 AGENTS.md                      — справка для агента: проверенный API 1.6 и 1.7, грабли, приёмы
 CopyToGame.bat / BuildAndCopyToGame.bat / .env.example
