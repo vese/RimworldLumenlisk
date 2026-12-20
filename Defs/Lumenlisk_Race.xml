@@ -21,10 +21,15 @@
       <LeatherAmount>25</LeatherAmount>
     </statBases>
     <!-- Атаки задаёт этот список, а не тело: тело только поставляет части, на которых они держатся (groups в теле).
-         Укус — основная атака, держится на пасти (Teeth). Удар головой, как у кобры, держится на голове
-         (HeadAttackTool) и остаётся, когда пасть разрушена: иначе игра пишет ошибку «has no available melee
-         attack» — единственная группа частей не годится. При смене тела сверить группы: у тела змеи нет Teeth,
-         у четвероногих тел нет Mouth. -->
+         Четыре инструмента, перезарядка 2 с у всех. Вес атаки — chanceFactor (0,4 / 0,2 / 0,2 / 0,2): это веса,
+         а не вероятности — из доступных игра выбирает по категориям относительно лучшего (лучшие получают 75 %
+         выбора, средние 25 %, худшие не выбираются), расчёт — Specs/animal.md.
+         Укус (3) держится на пасти (Teeth). Царапины (8, как у игуаны) — на когтях передних лап (FrontLeftClaws,
+         FrontRightClaws). Удар головой (2, как у кобры) держится на голове (HeadAttackTool) и остаётся, когда пасть
+         и когти разрушены: ensureLinkedBodyPartsGroupAlwaysUsable держит множитель группы не ниже 0,4, иначе игра
+         пишет ошибку «has no available melee attack». Подписи инструментов переводятся как
+         <defName>.tools.<подпись, где пробелы заменены подчёркиваниями>.label — так же, как у игуаны в Core.
+         При смене тела сверить группы: у тела змеи нет ни Teeth, ни групп когтей, у четвероногих тел нет Mouth. -->
     <tools>
       <li>
         <capacities>
@@ -33,6 +38,7 @@
         <power>3</power>
         <cooldownTime>2</cooldownTime>
         <linkedBodyPartsGroup>Teeth</linkedBodyPartsGroup>
+        <chanceFactor>0.4</chanceFactor>
       </li>
       <li>
         <capacities>
@@ -42,6 +48,28 @@
         <cooldownTime>2</cooldownTime>
         <linkedBodyPartsGroup>HeadAttackTool</linkedBodyPartsGroup>
         <ensureLinkedBodyPartsGroupAlwaysUsable>true</ensureLinkedBodyPartsGroupAlwaysUsable>
+        <chanceFactor>0.2</chanceFactor>
+      </li>
+      <li>
+        <label>left claw</label>
+        <labelNoLocation>claw</labelNoLocation>
+        <capacities>
+          <li>Scratch</li>
+        </capacities>
+        <power>8</power>
+        <cooldownTime>2</cooldownTime>
+        <linkedBodyPartsGroup>FrontLeftClaws</linkedBodyPartsGroup>
+        <chanceFactor>0.2</chanceFactor>
+      </li>
+      <li>
+        <label>right claw</label>
+        <labelNoLocation>claw</labelNoLocation>
+        <capacities>
+          <li>Scratch</li>
+        </capacities>
+        <power>8</power>
+        <cooldownTime>2</cooldownTime>
+        <linkedBodyPartsGroup>FrontRightClaws</linkedBodyPartsGroup>
         <chanceFactor>0.2</chanceFactor>
       </li>
     </tools>
@@ -59,7 +87,7 @@
       <baseHungerRate>0.2</baseHungerRate>
       <baseHealthScale>0.7</baseHealthScale>
       <foodType>VegetarianRoughAnimal</foodType>
-      <leatherDef>Lumenlisk_Leather</leatherDef>
+      <leatherDef>Leather_Lumenlisk</leatherDef>
       <bloodDef>Filth_LumenliskFluid</bloodDef>
       <trainability>Intermediate</trainability>
       <trainableTags>
@@ -159,19 +187,23 @@
       <Wildness>0.8</Wildness>
     </statBases>
     <race>
-      <!-- Веса — стартовые: при загрузке мод пересчитывает их под долю из настроек мода (Specs/animal.md, спека 7).
-           Список биомов остаётся таким, как здесь. Биомы Odyssey — с MayRequire: игра читает такую запись только
-           при активном DLC, без него мод грузится без ошибок. -->
+      <!-- Вес вида по биомам (Specs/animal.md, спека 7) — только здесь: настройки весов в моде нет, менять XML-патчем
+           или модом Choose Wild Animal Spawns (частота каждого зверя в каждом биоме). Четыре ступени, каждая
+           вдвое меньше предыдущей: 0,02 — тропический и светящийся лес; 0,01 — умеренный лес и пустынный
+           кустарник; 0,005 — тайга, луга, пустыня, лавовые поля; 0,0025 — экстремальная пустыня. Одна запись
+           на биом: игра складывает кэш весов по видам, повтор дал бы ошибку. Записи идут сначала ванильными биомами
+           по алфавиту, затем биомами DLC. Биомы Odyssey — с MayRequire: игра читает такую запись только при активном
+           DLC, без него мод грузится без ошибок. -->
       <wildBiomes>
-        <BorealForest>0.07</BorealForest>
-        <TemperateForest>0.08</TemperateForest>
-        <TropicalRainforest>0.05</TropicalRainforest>
-        <AridShrubland>0.08</AridShrubland>
-        <Desert>0.04</Desert>
-        <ExtremeDesert>0.03</ExtremeDesert>
-        <Grasslands MayRequire="Ludeon.RimWorld.Odyssey">0.08</Grasslands>
-        <Glowforest MayRequire="Ludeon.RimWorld.Odyssey">0.05</Glowforest>
-        <LavaField MayRequire="Ludeon.RimWorld.Odyssey">0.04</LavaField>
+        <AridShrubland>0.01</AridShrubland>
+        <BorealForest>0.005</BorealForest>
+        <Desert>0.005</Desert>
+        <ExtremeDesert>0.0025</ExtremeDesert>
+        <TemperateForest>0.01</TemperateForest>
+        <TropicalRainforest>0.02</TropicalRainforest>
+        <Glowforest MayRequire="Ludeon.RimWorld.Odyssey">0.02</Glowforest>
+        <Grasslands MayRequire="Ludeon.RimWorld.Odyssey">0.005</Grasslands>
+        <LavaField MayRequire="Ludeon.RimWorld.Odyssey">0.005</LavaField>
       </wildBiomes>
     </race>
   </ThingDef>

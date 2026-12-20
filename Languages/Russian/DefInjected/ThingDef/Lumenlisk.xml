@@ -2,10 +2,19 @@
 <LanguageData>
   <Lumenlisk.label>люменлиск</Lumenlisk.label>
   <Lumenlisk.description>Небольшая ящерица в тёмно-зелёной чешуе с голубыми прожилками, светящимися в темноте. Люменлиски воспринимают мир через вибрации: убегают от любого существа размером с колониста и крупнее и от хищника, который способен на них охотиться, и никогда не нападают первыми. Бесполые; размножаются, сворачиваясь в кокон. Дикий вид осторожен: плохо приручается, живёт поодиночке в лесах и пустынях, а в кокон сворачивается нечасто — лишь в редкие дни зверь решается на это.</Lumenlisk.description>
+  <!-- Подписи инструментов (tools) — как у игуаны в Core: ключ — tools.<подпись с подчёркиваниями>.<поле>. -->
+  <Lumenlisk.tools.left_claw.label>левая лапа</Lumenlisk.tools.left_claw.label>
+  <Lumenlisk.tools.left_claw.labelNoLocation>лапа</Lumenlisk.tools.left_claw.labelNoLocation>
+  <Lumenlisk.tools.right_claw.label>правая лапа</Lumenlisk.tools.right_claw.label>
+  <Lumenlisk.tools.right_claw.labelNoLocation>лапа</Lumenlisk.tools.right_claw.labelNoLocation>
   <Lumenlisk_Domestic.label>одомашненный люменлиск</Lumenlisk_Domestic.label>
   <Lumenlisk_Domestic.description>Небольшая ящерица, выведенная из коконов приручённых люменлисков: бледная бирюзовая чешуя с яркими светящимися прожилками и спокойный нрав. Одомашненные люменлиски не живут в дикой природе и легко приручаются.</Lumenlisk_Domestic.description>
-  <Lumenlisk_Leather.label>люмчешуя</Lumenlisk_Leather.label>
-  <Lumenlisk_Leather.description>Прочная и эластичная чешуя люменлиска. Светящиеся прожилки переживают дубление: вещи из люмчешуи излучают сине-зелёный свет.</Lumenlisk_Leather.description>
+  <Lumenlisk_Domestic.tools.left_claw.label>левая лапа</Lumenlisk_Domestic.tools.left_claw.label>
+  <Lumenlisk_Domestic.tools.left_claw.labelNoLocation>лапа</Lumenlisk_Domestic.tools.left_claw.labelNoLocation>
+  <Lumenlisk_Domestic.tools.right_claw.label>правая лапа</Lumenlisk_Domestic.tools.right_claw.label>
+  <Lumenlisk_Domestic.tools.right_claw.labelNoLocation>лапа</Lumenlisk_Domestic.tools.right_claw.labelNoLocation>
+  <Leather_Lumenlisk.label>люмчешуя</Leather_Lumenlisk.label>
+  <Leather_Lumenlisk.description>Прочная и эластичная чешуя люменлиска. Светящиеся прожилки переживают дубление: вещи из люмчешуи излучают сине-зелёный свет.</Leather_Lumenlisk.description>
   <Lumenlisk_Cocoon.label>кокон люменлиска</Lumenlisk_Cocoon.label>
   <Lumenlisk_Cocoon.description>Бледный кожистый кокон, сплетённый из шкуры самого люменлиска. Зверь внутри растворяется; через три дня кокон лопается, и наружу выбираются два детёныша.</Lumenlisk_Cocoon.description>
   <Filth_LumenliskFluid.label>светящаяся жидкость люменлиска</Filth_LumenliskFluid.label>
