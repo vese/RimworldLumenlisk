@@ -71,7 +71,17 @@ if defined DEST_ERROR (
     exit /b 1
 )
 
-if exist "%DEST%\About\PublishedFileId.txt" copy /y "%DEST%\About\PublishedFileId.txt" "%~dp0About\PublishedFileId.txt" >nul
+:: A failed copy (About\PublishedFileId.txt in the repository is read-only or held by another program) stops the script
+:: before the rd below: with the mod folder gone, the Workshop item id would be lost for good.
+if exist "%DEST%\About\PublishedFileId.txt" (
+    copy /y "%DEST%\About\PublishedFileId.txt" "%~dp0About\PublishedFileId.txt" >nul
+    if errorlevel 1 (
+        echo ERROR: could not copy PublishedFileId.txt from the mod folder to About\ of the repository - the file is read-only or held by another program; fix it and run again, nothing deleted: !DEST!
+        pause
+        chcp %CONSOLE_CP% >nul
+        exit /b 1
+    )
+)
 
 :: Failed to remove (the folder is held by the game) - the old copy would stay under the new one.
 rd /s /q "!DEST!"
