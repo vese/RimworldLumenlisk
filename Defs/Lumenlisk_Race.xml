@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Общая база двух видов. Вид отличается только подписью, описанием, дикостью и биомами;
+  <!-- Общая база двух видов. Вид отличается только подписью, описанием, дикостью и биомами; мясо у видов общее — одомашненному задан useMeatFrom дикого (в его дефе);
        проверки «это люменлиск» — CompLumenlisk.IsLumenlisk. -->
   <ThingDef Name="BaseLumenlisk" ParentName="AnimalThingBase" Abstract="True">
     <label>lumenlisk</label>
@@ -218,6 +218,13 @@
     </statBases>
     <race>
       <wildBiomes Inherit="False" />
+      <!-- Мясо общее с диким видом. Без этого поля игра создаёт каждому виду животных свой деф мяса Meat_<вид>
+           (ThingDefGenerator_Meat), и у одомашненного зверя было отдельное мясо — предмет с теми же свойствами,
+           но с другим дефом: стопки не складывались, в фильтрах складов и счетов это разные продукты.
+           С useMeatFrom RaceProperties.meatDef берёт мясо названного вида — Meat_Lumenlisk, свой деф не возникает;
+           разделка туши идёт через race.meatDef. Так делает Core: полярный медведь даёт мясо гризли.
+           Сейвы с Meat_Lumenlisk_Domestic устарели — Specs/animal.md, «Проверка». -->
+      <useMeatFrom>Lumenlisk</useMeatFrom>
     </race>
   </ThingDef>
 
