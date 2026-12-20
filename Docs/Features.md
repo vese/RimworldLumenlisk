@@ -69,7 +69,7 @@ flowchart LR
 
     PL -->|"добавляет CompGlower вещам из люмчешуи"| TWC
     PS -->|"озарение: множители погоды и дыма = 1"| SR
-    DEFOF -.->|"Lumenlisk_Leather · Lumenlisk_Illuminated"| P
+    DEFOF -.->|"Leather_Lumenlisk · Lumenlisk_Illuminated"| P
     PX -.->|"postProcessStatFactors:<br/>Lumenlisk_MeleeHitChanceFactor"| MHC
     PG -->|"добавляет гизмо мода к гизмо игры"| TG
     DEV -.-> PG
