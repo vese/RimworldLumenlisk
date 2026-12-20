@@ -183,7 +183,8 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    `Actions\Show more actions\T: 10 damage until dead`: бьёт цель ударами по 10 до гибели и пишет в лог
    «Took N hits (причина)» — по одной пешке на вызов, среднее считать по десятку пешек. Инструмент с выбором цели кликом
    («T: Melee Attack Target»: сначала пешка, затем клетка) без кадров непригоден — открытый инструмент закрывает
-   `press_cancel`.
+   `press_cancel`. Путь отладочного действия у моста — `Actions\<подпись>` (категория атрибута — только сортировка в меню,
+   в путь не входит); успех самого действия — `result.success`, а `success` у вызова моста — лишь успех вызова.
 7. Время: `play_for {"durationMs":…, "speed":"Ultrafast", "forceRequestedSpeed":true}` — от 4 000 тиков/с с Animal
    Traits System до 16 000 без него, скорость скачет: когда важен точный тик, идти короткими шагами и смотреть `endTick`.
    Без `forceRequestedSpeed` ванильные `TimeSlower.SignalForceNormalSpeed` (бой, каст со `CausesTimeSlowdown`, жар)
@@ -214,7 +215,9 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    `x.success`, `x.message`, данные — `x.result.<поле>` (полей `x.effects` и `x.state` нет; логи отладочного действия —
    `x.result.effects.logs`). Работают `for i, v in ipairs(…)`, numeric `for`, `while`, `if/elseif/else`, конкатенация
    чисел через `..`, литералы таблиц (`{ {x=150,z=143}, … }`) и поля в аргументах (`c.x`). Не работают `tostring` и
-   динамическая индексация `arr[i]`. Состояние дефов без кадров читается отладочными таблицами:
+   динамическая индексация `arr[i]`. Сценарий мост проверяет строже, чем подмножество Lua: вызов функции внутри
+   выражения (например, `tostring(...)`) отвергается целиком, уже в игре, и запуск уходит впустую — новые конструкции
+   в сценарий брать только из уже проверенных. Состояние дефов без кадров читается отладочными таблицами:
    `execute_debug_action {"path":"Outputs\Animal Special Trainables"}` печатает таблицу в лог — текст приходит
    в `effects.logs` ответа. Состояние обучения пешки мост не отдаёт: `save_game`, затем читать `.rws` — это обычный
    XML в UTF-8 с BOM; id пешки в сейве без `Thing_` (`Lumenlisk44118`), обучение — `DefMap` списками `<vals>`
@@ -223,7 +226,8 @@ dotnet build Lumenlisk.sln -c Release   # DLL в папку своей верс�
    До CLR из `run_lua` не достать: `Type.Member` и индексация (`arr[i]`) отклоняются
    компилятором подмножества — только свои переменные и поля ответов (`snap.result.pawns`, `p.kindDef`); работают
    `while` с условием, `numeric for`, `for … in ipairs`, `if` и `rb.call` внутри цикла — так гоняется
-   «закрыть окно → играть → проверить письмо». Справка по подмножеству — `get_lua_reference`. Поля мода в сейве 1.7:
+   «закрыть окно → играть → проверить письмо». Справка по подмножеству — `get_lua_reference`.
+   Бюджет сценария — 60 с, зашит в RimBridgeServer (лимит одного вызова из п. 8 — отдельный). Поля мода в сейве 1.7:
    пешки — `<thing Class="Pawn">`, компы лежат полями прямо в пешке (`<willFormCocoon>`, `<nextCocoonDecisionTick>`;
    `<hatchTick>` у кокона), тик игры — `<ticksGame>`, возраст — `<ageBiologicalTicks>` (3 600 000 тиков в году),
    сытость — `<li Class="Need_Food">` → `<curLevel>`. `Scribe_Values.Look` значение по умолчанию не пишет —
