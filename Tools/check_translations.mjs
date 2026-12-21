@@ -7,13 +7,16 @@
 //     перевод не применяет и пишет «Found no … named …» в ошибки языка.
 //  3) Деф из Defs существует и лежит в папке своего типа; у каждого label, description и lifeStages.N.label
 //     дефа мода есть перевод на каждый язык мода; то же у подписей инструментов — tools.<подпись>.label и
-//     .labelNoLocation, включая унаследованные от абстрактного родителя.
+//     .labelNoLocation, включая унаследованные от абстрактного родителя. У дефа-материала (есть <stuffProps>) тот же
+//     порядок у stuffProps.stuffAdjective — формы материала в названии вещи из него; в английском дефе строки может не быть
+//     (в Core так все кожи) — тогда перевод необязателен, а путь считается существующим.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = process.argv[2] ? resolve(process.argv[2]) : join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENGLISH = "English";
+const STUFF_ADJECTIVE = "stuffProps.stuffAdjective";
 
 let problems = 0;
 const fail = (message) => { problems++; console.log(`FAIL ${message}`); };
@@ -85,12 +88,23 @@ function readToolStrings(body, indent)
     return fields;
 }
 
+// Материал дефа — блок <stuffProps> и прилагательное материала в нём. Название вещи из материала игра собирает из
+// StuffProps.stuffAdjective, его перевод идёт путём stuffProps.stuffAdjective: DefInjectionPackage идёт по полям дефа.
+// В английском дефе строки может не быть — тогда перевод необязателен, а путь существует.
+function readStuffProps(body, indent)
+{
+    const block = body.match(new RegExp(`^ {${indent}}<stuffProps(?:\\s[^>]*)?>([\\s\\S]*?)^ {${indent}}</stuffProps>`, "m"));
+    return { material: block !== null, adjective: block?.[1].match(new RegExp(`^ {${indent + 2}}<stuffAdjective>([^<]*)</stuffAdjective>`, "m"))?.[1] };
+}
+
 // Строки дефов мода: «Тип.defName» -> Map «путь после defName» -> английский текст.
 function readDefStrings()
 {
     const strings = new Map();
     // Подписи инструментов абстрактных дефов — по Name: их наследуют дефы с ParentName (списки при наследовании XML склеиваются).
     const parentTools = new Map();
+    // <stuffProps> абстрактных дефов — по Name: наследуется тем же путём.
+    const parentStuffs = new Map();
     // Деф — элемент <XxxDef>, прямой потомок <Defs>. Его потомки стоят на отступ глубже.
     for (const file of xmlFiles(join(ROOT, "Defs")))
     {
@@ -99,10 +113,11 @@ function readDefStrings()
             const [, type, attributes, body] = match;
             const indent = /^ */.exec(match[0])[0].length + 2;
             const ownTools = readToolStrings(body, indent);
+            const ownStuff = readStuffProps(body, indent);
             if (/\bAbstract="True"/.test(attributes))
             {
                 const parentName = /\bName="([^"]+)"/.exec(attributes)?.[1];
-                if (parentName) { parentTools.set(parentName, ownTools); }
+                if (parentName) { parentTools.set(parentName, ownTools); parentStuffs.set(parentName, ownStuff); }
                 continue;
             }
             const child = new RegExp(`^ {${indent}}<(\\w+)>([^<]*)</\\1>`, "gm");
@@ -113,7 +128,8 @@ function readDefStrings()
             {
                 if (field === "label" || field === "description") { fields.set(field, text); }
             }
-            for (const [path, text] of parentTools.get(/\bParentName="([^"]+)"/.exec(attributes)?.[1]) ?? [])
+            const parentName = /\bParentName="([^"]+)"/.exec(attributes)?.[1];
+            for (const [path, text] of parentTools.get(parentName) ?? [])
             {
                 fields.set(path, text);
             }
@@ -121,6 +137,10 @@ function readDefStrings()
             {
                 fields.set(path, text);
             }
+            const inheritedStuff = parentStuffs.get(parentName);
+            const stuffAdjective = ownStuff.adjective ?? inheritedStuff?.adjective;
+            if (ownStuff.material || inheritedStuff?.material) { stuffDefs.add(`${type}.${name}`); }
+            if (stuffAdjective) { fields.set(STUFF_ADJECTIVE, stuffAdjective); }
             // Подписи стадий — lifeStages.N.label, N — номер <li>; <li> без подписи тоже занимает номер.
             const list = body.match(new RegExp(`^ {${indent}}<lifeStages>([\\s\\S]*?)^ {${indent}}</lifeStages>`, "m"));
             if (list)
@@ -138,6 +158,7 @@ function readDefStrings()
     return strings;
 }
 
+const stuffDefs = new Set();   // «Тип.defName» дефов-материалов — с <stuffProps> своим или унаследованным от абстрактного родителя
 const defStrings = readDefStrings();
 
 // 1. Keyed.
@@ -247,7 +268,9 @@ for (const lang of languages)
                     continue;
                 }
                 const path = key.slice(defName.length + 1);
-                if (!defStrings.get(`${type}.${defName}`).has(path)) fail(`${rel(file)}: «${key}» — у дефа нет строки «${path}»`);
+                // stuffProps.stuffAdjective у материала — существующий путь и без строки в английском дефе.
+                const knownPath = defStrings.get(`${type}.${defName}`).has(path) || (path === STUFF_ADJECTIVE && stuffDefs.has(`${type}.${defName}`));
+                if (!knownPath) fail(`${rel(file)}: «${key}» — у дефа нет строки «${path}»`);
                 if (translated.has(`${type}/${key}`)) fail(`${rel(file)}: повтор перевода ${key}`);
                 translated.add(`${type}/${key}`);
             }
