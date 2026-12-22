@@ -97,10 +97,12 @@ function readStuffProps(body, indent)
     return { material: block !== null, adjective: block?.[1].match(new RegExp(`^ {${indent + 2}}<stuffAdjective>([^<]*)</stuffAdjective>`, "m"))?.[1] };
 }
 
-// Строки дефов мода: «Тип.defName» -> Map «путь после defName» -> английский текст.
+// Строки дефов мода: «Тип.defName» -> Map «путь после defName» -> английский текст — и набор «Тип.defName» дефов-материалов.
 function readDefStrings()
 {
     const strings = new Map();
+    // «Тип.defName» дефов-материалов — с <stuffProps> своим или унаследованным от абстрактного родителя.
+    const stuffDefs = new Set();
     // Подписи инструментов абстрактных дефов — по Name: их наследуют дефы с ParentName (списки при наследовании XML склеиваются).
     const parentTools = new Map();
     // <stuffProps> абстрактных дефов — по Name: наследуется тем же путём.
@@ -155,11 +157,10 @@ function readDefStrings()
             strings.set(`${type}.${name}`, fields);
         }
     }
-    return strings;
+    return { strings, stuffDefs };
 }
 
-const stuffDefs = new Set();   // «Тип.defName» дефов-материалов — с <stuffProps> своим или унаследованным от абстрактного родителя
-const defStrings = readDefStrings();
+const { strings: defStrings, stuffDefs } = readDefStrings();
 
 // 1. Keyed.
 const keyedInCode = [...read(join(ROOT, "Source", "Lumenlisk", "Translations", "LumenliskKeys.cs")).matchAll(/= "([^"]+)"/g)].map((m) => m[1]);
