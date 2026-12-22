@@ -99,8 +99,8 @@ Rule: Падеж названий мяса и трупа
   «Lumen hide animal bed», чертёж «Lumen hide animal bed (blueprint)», рамка «Lumen hide animal bed (building)».
   Автоматическим прогоном не прочитаны пункт меню строительства (`Designator_Build`: выбор материала по
   `GenLabel.ThingLabel`), незаконченный предмет (`UnfinishedThing.Label`, `UnfinishedItemWithStuff`, «Незак. {1} из {0}»)
-  и одежда — окно без кадра мост не читает, счёт на верстаке не заводится; все они собираются из того же
-  `ThingDef.LabelAsStuff` — по коду Core.
+  и одежда — автоматический прогон читает карту, окна не открывает; счёт на верстаке не заводится; все они
+  собираются из того же `ThingDef.LabelAsStuff` — по коду Core.
 - В игре 1.7.5028 (RimBridgeServer, русский язык через `switch_language` в главном меню), сборка
   `8e1da3c` с исправленными файлами:
   - `Player.log`: «Translation data for language Russian has 42 errors» → «has 9 errors». До правки
