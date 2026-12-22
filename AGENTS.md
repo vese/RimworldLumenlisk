@@ -597,7 +597,11 @@ language Russian has N errors` — 9, все в самом переводе по
   элемент — `<defName>.<поле>`, для стадий — `<defName>.lifeStages.<N>.label`. Подписи инструментов —
   `<defName>.tools.<подпись с подчёркиваниями вместо пробелов>.<поле>` (`Tool.PostLoad` копирует `label` в
   дескриптор `untranslatedLabel`, `TranslationHandleUtility` заменяет пробелы подчёркиваниями; в Core —
-  `Iguana.tools.left_claw.label`); инструменты лежат в абстрактной базе, перевод пишется каждому виду. Тип задаёт только папка: **без префикса
+  `Iguana.tools.left_claw.label`); инструменты лежат в абстрактной базе, перевод пишется каждому виду. Форма материала
+  в названии вещи из него — `<defName>.stuffProps.stuffAdjective>` у дефа-материала, родительный падеж (шаблон Core
+  «{1} из {0}»: `Leather_Lumenlisk.stuffProps.stuffAdjective` = «люмчешуи» → «кресло из люмчешуи»; в Core —
+  `Leather_Bear.stuffProps.stuffAdjective` = «медвежьей шкуры»); в английском дефе строка может быть не задана —
+  тогда перевод необязателен. Тип задаёт только папка: **без префикса
   типа** в имени элемента. `<PawnKindDef.Lumenlisk.label>` — формат 1.0: игра ищет деф «PawnKindDef», перевод не применяет
   и пишет «Found no … named …» в ошибки языка (`Translation data for language Russian has N errors`). В английской игре
   этого не видно — ключи сообщений работают, а названия дефов остаются английскими только в русской. Грязь лежит в

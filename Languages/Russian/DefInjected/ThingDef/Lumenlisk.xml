@@ -14,6 +14,8 @@
   <Lumenlisk_Domestic.tools.right_claw.label>правая лапа</Lumenlisk_Domestic.tools.right_claw.label>
   <Lumenlisk_Domestic.tools.right_claw.labelNoLocation>лапа</Lumenlisk_Domestic.tools.right_claw.labelNoLocation>
   <Leather_Lumenlisk.label>люмчешуя</Leather_Lumenlisk.label>
+  <!-- Форма материала в названии вещи из него — шаблон Core «{1} из {0}»: «кресло из люмчешуи», родительный падеж. В английском дефе строка не задана. -->
+  <Leather_Lumenlisk.stuffProps.stuffAdjective>люмчешуи</Leather_Lumenlisk.stuffProps.stuffAdjective>
   <Leather_Lumenlisk.description>Прочная и эластичная чешуя люменлиска. Светящиеся прожилки переживают дубление: вещи из люмчешуи излучают сине-зелёный свет.</Leather_Lumenlisk.description>
   <Lumenlisk_Cocoon.label>кокон люменлиска</Lumenlisk_Cocoon.label>
   <Lumenlisk_Cocoon.description>Бледный кожистый кокон, сплетённый из шкуры самого люменлиска. Зверь внутри растворяется; через три дня кокон лопается, и наружу выбираются два детёныша.</Lumenlisk_Cocoon.description>
