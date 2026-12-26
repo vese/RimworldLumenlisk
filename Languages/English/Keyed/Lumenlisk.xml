@@ -15,8 +15,7 @@
   <Lumenlisk.CommandFormCocoonNotAdult>Only an adult lumenlisk can form a cocoon.</Lumenlisk.CommandFormCocoonNotAdult>
   <Lumenlisk.CommandFormCocoonHungry>Too hungry: the animal needs to be more than {0} fed.</Lumenlisk.CommandFormCocoonHungry>
   <Lumenlisk.CommandFormCocoonCellBlocked>No room nearby: needs a free cell without buildings next to the animal.</Lumenlisk.CommandFormCocoonCellBlocked>
-  <Lumenlisk.SettingsSpawnChance>Share of lumenlisks among wild animals: {0} %</Lumenlisk.SettingsSpawnChance>
-  <Lumenlisk.SettingsSpawnChanceDesc>Among the wild animals that wander onto the map, this share will be lumenlisks. The default is 0.1 % — about one lumenlisk per thousand animals: the beast is rare. 0 % means none at all. The share is the same in every biome where the lumenlisk lives. The overall number of wild animals does not change. On cold maps warm-loving animals never come, so without this setting the share there is many times higher.</Lumenlisk.SettingsSpawnChanceDesc>
+  <Lumenlisk.SettingsWeightsHint>How often lumenlisks appear in each biome is set by the mod's defs. To change it, use the Choose Wild Animal Spawns mod (Steam Workshop) or an XML patch — there is no spawn weight setting here.</Lumenlisk.SettingsWeightsHint>
   <Lumenlisk.SettingsFleeTitle>How lumenlisks notice threats:</Lumenlisk.SettingsFleeTitle>
   <Lumenlisk.SettingsFleeConstant>Check every half second</Lumenlisk.SettingsFleeConstant>
   <Lumenlisk.SettingsFleeConstantDesc>Every half second the animal looks around on its own and, seeing a large creature, drops whatever it is doing and runs. Slightly more work: one pass over the map's pawn list per animal per half second — imperceptible on a normal map.</Lumenlisk.SettingsFleeConstantDesc>

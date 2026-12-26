@@ -17,6 +17,29 @@ for /f "usebackq eol=; delims=" %%i in (`type "%ENV_FILE%" 2^>nul`) do set "%%i"
 
 setlocal EnableDelayedExpansion
 
+:: .env saved in an old code page (866 or 1251 - what this script needed for a Cyrillic path before the console was
+:: switched to UTF-8) reads as garbage here, and "if exist" cannot tell a broken name from a folder that does not
+:: exist yet: the copy would go to a new misnamed folder, with exit code 0. So before anything is deleted or copied,
+:: PowerShell reads the bytes of .env strictly - valid UTF-8 without NUL and without a BOM (the for loop above would
+:: glue a BOM to the first line) - and checks that the DEST just read holds no replacement character (U+FFFD). The
+:: file path and DEST reach PowerShell through the environment, not through the command line. Exit code: 0 - fine (or
+:: no .env at all - the DEST check below reports it), 10 - not UTF-8 (a BOM included), anything else - the check
+:: itself did not run; both stop the script.
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "try {$p=$env:ENV_FILE; if(-not [IO.File]::Exists($p)){exit 0}; $b=[IO.File]::ReadAllBytes($p); $i=0; if($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF){exit 10}; $u=New-Object -TypeName Text.UTF8Encoding -ArgumentList $false,$true; try {$null=$u.GetString($b,$i,$b.Length-$i)} catch [Text.DecoderFallbackException] {exit 10}; if($b -contains 0 -or ([string]$env:DEST).IndexOf([char]0xFFFD) -ge 0){exit 10}; exit 0} catch {exit 2}" >nul 2>&1
+set "ENV_CHECK=%errorlevel%"
+if "%ENV_CHECK%"=="10" (
+    echo ERROR: !ENV_FILE! is not UTF-8 or DEST in it holds a broken character - re-save it in UTF-8 without BOM; nothing deleted or copied
+    pause
+    chcp %CONSOLE_CP% >nul
+    exit /b 1
+)
+if not "%ENV_CHECK%"=="0" (
+    echo ERROR: cannot check that !ENV_FILE! is UTF-8 - PowerShell exit code %ENV_CHECK%; nothing deleted or copied
+    pause
+    chcp %CONSOLE_CP% >nul
+    exit /b 1
+)
+
 if not defined DEST (
     echo ERROR: DEST variable not found in !ENV_FILE!
     pause
@@ -49,7 +72,17 @@ if defined DEST_ERROR (
     exit /b 1
 )
 
-if exist "%DEST%\About\PublishedFileId.txt" copy /y "%DEST%\About\PublishedFileId.txt" "%~dp0About\PublishedFileId.txt" >nul
+:: A failed copy (About\PublishedFileId.txt in the repository is read-only or held by another program) stops the script
+:: before the rd below: with the mod folder gone, the Workshop item id would be lost for good.
+if exist "!DEST!\About\PublishedFileId.txt" (
+    copy /y "!DEST!\About\PublishedFileId.txt" "%~dp0About\PublishedFileId.txt" >nul
+    if errorlevel 1 (
+        echo ERROR: could not copy PublishedFileId.txt from the mod folder to About\ of the repository - the file is read-only or held by another program; fix it and run again, nothing deleted: !DEST!
+        pause
+        chcp %CONSOLE_CP% >nul
+        exit /b 1
+    )
+)
 
 :: Failed to remove (the folder is held by the game) - the old copy would stay under the new one.
 rd /s /q "!DEST!"
@@ -60,19 +93,19 @@ if exist "!DEST!" (
     exit /b 1
 )
 set "SOURCE=%~dp0About"
-xcopy "%SOURCE%" "%DEST%\About\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\About\" /e /i /h /k /y /r
 set "SOURCE=%~dp01.6\Assemblies"
-xcopy "%SOURCE%" "%DEST%\1.6\Assemblies\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\1.6\Assemblies\" /e /i /h /k /y /r
 set "SOURCE=%~dp01.7\Assemblies"
-xcopy "%SOURCE%" "%DEST%\1.7\Assemblies\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\1.7\Assemblies\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Defs"
-xcopy "%SOURCE%" "%DEST%\Defs\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Defs\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Patches"
-xcopy "%SOURCE%" "%DEST%\Patches\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Patches\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Languages"
-xcopy "%SOURCE%" "%DEST%\Languages\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Languages\" /e /i /h /k /y /r
 set "SOURCE=%~dp0Textures"
-xcopy "%SOURCE%" "%DEST%\Textures\" /e /i /h /k /y /r
+xcopy "%SOURCE%" "!DEST!\Textures\" /e /i /h /k /y /r
 
 chcp %CONSOLE_CP% >nul
 start steam://rungameid/294100
