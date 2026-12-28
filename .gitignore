@@ -4,5 +4,3 @@
 **/Assemblies/*.xml
 .vs/
 /.env
-# Идентификатор предмета Workshop: CopyToGame.bat приносит его из папки игры, он зависит от публикации и машины.
-/About/PublishedFileId.txt
