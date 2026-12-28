@@ -28,12 +28,12 @@ public static class LumenliskDevTools
     // каждом вызове. Вне режима бога возвращается общая пустая последовательность.
     private static readonly Gizmo[] NoGizmos = [];
 
-    public static IEnumerable<Gizmo> GizmosFor(Thing thing)
+    public static IEnumerable<Gizmo> GetGizmosFor(Thing thing)
     {
-        return GodMode && thing.Spawned ? DevGizmos(thing) : NoGizmos;
+        return GodMode && thing.Spawned ? GetDevGizmos(thing) : NoGizmos;
     }
 
-    private static IEnumerable<Gizmo> DevGizmos(Thing thing)
+    private static IEnumerable<Gizmo> GetDevGizmos(Thing thing)
     {
         if (thing is Building_LumenliskCocoon cocoon)
         {
