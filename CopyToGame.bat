@@ -57,6 +57,8 @@ if not defined DEST (
 :: the folder: the same place written otherwise (a short 8.3 name, a junction) does not match as a string.
 :: About.xml is read through type: findstr cannot open a file whose path has
 :: letters outside the ANSI code page, but it reads the text from the pipe fine.
+:: The mod folder is recognised by its name element, <name>Lumenlisk</name>, not by the word alone: another
+:: mod may mention Lumenlisk in its description or dependencies, and its folder must not be deleted.
 set "DEST_ERROR="
 for %%I in ("!DEST!") do set "DEST_FULL=%%~fI"
 for %%I in ("%~dp0.") do set "REPO_FULL=%%~fI"
@@ -65,7 +67,7 @@ if exist "!DEST!" (
     if /i "!DEST_FULL!"=="!REPO_FULL!" set "DEST_ERROR=is the repository itself"
     if not defined DEST_ERROR if exist "!DEST!\CopyToGame.bat" set "DEST_ERROR=holds CopyToGame.bat - a repository, not a mod folder"
     if not defined DEST_ERROR if exist "!DEST!\.git" set "DEST_ERROR=holds .git - a repository, not a mod folder"
-    type "!DEST!\About\About.xml" 2>nul | findstr /i /c:"Lumenlisk" >nul 2>&1
+    type "!DEST!\About\About.xml" 2>nul | findstr /i /c:"<name>Lumenlisk</name>" >nul 2>&1
     if not defined DEST_ERROR if errorlevel 1 set "DEST_ERROR=is not a Lumenlisk mod folder"
 )
 if defined DEST_ERROR (
