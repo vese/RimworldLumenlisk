@@ -3,12 +3,10 @@ using Verse;
 namespace Lumenlisk;
 
 /// <summary>
-/// Настройки мода: доля люменлиска среди диких животных, приходящих на карту, и режим бегства.
+/// Настройки мода: режим бегства.
 /// </summary>
 public sealed class LumenliskSettings : ModSettings
 {
-    public float wildSpawnShare = 0.001f;
-
     // Режим бегства по умолчанию: зверь сам проверяет угрозы каждые полсекунды (CompLumenlisk.TryFlee).
     // False — экономный: угрозу замечает дерево мыслей (JobGiver_FleeLargePawns).
     public bool fleeCheckEveryHalfSecond = true;
@@ -16,56 +14,7 @@ public sealed class LumenliskSettings : ModSettings
     public override void ExposeData()
     {
         base.ExposeData();
-        Scribe_Values.Look(ref wildSpawnShare, "wildSpawnShare", 0.001f);
+        // Прежние поля весов (wildSpawnShare, wildBiomeWeights) больше не читаются: их узлы в старом файле настроек игра пропускает.
         Scribe_Values.Look(ref fleeCheckEveryHalfSecond, "fleeCheckEveryHalfSecond", true);
-    }
-}
-
-/// <summary>
-/// Пересчитывает вес люменлиска для биома открытой карты — в первый тик после перехода на неё и дальше
-/// раз в игровой час: список зверей, приемлемых по температуре, меняется с сезоном, и доля не должна
-/// уходить к тёплолюбивым зверям, которых игра на карту не пускает.
-/// </summary>
-public class LumenliskWildlifeTracker : MapComponent
-{
-    private const int RefreshIntervalTicks = 2500;
-
-    // Карта, для которой вес считался в последний раз. Вес лежит в общих дефах биома, а сезонные списки
-    // зверей у карт одного биома разные: после перехода на другую карту вес пересчитывается сразу,
-    // не в ближайший час.
-    private static Map? lastAppliedMap;
-
-    public LumenliskWildlifeTracker(Map map) : base(map)
-    {
-        // Веса задаются правкой дефов биомов, а дефы пересоздаются, например, при смене языка в главном
-        // меню — статический конструктор при этом не выполняется повторно. Каждая новая карта получает
-        // их заново, с учётом текущей настройки.
-        WildSpawnShare.ApplyAll();
-    }
-
-    public override void MapComponentTick()
-    {
-        // Вес считается только для открытой карты: карта, тикающая в фоне, не должна его менять.
-        if (Find.CurrentMap != map)
-        {
-            return;
-        }
-        if (lastAppliedMap != map)
-        {
-            lastAppliedMap = map;
-            WildSpawnShare.Apply(map);
-        }
-        if (map.IsHashIntervalTick(RefreshIntervalTicks))
-        {
-            WildSpawnShare.Apply(map);
-        }
-    }
-
-    public override void MapRemoved()
-    {
-        if (lastAppliedMap == map)
-        {
-            lastAppliedMap = null;
-        }
     }
 }

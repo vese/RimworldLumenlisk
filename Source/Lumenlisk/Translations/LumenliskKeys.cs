@@ -22,8 +22,7 @@ public static class LumenliskKeys
     public const string CommandFormCocoonNotAdult = "Lumenlisk.CommandFormCocoonNotAdult";
     public const string CommandFormCocoonHungry = "Lumenlisk.CommandFormCocoonHungry";
     public const string CommandFormCocoonCellBlocked = "Lumenlisk.CommandFormCocoonCellBlocked";
-    public const string SettingsSpawnChance = "Lumenlisk.SettingsSpawnChance";
-    public const string SettingsSpawnChanceDesc = "Lumenlisk.SettingsSpawnChanceDesc";
+    public const string SettingsWeightsHint = "Lumenlisk.SettingsWeightsHint";
     public const string SettingsFleeTitle = "Lumenlisk.SettingsFleeTitle";
     public const string SettingsFleeConstant = "Lumenlisk.SettingsFleeConstant";
     public const string SettingsFleeConstantDesc = "Lumenlisk.SettingsFleeConstantDesc";
